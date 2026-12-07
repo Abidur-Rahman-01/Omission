@@ -64,8 +64,10 @@ labelled post hoc.
 
 ## Addendum (2026-12-08, before any fresh score exists): the encoder test
 
-Written after the post-hoc POPE result that a non-linear encoder probe beats LLaVA-1.5's answer, and before any
-fresh-set score of any kind has been computed.
+Written after the post-hoc POPE result that a non-linear encoder probe beats LLaVA-1.5's answer. At that time
+the fresh-set last-token features of LLaVA-1.5 (and part of Qwen2.5-VL-3B's) had been extracted to disk by the
+queued pipeline, including the answer margins, but no score, AUROC or other statistic had been computed from them
+or inspected.
 
 - **Score E_mlp:** the non-linear multi-instance encoder probe of `scripts/om_mlp_probe.py`, exactly as selected on
   dev (80-label supervision, 6,000 probe-train images), for LLaVA-1.5-7B, Qwen2.5-VL-3B and Qwen2.5-VL-7B. Its
