@@ -61,3 +61,22 @@ Claims in the paper:
 
 No rule, subset, threshold or model is changed after the fresh scores exist. Further analyses of the fresh set are
 labelled post hoc.
+
+## Addendum (2026-12-08, before any fresh score exists): the encoder test
+
+Written after the post-hoc POPE result that a non-linear encoder probe beats LLaVA-1.5's answer, and before any
+fresh-set score of any kind has been computed.
+
+- **Score E_mlp:** the non-linear multi-instance encoder probe of `scripts/om_mlp_probe.py`, exactly as selected on
+  dev (80-label supervision, 6,000 probe-train images), for LLaVA-1.5-7B, Qwen2.5-VL-3B and Qwen2.5-VL-7B. Its
+  network is saved at selection and applied unchanged to the fresh set's encoder tokens (E captured with
+  `om_run.py --splits fresh --stages E`). Its test scores must be reproduced from the saved network before
+  the fresh set is scored.
+- **F4, encoder evidence the answer loses on small objects.** Within-category AUROC(E_mlp) − AUROC(O) on *small*
+  ≥ 1.0 point with CI lower bound > 0.
+- **F5, the same over all questions.** Within-category AUROC(E_mlp) − AUROC(O) on *all* ≥ 1.0 with CI lower bound
+  > 0 (the R1 margin).
+- Expected from POPE: F4 for LLaVA-1.5; F5 for none. Qwen results were not known when this was written.
+
+F1–F3 and their claims are unchanged. A claim that a model's encoder holds presence evidence its answer loses is
+made for each model where F4 (small objects) or F5 (all) holds.
