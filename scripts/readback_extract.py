@@ -26,7 +26,8 @@ import numpy as np
 
 SPLIT_FILES = {"probe_train": "data/fcct/probe_train.jsonl", "dev": "data/fcct/val.jsonl", "test": "data/fcct/pope.jsonl",
                "dashb": "data/fcct/dashb.jsonl", "test_swap": "data/fcct/pope_adversarial_swap.jsonl",
-               "dashb_swap": "data/fcct/dashb_swap.jsonl"}
+               "dashb_swap": "data/fcct/dashb_swap.jsonl",
+               "fresh": "data/fcct/fresh.jsonl"}  # pre-registered read-out test (scripts/om_data_fresh.py)
 
 
 def prompt_for(row, split: str, suffix: str) -> str:

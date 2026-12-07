@@ -27,9 +27,10 @@ os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 import numpy as np
 
 SPLIT_FILES = {"probe_train": "data/fcct/probe_train.jsonl", "dev": "data/fcct/val.jsonl",
-               "test": "data/fcct/pope.jsonl", "dashb": "data/fcct/dashb.jsonl"}
-CAPTURE = {"probe_train": True, "dev": True, "test": True, "dashb": False}
-SCORE = {"probe_train": False, "dev": True, "test": True, "dashb": True}
+               "test": "data/fcct/pope.jsonl", "dashb": "data/fcct/dashb.jsonl",
+               "probe_train_x": "data/fcct/probe_train_x.jsonl"}  # extra probe-train data (scripts/om_data_x.py)
+CAPTURE = {"probe_train": True, "dev": True, "test": True, "dashb": False, "probe_train_x": True}
+SCORE = {"probe_train": False, "dev": True, "test": True, "dashb": True, "probe_train_x": False}
 # int8 (LLM.int8) cached and uncached forwards differ (outlier columns are chosen per call). Where no prefix is
 # shared (DASH-B: one question per image, no stage capture) int8 models use uncached forwards in every
 # configuration, the numerical path of the read-back stores; the cross-check is then exact.
@@ -93,6 +94,7 @@ def main():
     parser.add_argument("--model", required=True, choices=["llava", "qwen", "qwen7b", "internvl", "qwen3b_int8"])
     parser.add_argument("--config", required=True)
     parser.add_argument("--splits", nargs="+", default=["dev", "test", "dashb", "probe_train"], choices=list(SPLIT_FILES))
+    parser.add_argument("--stages", nargs="+", help="capture only these stages (e.g. E P for probe_train_x)")
     parser.add_argument("--chunk", type=int, default=50)
     parser.add_argument("--verify", type=int, default=8, help="full uncached forwards checked per split")
     parser.add_argument("--limit", type=int, help="smoke test: first N rows per split (needs --output-root)")
@@ -132,6 +134,8 @@ def main():
         if args.limit is not None:
             rows = rows[:args.limit]
         stages = (["E", "P"] + [f"I{l}" for l in layers]) if CAPTURE[split] and not args.margins_only else []
+        if args.stages:
+            stages = [s for s in stages if s in args.stages]
         store = RaggedStore(out / split, rows, model=args.model, config=args.config, stages=stages, n_pass=n_pass,
                             chunk=args.chunk)
         pending = store.pending()

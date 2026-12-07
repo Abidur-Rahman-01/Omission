@@ -59,6 +59,9 @@ def main():
     parser.add_argument("--probe-dir", default="probes", help="probes_quick for a pipeline check")
     parser.add_argument("--out", help="default outputs/omission/<model>/analysis.json")
     parser.add_argument("--n-boot", type=int, default=2000, help="pipeline checks only; results use 2,000")
+    parser.add_argument("--r4-probe", default="E_matched", choices=["E_matched", "E_full"],
+                        help="encoder probe that defines 'not encoded' in R4; E_matched is pre-registered, E_full "
+                             "(80-label supervision) is a descriptive robustness check (use with --out)")
     args = parser.parse_args()
     N_BOOT = args.n_boot
     model = args.model
@@ -128,6 +131,8 @@ def main():
     fpr_out = float((O[negatives_all] > 0).mean())
     r1["output_fpr_all"] = 100 * fpr_out
     r1["output_recall_q1"] = 100 * float((O[small1] > 0).mean())
+    r1["output_small_auroc"] = {sub: 100 * auroc(O[np.flatnonzero(pos | negatives_all)], y[np.flatnonzero(pos | negatives_all)])
+                                for sub, pos in (("q1", small1), ("q1q2", small2))}
     for name, s in scores.items():
         entry = {}
         for subset, mask in sets.items():
@@ -145,6 +150,14 @@ def main():
         qualifies = [sub for sub in sets if entry[sub]["delta_vs_output"]["estimate"] >= 1.0
                      and entry[sub]["delta_vs_output"]["lo"] > 0]
         entry["retains_evidence_output_loses"] = bool(qualifies)
+        # Headroom (descriptive, post hoc; not part of the R1 rule): AUROC with only the smallest objects as
+        # positives against all negatives, where the answer is far from the ceiling.
+        entry["small_auroc"] = {}
+        for sub, pos in (("q1", small1), ("q1q2", small2)):
+            sidx = np.flatnonzero(pos | negatives_all)
+            entry["small_auroc"][sub] = {"auroc": 100 * auroc(s[sidx], y[sidx]),
+                                         "delta_vs_output": paired_auroc_delta(s[sidx], O[sidx], y[sidx], groups[sidx],
+                                                                               N_BOOT)}
         entry["small_object_gain"] = bool(entry["q1_recall_delta"]["estimate"] >= 5.0 and entry["q1_recall_delta"]["lo"] > 0)
         r1["stages"][name] = entry
     order = ["E_matched", "P_matched"] + sorted([k for k in scores if k.startswith("I") and k.endswith("matched")],
@@ -232,8 +245,8 @@ def main():
     # ---------------- R4: taxonomy of true misses --------------------------------------------------
     sel, tokens, visible = law_inputs(earlier)
     true_miss = sel & (decision[earlier]["test"] <= 0)
-    E = scores.get("E_matched")
-    r4 = {"n_true_misses": int(true_miss.sum())}
+    E = scores.get(args.r4_probe)
+    r4 = {"n_true_misses": int(true_miss.sum()), "encoder_probe": args.r4_probe}
     if E is not None:
         tE = threshold_at_fpr(E, negatives_all, fpr_out)
         classes = {"out_of_view": true_miss & (visible < 0.1)}

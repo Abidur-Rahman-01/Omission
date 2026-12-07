@@ -42,7 +42,16 @@ def main():
                         help="keep train tokens on the GPU up to this size (0: stream from pinned memory)")
     parser.add_argument("--chunk-tokens", type=int, default=400_000,
                         help="tokens per GPU chunk; lower it to share the GPU (changes only summation order)")
+    parser.add_argument("--train-fraction", type=float,
+                        help="learning curve: fit on a seeded random subset of this fraction of the probe-train "
+                             "images (same subset for every stage and supervision); needs --out-name")
+    parser.add_argument("--extra-train", help="data-scaling check: also train on this captured split (probe_train_x, stages E and P); needs --out-name")
     args = parser.parse_args()
+    if args.extra_train and (not args.out_name or args.out_name == "probes" or args.train_fraction is not None):
+        parser.error("--extra-train needs an --out-name other than probes and no --train-fraction")
+    if args.train_fraction is not None and (not args.out_name or args.out_name == "probes"
+                                            or not 0 < args.train_fraction < 1):
+        parser.error("--train-fraction needs 0 < fraction < 1 and an --out-name other than probes")
     taus, l2s = ((None, 0.25), (1e-3,)) if args.quick else (TAUS, L2S)
     if args.l2s:
         if not args.out_name or args.out_name == "probes":
@@ -80,6 +89,17 @@ def main():
     rows = {s: read_jsonl(ROOT / "data/fcct" / f) for s, f in files.items()}
     stores = {s: RaggedStore(base / s, rows[s], model=args.model, config=args.config, stages=captured,
                              n_pass=run["n_pass"], chunk=50, readonly=True) for s in files}
+    extra_stages = []
+    if args.extra_train:
+        extra_meta = json.loads((base / args.extra_train / "meta.json").read_text(encoding="utf-8"))
+        extra_stages = extra_meta["stages"]
+        rows["extra"] = read_jsonl(ROOT / "data/fcct" / f"{args.extra_train}.jsonl")
+        stores["extra"] = RaggedStore(base / args.extra_train, rows["extra"], model=args.model, config=args.config,
+                                      stages=extra_stages, n_pass=run["n_pass"], chunk=50, readonly=True)
+        if not set(stages) <= set(extra_stages):
+            parser.error(f"{args.extra_train} captured only {extra_stages}")
+        if {p["image_id"] for p in stores["extra"].plan} & {p["image_id"] for p in stores["probe_train"].plan}:
+            raise ValueError("extra training images overlap probe_train")
 
     def pairs(split):
         index = {p["image"]: i for i, p in enumerate(stores[split].plan)}
@@ -89,10 +109,26 @@ def main():
 
     train_q = pairs("probe_train")
     plan = stores["probe_train"].plan
+    if args.extra_train:  # extra images follow the probe_train images
+        extra_q = pairs("extra")
+        train_q = (np.concatenate([train_q[0], extra_q[0] + len(plan)]), np.concatenate([train_q[1], extra_q[1]]),
+                   np.concatenate([train_q[2], extra_q[2]]))
+        plan = plan + stores["extra"].plan
+        print(f"[{args.model}/{args.config}] data scaling: {len(plan)} train images, {len(train_q[2])} matched pairs",
+              flush=True)
     full_image = np.repeat(np.arange(len(plan)), len(names))
     full_cat = np.tile(np.arange(len(names)), len(plan))
     full_y = np.array([c in present[p["image_id"]] for p in plan for c in range(len(names))])
     train_pairs = {"matched": train_q, "full": (full_image, full_cat, full_y)}
+    subset = None
+    if args.train_fraction is not None:
+        n_keep = int(round(args.train_fraction * len(plan)))
+        subset = np.sort(np.random.default_rng(17).choice(len(plan), size=n_keep, replace=False))
+        keep = np.zeros(len(plan), bool)
+        keep[subset] = True
+        train_pairs = {k: tuple(a[keep[v[0]]] for a in v) for k, v in train_pairs.items()}
+        print(f"[{args.model}/{args.config}] learning curve: {n_keep}/{len(plan)} train images, pairs "
+              f"{ {k: int(len(v[2])) for k, v in train_pairs.items()} }", flush=True)
     dev_pairs, test_pairs = pairs("dev"), pairs("test")
     out = base / (args.out_name or ("probes_quick" if args.quick else "probes"))
     out.mkdir(exist_ok=True)
@@ -103,8 +139,14 @@ def main():
             print(f"[{args.model}/{args.config}] {stage}: done", flush=True)
             continue
         t0 = time.time()
-        train = TokenSet(*stores["probe_train"].load_stage(stage), chunk_tokens=args.chunk_tokens,
-                         resident_bytes=int(args.resident_gib * 1024 ** 3))
+        tokens, offsets = stores["probe_train"].load_stage(stage)
+        if args.extra_train:
+            extra_tokens, extra_offsets = stores["extra"].load_stage(stage)
+            tokens = np.concatenate([tokens, extra_tokens])
+            del extra_tokens
+            offsets = np.concatenate([offsets, extra_offsets[1:] + offsets[-1]])
+        train = TokenSet(tokens, offsets, chunk_tokens=args.chunk_tokens, resident_bytes=int(args.resident_gib * 1024 ** 3))
+        del tokens
         dev = TokenSet(*stores["dev"].load_stage(stage), chunk_tokens=args.chunk_tokens)
         test = TokenSet(*stores["test"].load_stage(stage), chunk_tokens=args.chunk_tokens)
         print(f"[{args.model}/{args.config}] {stage}: train tokens {tuple(train.tokens.shape)} "
@@ -123,6 +165,9 @@ def main():
                      test_ids=np.array([r["sample_id"] for r in rows["test"]]))
             selection.update({"stage": stage, "supervision": supervision, "train_pairs": int(len(train_pairs[supervision][2])),
                               "seconds": round(time.time() - t1, 1), "taus": list(taus), "l2s": list(l2s),
+                              "train_fraction": args.train_fraction,
+                              "train_images": int(len(subset)) if subset is not None else int(len(plan)),
+                              "extra_train": args.extra_train,
                               "fp16_saturated": saturated})
             write_json(out / f"{stage}_{supervision}.json", selection)
             print(f" {stage} / {supervision}: dev AUROC {selection['dev_auroc']:.2f} (tau={selection['tau']}, "
