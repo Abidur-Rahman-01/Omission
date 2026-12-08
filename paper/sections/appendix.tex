@@ -1,7 +1,24 @@
-\section{Per-configuration results for R2 and R4}
+\section{Per-stage and per-configuration results}
 \label{app:tables}
-Figure~\ref{fig:law} and Sections~\ref{sec:r2} and~\ref{sec:r4} report these results; the tables give every
-configuration with its confidence intervals.
+Figures~\ref{fig:stages} and~\ref{fig:law} and Sections~\ref{sec:r1}--\ref{sec:r5} report these results; the tables
+give every stage and configuration with its confidence intervals.
+
+\begin{table}[h]
+\centering\small
+\caption{R1. Stage probes against the answer (RePOPE). $\Delta$: stage minus answer AUROC, all unique questions and
+the adversarial split; $\Delta$ Q1 recall: recall of the smallest area fifth at the answer's false-positive rate.
+Bold would mark a stage that meets R1; none does.}
+\label{tab:r1}
+\resizebox{\linewidth}{!}{\input{tables/r1_stages}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{R5. EBR at a budget of $1.5\times$ the cheap configuration's visual tokens (selected on development
+data; test cost shown). EBR $-$ random: against escalating the same share of questions at random.}
+\label{tab:r5}
+\resizebox{\linewidth}{!}{\input{tables/r5_ebr}}
+\end{table}
 
 \begin{table}[h]
 \centering\small
@@ -125,6 +142,100 @@ inside EBR's escalation band.}
 \resizebox{\linewidth}{!}{\input{tables/r5_flips}}
 \end{table}
 
+\section{Is R1 limited by the probes?}
+\label{app:probes}
+A probe that has not converged in data could hide a gap that a better-trained one would find. We test this in
+three ways. All three are descriptive and were added after the evaluation; none changes a verdict.
+
+\paragraph{Training data.} We refit the encoder probes on seeded random subsets of 375 and 750 of the 1{,}500
+probe-training images, and on 6{,}000 images: the original 1{,}500 plus 4{,}500 new COCO val2014 images drawn
+by the same recipe and disjoint from every other split (\texttt{scripts/om\_data\_x.py}). Every refit is selected
+on the development set exactly like the primary probes. Table~\ref{tab:lc} gives the stage-minus-answer AUROC.
+
+\begin{table}[h]
+\centering\small
+\caption{Encoder (E) and projector (P) probe AUROC minus answer AUROC (RePOPE, all unique questions) by the number
+of probe-training images. 1{,}500 is the primary analysis. InternVL3-8B is omitted: one fit takes 2--5\,h.}
+\label{tab:lc}
+\IfFileExists{tables/learning_curve.tex}{\resizebox{\linewidth}{!}{\input{tables/learning_curve}}}{\emph{pending}}
+\end{table}
+
+\paragraph{A non-linear encoder probe.} A linear reader may miss evidence that a non-linear one finds. The MLP
+probe E\textsubscript{MLP} scores each encoder token with a shared two-layer network (hidden width 512, GELU, one
+output per category), pools the scores with the same log-mean-exp as the linear probe and adds a per-category
+bias. It is trained with all 80 labels on the 6{,}000 images (AdamW, up to 30 epochs); the epoch, the
+temperature ($\{0.25,1,4,16\}$) and the weight decay ($\{0.01,1,10\}$, widened once after an edge selection) are
+chosen on development AUROC, and every selection falls inside the grid
+(\texttt{scripts/om\_mlp\_probe.py}). Its POPE result is the last row per model in Table~\ref{tab:lc}, and its
+fresh-data test is F4--F5 (Appendix~\ref{app:fresh}).
+
+\paragraph{The object prior.} A probe that knows the asked category can score how often that category is present
+without looking at the image. Pooled AUROC rewards this prior whenever positives and negatives come from different
+categories, as they do when only small objects count as positives. The within-category AUROC counts only
+(positive, negative) pairs that ask about the same category, so the prior cannot help
+(Table~\ref{tab:prior}).
+
+\begin{table}[h]
+\centering\small
+\caption{Score AUROC minus answer AUROC, pooled and within category (RePOPE). Smallest fifth: positives in the
+smallest area fifth against all negatives.}
+\label{tab:prior}
+\IfFileExists{tables/prior_check.tex}{\resizebox{\linewidth}{!}{\input{tables/prior_check}}}{\emph{pending}}
+\end{table}
+
+\paragraph{R4 with the stronger encoder probe.} Rerunning the taxonomy with the 80-label encoder probe in place
+of the matched one moves misses from ``not encoded'' to ``encoded, lost downstream'' in three models, most in
+Qwen2.5-VL-7B, and the other way in InternVL3-8B (Table~\ref{tab:r4full}). ``Not encoded'' stays the largest
+class of misses that reach the model in every model.
+
+\begin{table}[h]
+\centering\small
+\caption{Shares of true misses under the pre-registered (matched) and the 80-label encoder probe. Out-of-view
+shares do not depend on the probe.}
+\label{tab:r4full}
+\IfFileExists{tables/r4_full.tex}{\resizebox{\linewidth}{!}{\input{tables/r4_full}}}{\emph{pending}}
+\end{table}
+
+\section{Pre-registered tests on fresh data}
+\label{app:fresh}
+The tests, their rules and their expected outcomes were committed to the repository before any fresh score was
+computed (\texttt{docs/superpowers/specs/2026-12-08-readout-fresh-test.md}; rules F1--F3, then an addendum F4--F5
+committed while the fresh features of two models already sat on disk unexamined, as the addendum records). The
+fresh set has \res{all}{freshImages} COCO val2014 images with at least three categories and
+\res{all}{freshQuestions} POPE-style questions with COCO labels, disjoint from every other split;
+\res{all}{freshSmall} positives fall in its smallest area fifth. All CIs resample images (2{,}000 resamples).
+
+\paragraph{Read-out (F1--F3; Table~\ref{tab:fresh-main}).} Q is the read-back probe exactly as trained on
+probe-train data; refitting it reproduces its saved POPE test scores exactly. Its threshold $\tau_Q$ is set on the
+development set at the answer's false-positive rate. \textbf{F1} (read-out loss): within-category AUROC of Q minus
+the answer on small objects $\ge 1.0$ with CI above 0. \textbf{F2} (probe read-out recovers small objects):
+small-object recall of $Q>\tau_Q$ minus that of the answer $\ge 3.0$ points with CI above 0, and the
+false-positive rate rises by at most 1.0 point. \textbf{F3} (no overall harm): within-category AUROC difference on
+all questions with CI lower bound above $-0.5$. A read-out loss is claimed as general only if F1 holds in at least
+three of four models; the method is claimed for each model where F2 and F3 hold.
+
+\paragraph{Encoder (F4--F5; Table~\ref{tab:fresh}).} E\textsubscript{MLP} is the non-linear encoder probe of
+Appendix~\ref{app:probes}, applied unchanged from its saved network (which reproduces its POPE test scores
+exactly) to the fresh images' encoder tokens. \textbf{F4}: within-category AUROC of E\textsubscript{MLP} minus the
+answer on small objects $\ge 1.0$ with CI above 0. \textbf{F5}: the same on all questions (the R1 margin).
+
+\begin{table}[h]
+\centering\small
+\caption{Pre-registered encoder test on the fresh set: non-linear encoder probe E\textsubscript{MLP} minus the
+answer (AUROC points), within category and pooled. Brackets: 95\% image-clustered bootstrap CIs.}
+\label{tab:fresh}
+\IfFileExists{tables/fresh_encoder.tex}{\resizebox{\linewidth}{!}{\input{tables/fresh_encoder}}}{\emph{pending}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Post hoc, fresh set: false-positive rate by negative type and recall over all positives, answer $\to$
+probe read-out Q (percent). Guessing from scene context would raise the false-positive rate on adversarial
+(co-occurring) negatives.}
+\label{tab:fresh-posthoc}
+\IfFileExists{tables/fresh_posthoc.tex}{\resizebox{\linewidth}{!}{\input{tables/fresh_posthoc}}}{\emph{pending}}
+\end{table}
+
 \section{Pre-registration and amendments}
 \label{app:amendments}
 The design, including R1--R5, their thresholds and the probe grids, was written before any test-set evaluation.
@@ -154,3 +265,9 @@ After the evaluation, and without changing any rule or verdict, we added three d
 extended to $10^{-6}$ (Appendix~\ref{app:sensitivity}); and (iii) a decomposition of the pre-registered
 universality test (shared slope and intercept, which is rejected) into a slope-only test and an area comparison
 (Section~\ref{sec:r2}). The pre-registered test and its rejection are reported alongside (iii).
+In response to review we added four more, again without changing a rule or verdict: (iv) probe learning curves
+and a refit on four times the probe-training data; (v) the within-category control for the object prior; (vi) R4
+with the 80-label encoder probe (all in Appendix~\ref{app:probes}); and (vii) stage-versus-answer AUROC with only
+small objects as positives, where the answer is far from its ceiling. Analysis (vii) suggested that some
+small-object evidence is lost at the final read-out. Because that was found after looking at the test set, we
+pre-registered it separately and tested it on fresh images (Appendix~\ref{app:fresh}).

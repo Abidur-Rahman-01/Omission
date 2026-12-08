@@ -4,41 +4,51 @@ All numbers are on the POPE test images with RePOPE labels (\emph{all} = 4{,}779
 DASH-B. Brackets are 95\% image-clustered bootstrap CIs. Every number in this section is generated from the saved
 results (\texttt{scripts/om\_tables.py}).
 
-\subsection{R1: no stage holds evidence that the answer loses}
+\subsection{R1: the encoder--LLM gap depends on the front end}
 \label{sec:r1}
-Figure~\ref{fig:stages} and Table~\ref{tab:r1} compare each stage's probe with the answer's own margin. In
+Figure~\ref{fig:stages} (per-stage numbers in Appendix Table~\ref{tab:r1}) compares each stage's probe with the answer's own margin. In
 \res{all}{nNoLoss} of \res{all}{nModels} models no stage meets the pre-registered criterion, so the verdict is
-\textsc{no detectable downstream loss}. Under matched supervision every token stage ranks presence \emph{worse}
-than the answer: the encoder output E trails it by \res{llava}{EDelta}~\res{llava}{EDeltaCI} AUROC points in
-LLaVA-1.5, \res{qwen}{EDelta}~\res{qwen}{EDeltaCI} in Qwen2.5-VL-3B, \res{qwen7b}{EDelta}~\res{qwen7b}{EDeltaCI}
-in Qwen2.5-VL-7B and \res{internvl}{EDelta}~\res{internvl}{EDeltaCI} in InternVL3-8B. Projector and LLM
-image-token stages are no better. Even with all 80 COCO labels as supervision, an upper estimate of what a linear
-reader can extract, the best token stage at most reaches parity
+\textsc{no detectable downstream loss}. Under matched supervision the encoder output E even trails the answer, by
+\res{llava}{EDelta}~\res{llava}{EDeltaCI} AUROC points in LLaVA-1.5, \res{qwen}{EDelta}~\res{qwen}{EDeltaCI} in
+Qwen2.5-VL-3B, \res{qwen7b}{EDelta}~\res{qwen7b}{EDeltaCI} in Qwen2.5-VL-7B and
+\res{internvl}{EDelta}~\res{internvl}{EDeltaCI} in InternVL3-8B. That deficit belongs to the probe, not to the
+model: it shrinks steadily as probe-training images are added (Appendix Table~\ref{tab:lc}), and with all 80 COCO
+labels as supervision the best token stage reaches parity
 (LLaVA-1.5: \res{llava}{bestStage}, \res{llava}{bestStageDelta}~\res{llava}{bestStageDeltaCI};
 Qwen2.5-VL-3B: \res{qwen}{bestStage}, \res{qwen}{bestStageDelta}~\res{qwen}{bestStageDeltaCI};
 Qwen2.5-VL-7B: \res{qwen7b}{bestStage}, \res{qwen7b}{bestStageDelta}~\res{qwen7b}{bestStageDeltaCI};
 InternVL3-8B: \res{internvl}{bestStage}, \res{internvl}{bestStageDelta}~\res{internvl}{bestStageDeltaCI}).
-The last-token probe Q, which sees exactly what the answer head sees, matches the answer to within half
-a point
+The last-token probe Q, which sees what the answer head sees, matches the answer to within half a point
 (LLaVA-1.5 \res{llava}{QDelta}, Qwen2.5-VL-3B \res{qwen}{QDelta}, Qwen2.5-VL-7B \res{qwen7b}{QDelta}, InternVL3-8B
-\res{internvl}{QDelta}). Read together: whatever presence evidence a linear reader can find anywhere in the model
-is already in the answer's ranking.
+\res{internvl}{QDelta}). Refitting every probe whose $\lambda$ lay at the edge of its grid leaves each verdict
+unchanged (Appendix~\ref{app:sensitivity}).
 
-The small-object criterion gives the one exception to perfect transmission, and it sits at the very end. For
-Qwen2.5-VL-7B, at the answer's false-positive rate, Q recalls \res{qwen7b}{QSmall}~\res{qwen7b}{QSmallCI} points
-more of the smallest fifth of present objects than the answer does: a small amount of small-object evidence reaches
-the last prompt token and is lost in the final read-out. No token stage beats the answer on small objects in any
-model; the encoder is \res{qwen7b}{ESmall}~\res{qwen7b}{ESmallCI} points \emph{below} it for Qwen2.5-VL-7B.
-Re-fitting every probe whose selected $\lambda$ lay at the edge of the grid with two more decades of $\lambda$ leaves
-each verdict unchanged (Appendix~\ref{app:sensitivity}).
+A null can come from a weak reader, so we pushed the encoder reader as far as our data allowed: all 80 labels,
+four times the probe-training images (6{,}000), and a non-linear token-MLP in place of the linear map
+(Appendix~\ref{app:probes}). The linear 80-label probe then comes within
+\res{llava}{xEFull}, \res{qwen}{xEFull} and \res{qwen7b}{xEFull} points of the answer (LLaVA-1.5, Qwen2.5-VL-3B,
+Qwen2.5-VL-7B). The MLP probe goes further in one model only. It beats LLaVA-1.5's answer by
+\res{llava}{xEmlp}~\res{llava}{xEmlpCI} points, which meets R1's margin, while it stays at or below the answer for
+Qwen2.5-VL-3B (\res{qwen}{xEmlp}~\res{qwen}{xEmlpCI}) and Qwen2.5-VL-7B (\res{qwen7b}{xEmlp}~\res{qwen7b}{xEmlpCI}).
+Because this was found after the evaluation, we tested it on fresh images under a pre-registered rule, comparing
+within category so that a category prior cannot help (F5, Appendix~\ref{app:fresh}). The result replicates:
+LLaVA-1.5's encoder ranks presence better than its answer by \res{llava}{fEncAll}~\res{llava}{fEncAllCI} points,
+just at the margin, and neither Qwen2.5-VL model's does (\res{qwen}{fEncAll}~\res{qwen}{fEncAllCI};
+\res{qwen7b}{fEncAll}~\res{qwen7b}{fEncAllCI}). LLaVA-1.5 reads a frozen CLIP encoder through a small projector;
+Qwen2.5-VL trains its encoder with the language model. The gap reported for VLMs, that the encoder holds
+evidence the answer does not use, holds for the first design and not for the second. With two designs we cannot
+say which difference causes it, and the gap is small next to the losses that coverage explains (Section~\ref{sec:r4}).
+InternVL3-8B is not part of this test: its extended probe-training set was not captured.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{stage_deltas}
 \caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage
-ranks presence worse than the answer. Token stages use matched supervision (Table~\ref{tab:r1} adds the 80-label probes).}
+ranks presence worse than the answer. Token stages use matched supervision (Appendix Table~\ref{tab:r1} adds the 80-label probes).}
 \label{fig:stages}
 \end{figure}
+
+\input{sections/readout}
 
 \subsection{R2: misses follow the number of visual tokens on the object}
 \label{sec:r2}
@@ -111,43 +121,25 @@ answer (R1).
 
 \subsection{Generation: the law carries over to captions}
 \label{sec:captions}
-Greedy captions show the same dependence (Table~\ref{tab:captions}, Appendix~\ref{app:chair}): an annotated
-object is less likely to be left out of the caption the more tokens it covers. The omission slope on $\log_2(1+k)$
-has its 95\% CI below zero in \res{all}{nCapLawHolds} of \res{all}{nCapLaw} captioned configurations (default
-configurations: \res{llava}{capSlope}, \res{qwen}{capSlope}, \res{qwen7b}{capSlope} and \res{internvl}{capSlope}
-for LLaVA-1.5, Qwen2.5-VL-3B/7B and InternVL3-8B). The richer configuration's gain in object recall is
-distinguishable from zero in \res{all}{nCapRecallUp} of \res{all}{nCapModels} models (largest: InternVL3-8B,
-\res{internvl}{capRecall}~\res{internvl}{capRecallCI}), and the CI of its CHAIR$_i$ change includes zero in
-\res{all}{nCapChairNull} of \res{all}{nCapModels}: at this sample size we detect no change in hallucination.
+In greedy captions an annotated object is less likely to be left out the more tokens it covers: the omission
+slope on $\log_2(1+k)$ has its CI below zero in \res{all}{nCapLawHolds} of \res{all}{nCapLaw} captioned
+configurations (Appendix~\ref{app:chair}). The richer view raises object recall detectably in
+\res{all}{nCapRecallUp} of \res{all}{nCapModels} models, and no model shows a detectable CHAIR$_i$ change.
 
 \subsection{R5: the answer's own uncertainty does not find the fixable questions}
 \label{sec:r5}
 EBR escalates the questions whose cheap margin lies near the threshold. It works for \res{all}{nEbrWorks} of
-\res{all}{nModels} models, so we do not claim the method (Table~\ref{tab:r5}). On RePOPE it changes AUROC by
-\res{llava}{ebr@repope}~\res{llava}{ebr@repopeCI} (LLaVA-1.5), \res{qwen}{ebr@repope}~\res{qwen}{ebr@repopeCI}
-(Qwen2.5-VL-3B), \res{qwen7b}{ebr@repope}~\res{qwen7b}{ebr@repopeCI} (Qwen2.5-VL-7B) and
-\res{internvl}{ebr@repope}~\res{internvl}{ebr@repopeCI} (InternVL3-8B), against
-\res{llava}{rich@repope}, \res{qwen}{rich@repope}, \res{qwen7b}{rich@repope} and \res{internvl}{rich@repope} for
-always using the rich configuration at several times the visual-token cost. On DASH-B the rich configuration itself helps only
-InternVL3-8B (\res{internvl}{rich@dashb}~\res{internvl}{rich@dashbCI}); for LLaVA-1.5
-(\res{llava}{rich@dashb}), Qwen2.5-VL-3B (\res{qwen}{rich@dashb}) and Qwen2.5-VL-7B (\res{qwen7b}{rich@dashb})
-there is nothing for EBR to keep.
+\res{all}{nModels} models, so we do not claim the method (Appendix Table~\ref{tab:r5}). On RePOPE it changes AUROC by
+\res{llava}{ebr@repope}, \res{qwen}{ebr@repope}, \res{qwen7b}{ebr@repope} and \res{internvl}{ebr@repope}
+(LLaVA-1.5, Qwen2.5-VL-3B/7B, InternVL3-8B), against \res{llava}{rich@repope}, \res{qwen}{rich@repope},
+\res{qwen7b}{rich@repope} and \res{internvl}{rich@repope} for always using the rich configuration at several times
+the cost; on DASH-B the rich configuration itself helps only InternVL3-8B
+(\res{internvl}{rich@dashb}~\res{internvl}{rich@dashbCI}). A post-hoc flip diagnostic (Appendix~\ref{app:flips})
+shows why: in every model and benchmark, the share of repaired misses inside the band is matched by a similar
+share of new false ``yes'' answers. Near the threshold the cheap margin does not separate a missed small object
+from an absent one that more resolution will hallucinate. Section~\ref{sec:readout} suggests where a better signal
+lies: in the model's hidden state rather than in its answer.
 
-A post-hoc flip diagnostic (Table~\ref{tab:flips}, Appendix~\ref{app:flips}) shows why. In every model and benchmark, the share of the rich
-configuration's repaired misses that fall inside the band is matched by a similar share of its new false
-``yes'' answers, and the new false ``yes'' answers are often more numerous. For InternVL3-8B the band holds
-none of the flips at all: the one-tile view is already confident on every item that tiling flips. Near the threshold, the cheap margin
-does not separate a missed small object from an absent one that more resolution will hallucinate, so escalating on
-uncertainty buys both. A useful escalation signal probably has to come from outside the answer's own margin.
-
-\begin{table}[tbp]
-\centering\small
-\caption{R1. Stage probes against the answer (RePOPE). $\Delta$: stage minus answer AUROC, all unique questions and
-the adversarial split; $\Delta$ Q1 recall: recall of the smallest area fifth at the answer's false-positive rate.
-Bold would mark a stage that meets R1; none does.}
-\label{tab:r1}
-\resizebox{\linewidth}{!}{\input{tables/r1_stages}}
-\end{table}
 
 \begin{table}[tbp]
 \centering\small
@@ -157,10 +149,3 @@ false-positive rate at margin $>0$ (points); AUROC differences on RePOPE and DAS
 \resizebox{\linewidth}{!}{\input{tables/r3_resolution}}
 \end{table}
 
-\begin{table}[tbp]
-\centering\small
-\caption{R5. EBR at a budget of $1.5\times$ the cheap configuration's visual tokens (selected on development
-data; test cost shown). EBR $-$ random: against escalating the same share of questions at random.}
-\label{tab:r5}
-\resizebox{\linewidth}{!}{\input{tables/r5_ebr}}
-\end{table}

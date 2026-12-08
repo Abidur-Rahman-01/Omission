@@ -17,8 +17,13 @@ targets or scored at different thresholds, not only because evidence is lost. We
 metric fixed for object presence. Every stage is probed with the supervision the answer receives (the asked object's presence) and compared with the answer's own
 margin on the same items by AUROC. A multi-instance probe reads sets of tokens so that a one-token object is not
 averaged away. Under these controls no stage ranks presence better than the answer by our pre-registered
-margin (Section~\ref{sec:r1}). For object presence, then, a gap between what the model encodes and what it answers is not
-needed to explain omission. Whether it appears on other tasks is a separate question.
+margin. A stronger, non-linear reader finds a gap in LLaVA-1.5 but not in Qwen2.5-VL, on fresh images too
+(Section~\ref{sec:r1}), so whether a VLM ``encodes more than it uses'' depends on its front end. The clearest
+loss we find sits elsewhere: in the read-out from the last prompt token's hidden state to the answer, and only for
+small objects (Section~\ref{sec:readout}). Probes that predict hallucination from hidden
+states~\citep{kogilathota2026halp} detect errors; we use the probe as the answer and test, pre-registered, whether
+it recovers omitted objects without adding false positives. Whether such gaps appear on other tasks is a separate
+question.
 
 \paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with the size of
 the queried object. They show that cropping fixes this causally, and that attention often points to the right
