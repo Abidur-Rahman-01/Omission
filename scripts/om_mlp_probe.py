@@ -264,7 +264,8 @@ def score_saved(args, base, out, captured, cat_index, C, open_store):
     diff = float(np.abs(test - reference["test"]).max())
     if list(ids) != list(reference["test_ids"]) or diff > 1e-3:
         raise ValueError(f"saved network does not reproduce its test scores (max |diff| {diff})")
-    t, o, image, category, ids = data(args.score_split, f"{args.score_split}.jsonl", None)
+    file = {"dev": "val.jsonl", "test": "pope.jsonl"}.get(args.score_split, f"{args.score_split}.jsonl")
+    t, o, image, category, ids = data(args.score_split, file, None)
     scores = question_scores(net, t, o, image, category, C, device)
     np.savez(out / f"E_mlp_{args.score_split}.npz", scores=scores, ids=ids, reproduce_max_abs_diff=diff)
     print(f"[{args.model}] reproduced test scores (max |diff| {diff:.1e}); scored {len(ids)} {args.score_split} "
