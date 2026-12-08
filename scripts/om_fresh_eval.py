@@ -118,6 +118,27 @@ def main():
         entry["F2"] = bool(d2["estimate"] >= 3.0 and d2["lo"] > 0 and f2["estimate"] <= 1.0)
         entry["F3"] = bool(d3["lo"] > -0.5)
         entry["method_claimed"] = entry["F2"] and entry["F3"]
+        # Addendum F4/F5: the MLP encoder probe, scored on the fresh set from its saved network.
+        enc = ROOT / "outputs/omission" / model / "base/probes_mlp/E_mlp_fresh.npz"
+        if enc.exists():
+            npz = np.load(enc)
+            if list(npz["ids"]) != [r["sample_id"] for r in fresh]:
+                raise ValueError(f"{model}: E_mlp fresh scores are not aligned with fresh.jsonl")
+            E = npz["scores"].astype(np.float64)
+
+            def enc_delta(i, E=E):
+                return within_category_auroc(E[i], y[i], category[i]) - within_category_auroc(O[i], y[i], category[i])
+
+            entry["encoder"] = {"reproduce_max_abs_diff": float(npz["reproduce_max_abs_diff"]),
+                                "small": {"within_delta": ci(enc_delta, idx_small),
+                                          "pooled_delta": ci(lambda i: auroc(E[i], y[i]) - auroc(O[i], y[i]), idx_small)},
+                                "all": {"within_delta": ci(enc_delta, idx_all),
+                                        "pooled_delta": ci(lambda i: auroc(E[i], y[i]) - auroc(O[i], y[i]), idx_all)}}
+            d4, d5 = entry["encoder"]["small"]["within_delta"], entry["encoder"]["all"]["within_delta"]
+            entry["F4"] = bool(d4["estimate"] >= 1.0 and d4["lo"] > 0)
+            entry["F5"] = bool(d5["estimate"] >= 1.0 and d5["lo"] > 0)
+            print(f"{model}: encoder F4 {entry['F4']} small within {d4['estimate']:+.2f} [{d4['lo']:+.2f},{d4['hi']:+.2f}] | "
+                  f"F5 {entry['F5']} all within {d5['estimate']:+.2f} [{d5['lo']:+.2f},{d5['hi']:+.2f}]", flush=True)
         result[model] = entry
         print(f"{model}: layer {layer}, reproduce {reproduce:.1e} | F1 {entry['F1']} small within "
               f"{d1['estimate']:+.2f} [{d1['lo']:+.2f},{d1['hi']:+.2f}] pooled "
@@ -126,7 +147,9 @@ def main():
               f"{d3['estimate']:+.2f} [{d3['lo']:+.2f},{d3['hi']:+.2f}]", flush=True)
     n_f1 = sum(result[m]["F1"] for m in MODELS)
     result["summary"] = {"F1_models": n_f1, "readout_loss_general": n_f1 >= 3,
-                         "method_models": [m for m in MODELS if result[m]["method_claimed"]]}
+                         "method_models": [m for m in MODELS if result[m]["method_claimed"]],
+                         "encoder_tested": [m for m in MODELS if "F4" in result[m]],
+                         "encoder_loss_models": [m for m in MODELS if result[m].get("F4") or result[m].get("F5")]}
     write_json(ROOT / "outputs/omission/fresh_readout.json", result)
     print(json.dumps(result["summary"]), flush=True)
     print("OM_FRESH_COMPLETE", flush=True)

@@ -12,6 +12,18 @@ for m in $MODELS; do
   $PY -u scripts/om_run.py --model $m --config base --splits probe_train_x --stages E P > $L/capture_x_$m.log 2>&1 \
     || { echo "FAILED capture $m"; tail -5 $L/capture_x_$m.log; exit 1; }
 done
+# Encoder tokens of the fresh set, the MLP probes (refit with their networks saved) and their fresh scores
+# (pre-registration addendum F4/F5).
+for m in $MODELS; do
+  echo "=== $(date '+%F %T') capture fresh E $m"
+  $PY -u scripts/om_run.py --model $m --config base --splits fresh --stages E > $L/capture_fresh_$m.log 2>&1     || { echo "FAILED fresh capture $m"; tail -5 $L/capture_fresh_$m.log; exit 1; }
+done
+MODELS="$MODELS" bash scripts/om_mlp_queue.sh || exit 1
+for m in $MODELS; do
+  echo "=== $(date '+%F %T') mlp fresh scores $m"
+  $PY -u scripts/om_mlp_probe.py --model $m --score-split fresh > $L/mlp_fresh_$m.log 2>&1     || { echo "FAILED mlp fresh $m"; tail -5 $L/mlp_fresh_$m.log; exit 1; }
+  grep "reproduced" $L/mlp_fresh_$m.log
+done
 for stage in E P; do
   for m in $MODELS; do
     echo "=== $(date '+%F %T') probes $m $stage"
@@ -24,4 +36,10 @@ for m in $MODELS; do
   CUDA_VISIBLE_DEVICES= $PY -u scripts/om_analyze.py --model $m --probe-dir probes_x --out outputs/omission/$m/analysis_x.json \
     > $L/analyze_x_$m.log 2>&1 || { echo "FAILED analysis $m"; exit 1; }
 done
+echo "=== $(date '+%F %T') fresh evaluation with the encoder test (F1-F5)"
+$PY -u scripts/om_fresh_eval.py > $L/fresh_eval_final.log 2>&1 || { echo "FAILED fresh eval"; tail -5 $L/fresh_eval_final.log; exit 1; }
+grep -E "^(llava|qwen|qwen7b|internvl):|F1_models" $L/fresh_eval_final.log
+echo "=== $(date '+%F %T') object-prior control"
+CUDA_VISIBLE_DEVICES= $PY -u scripts/om_prior_check.py > $L/prior_check.log 2>&1 || { echo "FAILED prior check"; exit 1; }
+$PY -u scripts/om_tables.py > $L/tables.log 2>&1 || { echo "FAILED tables"; exit 1; }
 echo SCALE_COMPLETE

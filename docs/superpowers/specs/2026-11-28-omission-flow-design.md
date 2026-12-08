@@ -190,3 +190,20 @@ repeated across POPE splits are scored once) with RePOPE labels; POPE labels are
      is included. It is split into a slope-only LRT and an area comparison, and both are reported next to the
      pre-registered test.
   3. **R5 flip diagnostic.** Already logged above; disclosed in the paper's amendments appendix.
+- **2026-12-08, review follow-ups (descriptive; no rule or verdict changed).** An external review asked whether R1
+  is a ceiling or probe-capacity artefact. Added:
+  1. **Small-object headroom.** Each stage's AUROC against the answer's with only the smallest area fifth (or two
+     fifths) of positives against all negatives, where the answer is far from its ceiling (`small_auroc` in
+     `analysis.json`; not part of the R1 rule).
+  2. **Object-prior control.** Pooled and within-category AUROC (`om_prior_check.py`, `prior_check.json`).
+  3. **Probe data.** Learning curve at 375 and 750 probe-train images (`om_probes.py --train-fraction`,
+     `analysis_lc*.json`), and a refit on 6,000 images: probe_train plus 4,500 new val2014 images drawn by the same
+     recipe and disjoint from every split (`om_data_x.py`, capture of E and P only, `om_probes.py --extra-train`,
+     `analysis_x.json`).
+  4. **Non-linear encoder probe.** A token MLP (hidden 512, GELU) with the same log-mean-exp pooling, 80-label
+     supervision on the 6,000 images, epoch, τ and weight decay selected on dev (`om_mlp_probe.py`,
+     `analysis_mlp.json`). The weight-decay grid was widened once, after the first LLaVA fit selected its edge.
+  5. **R4 with the 80-label encoder probe** (`om_analyze.py --r4-probe E_full`, `analysis_r4full.json`).
+  6. **Read-out loss.** Analysis 1 suggested small-object evidence is lost between the last-token state and the
+     answer. Because it was found on the test set, it is tested on fresh images under a separate pre-registration
+     committed before any fresh score existed: `docs/superpowers/specs/2026-12-08-readout-fresh-test.md`.

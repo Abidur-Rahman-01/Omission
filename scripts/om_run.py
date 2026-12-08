@@ -28,9 +28,10 @@ import numpy as np
 
 SPLIT_FILES = {"probe_train": "data/fcct/probe_train.jsonl", "dev": "data/fcct/val.jsonl",
                "test": "data/fcct/pope.jsonl", "dashb": "data/fcct/dashb.jsonl",
-               "probe_train_x": "data/fcct/probe_train_x.jsonl"}  # extra probe-train data (scripts/om_data_x.py)
-CAPTURE = {"probe_train": True, "dev": True, "test": True, "dashb": False, "probe_train_x": True}
-SCORE = {"probe_train": False, "dev": True, "test": True, "dashb": True, "probe_train_x": False}
+               "probe_train_x": "data/fcct/probe_train_x.jsonl",  # extra probe-train data (scripts/om_data_x.py)
+               "fresh": "data/fcct/fresh.jsonl"}  # pre-registered fresh test (E only; margins from readback_extract)
+CAPTURE = {"probe_train": True, "dev": True, "test": True, "dashb": False, "probe_train_x": True, "fresh": True}
+SCORE = {"probe_train": False, "dev": True, "test": True, "dashb": True, "probe_train_x": False, "fresh": False}
 # int8 (LLM.int8) cached and uncached forwards differ (outlier columns are chosen per call). Where no prefix is
 # shared (DASH-B: one question per image, no stage capture) int8 models use uncached forwards in every
 # configuration, the numerical path of the read-back stores; the cross-check is then exact.

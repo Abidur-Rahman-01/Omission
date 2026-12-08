@@ -267,6 +267,141 @@ def table_sensitivity(A):
         write("sensitivity", lines + [r"\bottomrule", r"\end{tabular}"])
 
 
+LC = (("analysis_lc0.25.json", 375), ("analysis_lc0.5.json", 750), ("analysis.json", 1500), ("analysis_x.json", 6000))
+
+
+def table_review(A):
+    """Review follow-ups (post hoc, descriptive): probe data scaling, object-prior control, R4 with the
+    80-label encoder probe, and the pre-registered fresh-data read-out test."""
+    rows = []
+    for m in A:
+        runs = {n: load(OUT / m / f) for f, n in LC}
+        if runs[375] is None:
+            continue
+        for stage, label in (("E_matched", "matched"), ("E_full", "80-label"), ("P_full", "80-label (P)")):
+            cells = []
+            for _, n in LC:
+                r = runs[n]
+                st = r["R1"]["stages"].get(stage) if r else None
+                cells.append(ci(st["all"]["delta_vs_output"], 2) if st else "--")
+            rows.append(f"{NAMES[m]} & {label} & " + " & ".join(cells) + r" \\")
+        mlp = load(OUT / m / "analysis_mlp.json")
+        if mlp and "E_mlp" in mlp["R1"]["stages"]:
+            rows.append(f"{NAMES[m]} & 80-label, MLP & -- & -- & -- & "
+                        f"{ci(mlp['R1']['stages']['E_mlp']['all']['delta_vs_output'], 2)} \\\\")
+    if rows:
+        write("learning_curve", [r"\begin{tabular}{llllll}", r"\toprule",
+                                 r"Model & Supervision & 375 images & 750 & 1{,}500 (primary) & 6{,}000 \\",
+                                 r"\midrule", *rows, r"\bottomrule", r"\end{tabular}"])
+    P = load(OUT / "prior_check.json")
+    if P:
+        lines = [r"\begin{tabular}{lllll}", r"\toprule",
+                 r" & \multicolumn{2}{c}{All questions} & \multicolumn{2}{c}{Smallest fifth vs.\ all negatives} \\",
+                 r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}",
+                 r"Model, score & Pooled & Within category & Pooled & Within category \\", r"\midrule"]
+        for m in MODELS:
+            if m not in P:
+                continue
+            for s, label in (("Q", "Q"), ("E_full", "E (80-label)"), ("E_full_x", r"E (80-label, 6{,}000 img.)"),
+                             ("E_mlp", r"E (MLP, 6{,}000 img.)")):
+                if s not in P[m]["all"]:
+                    continue
+                e = [P[m][sub][s][k] for sub in ("all", "q1") for k in ("pooled_delta", "within_delta")]
+                lines.append(f"{NAMES[m]}, {label} & " + " & ".join(ci(x, 2) for x in e) + r" \\")
+        write("prior_check", lines + [r"\bottomrule", r"\end{tabular}"])
+    lines = [r"\begin{tabular}{lll}", r"\toprule",
+             r"Model & Not encoded (matched / 80-label) & Encoded, lost downstream (matched / 80-label) \\", r"\midrule"]
+    any_row = False
+    for m, a in A.items():
+        f = load(OUT / m / "analysis_r4full.json")
+        if f is None or not a["R4"].get("classes"):
+            continue
+        any_row = True
+        pct = lambda r, k: f"{r['R4']['classes'][k]['share']['estimate']:.0f}\\%"
+        lines.append(f"{NAMES[m]} & {pct(a, 'not_encoded')} / {pct(f, 'not_encoded')} & "
+                     f"{pct(a, 'lost_downstream')} / {pct(f, 'lost_downstream')} \\\\")
+    if any_row:
+        write("r4_full", lines + [r"\bottomrule", r"\end{tabular}"])
+    F = load(OUT / "fresh_readout.json")
+    if F:
+        yes = lambda b: r"\checkmark" if b else "--"
+        lines = [r"\begin{tabular}{lllllll}", r"\toprule",
+                 r"Model & F1: small, within cat. & small, pooled & F2: small recall & FPR & F3: all, within cat. & Holds \\",
+                 r"\midrule"]
+        for m in MODELS:
+            if m not in F:
+                continue
+            e = F[m]
+            held = ", ".join(r for r in ("F1", "F2", "F3") if e[r]) or "none"
+            lines.append(f"{NAMES[m]} & {ci(e['small']['within_category']['delta'], 2)} & "
+                         f"{ci(e['small']['pooled']['delta'], 2)} & {ci(e['recall_small']['delta'], 1)} & "
+                         f"{e['fpr']['delta']['estimate']:+.1f} & {ci(e['all']['within_category']['delta'], 2)} & {held} \\\\")
+        write("fresh_readout", lines + [r"\bottomrule", r"\end{tabular}"])
+        enc = [m for m in MODELS if m in F and "encoder" in F[m]]
+        if enc:
+            lines = [r"\begin{tabular}{llllll}", r"\toprule",
+                     r"Model & F4: small, within cat. & small, pooled & F5: all, within cat. & all, pooled & Holds \\",
+                     r"\midrule"]
+            for m in enc:
+                e = F[m]["encoder"]
+                held = ", ".join(r for r in ("F4", "F5") if F[m][r]) or "none"
+                lines.append(f"{NAMES[m]} & {ci(e['small']['within_delta'], 2)} & {ci(e['small']['pooled_delta'], 2)} & "
+                             f"{ci(e['all']['within_delta'], 2)} & {ci(e['all']['pooled_delta'], 2)} & {held} \\\\")
+            write("fresh_encoder", lines + [r"\bottomrule", r"\end{tabular}"])
+
+
+def review_macros(A, put, put_ci):
+    for m in A:
+        x = load(OUT / m / "analysis_x.json")
+        if x:
+            for s in ("E_full", "E_matched", "P_full"):
+                if s in x["R1"]["stages"]:
+                    put_ci(m, f"x{s.replace('_', '')}", x["R1"]["stages"][s]["all"]["delta_vs_output"], 2)
+                    put_ci(m, f"x{s.replace('_', '')}Small", x["R1"]["stages"][s]["small_auroc"]["q1"]["delta_vs_output"], 2)
+            put(m, "xVerdict", r"\textsc{no detectable loss}" if x["R1"]["verdict"].startswith("NO") else "loss")
+        mlp = load(OUT / m / "analysis_mlp.json")
+        if mlp and "E_mlp" in mlp["R1"]["stages"]:
+            st = mlp["R1"]["stages"]["E_mlp"]
+            put_ci(m, "xEmlp", st["all"]["delta_vs_output"], 2)
+            put_ci(m, "xEmlpSmall", st["small_auroc"]["q1"]["delta_vs_output"], 2)
+        for f, n in LC[:2]:
+            r = load(OUT / m / f)
+            if r:
+                put_ci(m, f"lc{n}EFull", r["R1"]["stages"]["E_full"]["all"]["delta_vs_output"], 2)
+                put_ci(m, f"lc{n}EMatched", r["R1"]["stages"]["E_matched"]["all"]["delta_vs_output"], 2)
+        f = load(OUT / m / "analysis_r4full.json")
+        if f and f["R4"].get("classes"):
+            put(m, "rFourFullNotEnc", f"{f['R4']['classes']['not_encoded']['share']['estimate']:.0f}")
+            put(m, "rFourFullLost", f"{f['R4']['classes']['lost_downstream']['share']['estimate']:.0f}")
+    P = load(OUT / "prior_check.json")
+    if P:
+        for m in MODELS:
+            if m in P:
+                put_ci(m, "priorQSmallPooled", P[m]["q1"]["Q"]["pooled_delta"], 2)
+                put_ci(m, "priorQSmallWithin", P[m]["q1"]["Q"]["within_delta"], 2)
+    F = load(OUT / "fresh_readout.json")
+    if F:
+        put("all", "freshImages", f"{F['counts']['images']:,}".replace(",", "{,}"))
+        put("all", "freshQuestions", f"{F['counts']['questions']:,}".replace(",", "{,}"))
+        put("all", "freshSmall", F["counts"]["small_positives"])
+        put("all", "nFOne", F["summary"]["F1_models"])
+        put("all", "nMethod", len(F["summary"]["method_models"]))
+        for m in MODELS:
+            if m in F:
+                e = F[m]
+                put_ci(m, "fSmallWithin", e["small"]["within_category"]["delta"], 2)
+                put_ci(m, "fSmallPooled", e["small"]["pooled"]["delta"], 2)
+                put_ci(m, "fRecall", e["recall_small"]["delta"], 1)
+                put(m, "fFpr", f"{e['fpr']['delta']['estimate']:+.1f}")
+                put_ci(m, "fAllWithin", e["all"]["within_category"]["delta"], 2)
+                if "encoder" in e:
+                    put_ci(m, "fEncSmall", e["encoder"]["small"]["within_delta"], 2)
+                    put_ci(m, "fEncAll", e["encoder"]["all"]["within_delta"], 2)
+                    put_ci(m, "fEncAllPooled", e["encoder"]["all"]["pooled_delta"], 2)
+        put("all", "nEncLoss", len(F["summary"].get("encoder_loss_models", [])))
+        put("all", "nEncTested", len(F["summary"].get("encoder_tested", [])))
+
+
 def table_macros(A, C, I):
     """Numbers quoted in the prose, as \\res{model}{key} (a missing key prints ?? in the PDF, never a stale value)."""
     defs = []
@@ -354,6 +489,7 @@ def table_macros(A, C, I):
     if I:
         put("all", "int8Repope", f"{I['repope']['delta_int8_minus_bf16']['estimate']:+.2f}")
         put("all", "int8Dashb", f"{I['dashb']['delta_int8_minus_bf16']['estimate']:+.2f}")
+    review_macros(A, put, put_ci)
     write("macros", ["% generated by scripts/om_tables.py; use \\res{model}{key}", r"\makeatletter",
                      r"\newcommand{\res}[2]{\@ifundefined{res@#1@#2}{\textbf{??}}{\csname res@#1@#2\endcsname}}",
                      *defs, r"\makeatother"])
@@ -371,6 +507,7 @@ def main():
         table_r4(A)
         table_r5(A)
         table_sensitivity(A)
+        table_review(A)
     if (C := load(OUT / "captions.json")) is not None:
         table_captions(C)
     if (I := load(OUT / "int8_control.json")) is not None:

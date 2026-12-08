@@ -25,6 +25,8 @@ import numpy as np
 N_BOOT = 2000
 MODELS = ("llava", "qwen", "qwen7b", "internvl")
 STAGES = ("Q", "E_full", "P_full", "E_matched")
+# Review follow-ups, included when present: (name, probe directory, file stem).
+EXTRA = (("E_full_x", "probes_x", "E_full"), ("P_full_x", "probes_x", "P_full"), ("E_mlp", "probes_mlp", "E_mlp"))
 
 
 def within_category_auroc(score, y, category) -> float:
@@ -89,6 +91,13 @@ def main():
             if list(npz["test_ids"]) != ids:
                 raise ValueError(f"{model}/{stage} not aligned")
             scores[stage] = npz["test"]
+        for name, folder, stem in EXTRA:
+            path = ROOT / "outputs/omission" / model / "base" / folder / f"{stem}.npz"
+            if path.exists():
+                npz = np.load(path)
+                if list(npz["test_ids"]) != ids:
+                    raise ValueError(f"{model}/{name} not aligned")
+                scores[name] = npz["test"]
         entry = {}
         for sub, mask in subsets.items():
             idx = np.flatnonzero(mask)
