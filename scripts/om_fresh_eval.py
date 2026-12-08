@@ -118,6 +118,14 @@ def main():
         entry["F2"] = bool(d2["estimate"] >= 3.0 and d2["lo"] > 0 and f2["estimate"] <= 1.0)
         entry["F3"] = bool(d3["lo"] > -0.5)
         entry["method_claimed"] = entry["F2"] and entry["F3"]
+        # Post hoc (not part of F1-F5): FPR by negative type, to separate visual evidence from scene-context
+        # guessing (which would raise false "yes" on adversarial, co-occurring negatives), and recall on all
+        # positives.
+        kind = np.array([r["split"] for r in fresh])
+        entry["post_hoc"] = {"fpr_by_negative_type": {k: {"O": 100 * float((O[(kind == k) & ~y] > 0).mean()),
+                                                          "Q": 100 * float((Q[(kind == k) & ~y] > tau).mean())}
+                                                      for k in ("random", "popular", "adversarial")},
+                             "recall_all": {"O": 100 * float((O[y] > 0).mean()), "Q": 100 * float((Q[y] > tau).mean())}}
         # Addendum F4/F5: the MLP encoder probe, scored on the fresh set from its saved network.
         enc = ROOT / "outputs/omission" / model / "base/probes_mlp/E_mlp_fresh.npz"
         if enc.exists():

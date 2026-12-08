@@ -337,6 +337,16 @@ def table_review(A):
                          f"{ci(e['small']['pooled']['delta'], 2)} & {ci(e['recall_small']['delta'], 1)} & "
                          f"{e['fpr']['delta']['estimate']:+.1f} & {ci(e['all']['within_category']['delta'], 2)} & {held} \\\\")
         write("fresh_readout", lines + [r"\bottomrule", r"\end{tabular}"])
+        ph = [m for m in MODELS if m in F and "post_hoc" in F[m]]
+        if ph:
+            lines = [r"\begin{tabular}{lllll}", r"\toprule",
+                     r"Model & FPR random & FPR popular & FPR adversarial & Recall (all positives) \\", r"\midrule"]
+            for m in ph:
+                p = F[m]["post_hoc"]
+                cell = lambda d: f"{d['O']:.1f} $\\to$ {d['Q']:.1f}"
+                lines.append(f"{NAMES[m]} & " + " & ".join(cell(p["fpr_by_negative_type"][k]) for k in
+                                                         ("random", "popular", "adversarial")) + f" & {cell(p['recall_all'])} \\\\")
+            write("fresh_posthoc", lines + [r"\bottomrule", r"\end{tabular}"])
         enc = [m for m in MODELS if m in F and "encoder" in F[m]]
         if enc:
             lines = [r"\begin{tabular}{llllll}", r"\toprule",
@@ -393,6 +403,12 @@ def review_macros(A, put, put_ci):
                 put_ci(m, "fSmallPooled", e["small"]["pooled"]["delta"], 2)
                 put_ci(m, "fRecall", e["recall_small"]["delta"], 1)
                 put(m, "fFpr", f"{e['fpr']['delta']['estimate']:+.1f}")
+                put(m, "fRecallSmallO", f"{e['recall_small']['O']:.1f}")
+                put(m, "fRecallSmallQ", f"{e['recall_small']['Q']:.1f}")
+                if "post_hoc" in e:
+                    adv = e["post_hoc"]["fpr_by_negative_type"]["adversarial"]
+                    put(m, "fAdvFprO", f"{adv['O']:.1f}")
+                    put(m, "fAdvFprQ", f"{adv['Q']:.1f}")
                 put_ci(m, "fAllWithin", e["all"]["within_category"]["delta"], 2)
                 if "encoder" in e:
                     put_ci(m, "fEncSmall", e["encoder"]["small"]["within_delta"], 2)

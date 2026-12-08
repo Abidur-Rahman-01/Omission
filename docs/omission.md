@@ -114,3 +114,37 @@ Additional analyses:
   batch 4 (see the spec's amendment log).
 - **Reproducibility.** `om_finalize.sh` regenerated every number from the saved stores on 2026-12-07. The token
   geometry of all 12 configurations, recomputed from scratch, equals the saved files exactly.
+
+## Review follow-ups (2026-12-08)
+
+An external review asked whether R1 is an artefact of the answer's AUROC ceiling or of weak probes. Everything
+below was added after evaluation. None of it changes a pre-registered rule or verdict, and the read-out and
+encoder tests on fresh data have their own pre-registration
+(`docs/superpowers/specs/2026-12-08-readout-fresh-test.md`).
+
+| Analysis | Script, output |
+|---|---|
+| Small-object headroom: stage vs answer AUROC with the smallest fifth of positives | `om_analyze.py` (`small_auroc`) |
+| Object-prior control: pooled vs within-category AUROC | `om_prior_check.py`, `prior_check.json` |
+| Probe learning curve (375, 750 images) | `om_probes.py --train-fraction`, `analysis_lc*.json` |
+| 6,000 probe-train images (4,500 new, disjoint) | `om_data_x.py`, `om_run.py --splits probe_train_x --stages E P`, `om_probes.py --extra-train`, `analysis_x.json` |
+| Non-linear (token-MLP) encoder probe | `om_mlp_probe.py`, `analysis_mlp.json` |
+| R4 with the 80-label encoder probe | `om_analyze.py --r4-probe E_full`, `analysis_r4full.json` |
+| Fresh 1,000-image test (read-out F1–F3, encoder F4–F5) | `om_data_fresh.py`, `readback_extract.py --splits fresh`, `om_fresh_eval.py`, `fresh_readout.json` |
+
+Run order: `scripts/om_review_queue.sh` (`scripts/om_resume.sh` resumes it after an interruption), which ends with
+`scripts/om_scale_queue.sh`. The queues run with the Hugging Face hub offline.
+
+Findings so far (POPE test, RePOPE labels):
+
+- **The matched probes are short of training data.** Encoder AUROC minus answer AUROC rises from −4.6 to −7.3
+  points at 375 images to −1.8 to −2.5 at 1,500. The 80-label probe is within −0.2 to −0.5 points of the answer at
+  1,500 images, still rising.
+- **Small objects.** With only the smallest fifth of objects as positives, the answer drops to 91.5–98.1 AUROC. No
+  linear token-stage probe beats it there. The last-token probe Q does (+1.5 to +2.0 points in three models), but
+  within category, Qwen's gain shrinks to about +0.5 to +0.7 points; LLaVA's survives (+2.9).
+- **R4 with the 80-label encoder probe.** "Not encoded" stays the largest class in every model; Qwen2.5-VL-7B
+  moves from 78% to 64%.
+- **The non-linear encoder probe** (6,000 images) beats LLaVA-1.5's answer: +1.03 [+0.40, +1.68] on all questions,
+  +2.83 on the smallest objects (within category +0.66 and +3.04). For Qwen2.5-VL-3B it does not (−0.43 and
+  +0.20). The fresh-data test (F4/F5) decides whether this holds out of sample.
