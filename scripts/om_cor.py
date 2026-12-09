@@ -384,7 +384,7 @@ def main():
             beta = float(method[5:]) if re.fullmatch(r"cor_b[0-9.]+", method) else None
             g_thr = float(np.quantile(D.g, 1 - beta)) if beta is not None else None
             if beta == 1.0:
-                g_thr = -np.inf
+                g_thr = -1.0  # g >= 0: every image escalates
             elig = domain.eligible
             PD, PC, PT = (posteriors(x, fus, method, g_thr) for x in (D, C, T))
             path = frontier(D, PD, elig, prune_only=(method == "filter"))
