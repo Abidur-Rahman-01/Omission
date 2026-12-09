@@ -44,10 +44,38 @@ def _spacy():
     return _nlp
 
 
+_matrix = None
+
+
+def _similarity_matrix():
+    """spaCy Doc.similarity for every pair of association words, computed once (same vectors, same cosine)."""
+    global _matrix
+    if _matrix is None:
+        import numpy as np
+        nlp = _spacy()
+        words = sorted(_hallucination_set)
+        docs = [nlp(w) for w in words]
+        V = np.stack([d.vector for d in docs]).astype(np.float32)
+        norms = np.array([d.vector_norm for d in docs], np.float32)
+        safe = np.where(norms > 0, norms, 1)
+        S = (V @ V.T) / np.outer(safe, safe)
+        S[(norms == 0)[:, None] | (norms == 0)[None, :]] = 0.0
+        np.fill_diagonal(S, 1.0)  # spaCy returns 1.0 for identical single-token texts, vector or not
+        _matrix = ({w: k for k, w in enumerate(words)}, S > SIMILARITY, np.abs(S - SIMILARITY) < 1e-4)
+    return _matrix
+
+
 @lru_cache(maxsize=None)
-def _similar(word1: str, word2: str) -> bool:
+def _similar_spacy(word1: str, word2: str) -> bool:
     nlp = _spacy()
     return nlp(word1).similarity(nlp(word2)) > SIMILARITY
+
+
+def _similar(word1: str, word2: str) -> bool:
+    index, above, near = _similarity_matrix()
+    if word1 in index and word2 in index and not near[index[word1], index[word2]]:
+        return bool(above[index[word1], index[word2]])
+    return _similar_spacy(word1, word2)
 
 
 @lru_cache(maxsize=200000)
