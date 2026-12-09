@@ -1,27 +1,19 @@
 \section{Limitations}
 \label{sec:limitations}
 
-\paragraph{Probes bound evidence from below.} A stage that does not beat the output may still hold the evidence in
-a form our probes cannot read. We widened every grid whose optimum fell at its edge, refit the encoder probes on
-four times the data and added a non-linear probe, and the conclusions held for Qwen2.5-VL while a gap appeared
-for LLaVA-1.5. The learning curve was still rising at 6{,}000 images, so more data or other probe families
-(e.g.\ attention pooling) could find gaps we miss; ``no gap'' is a statement about these readers. InternVL3-8B was
-tested with the matched and 80-label linear probes only. All of this concerns object presence. The gaps reported
-for other tasks and perturbations~\citep{fu2025hidden,zhang2026insensitivity,zhou2026ignorance} may have causes we
-do not test.
+\paragraph{Probes bound evidence from below.} A stage that does not beat the answer may still hold the evidence
+in a form our probes cannot read. Wider grids, four times the data and a non-linear probe left Qwen2.5-VL's
+verdict unchanged and found a gap in LLaVA-1.5; other probe families (e.g.\ attention pooling) could find gaps we
+miss, so ``no gap'' is a statement about these readers. InternVL3-8B was tested with linear probes only, and the
+gaps reported for other tasks~\citep{fu2025hidden,zhang2026insensitivity,zhou2026ignorance} may have other causes.
 
-\paragraph{The probe read-out is trained.} The read-out that recovers small objects is a linear probe fitted on
-9{,}000 labelled questions, with a threshold set on a development set. It needs labelled data in the deployment
-domain, and our fresh test uses COCO images and COCO labels, whose missing annotations affect the answer and the
-probe alike. It trades a few false ``yes'' answers on random negatives for fewer on adversarial ones
-(Appendix Table~\ref{tab:fresh-posthoc}). We test it on yes/no presence questions only; using it inside free
-generation is future work.
+\paragraph{The probe read-out is trained.} It is a linear probe fitted on 9{,}000 labelled questions with a
+development-set threshold, so it needs labelled data in the deployment domain; our fresh test uses COCO images
+and labels. It trades a few false ``yes'' answers on random negatives for fewer on adversarial ones
+(Appendix Table~\ref{tab:fresh-posthoc}).
 
-\paragraph{Scope.} Token coverage needs boxes, so the coverage law and the taxonomy are measured on COCO
-(DASH-B enters only R3 and R5); boxes over-cover thin and occluded objects, the hardest to see. Every margin
-comes from one yes/no template, captions are greedy, and the 7--8B models run in LLM.int8
-(Appendix~\ref{app:int8} bounds its effect on the 3B model only). Closed and larger models, and tokenisers without
-a spatial token grid (e.g.\ perceiver resamplers), are outside our scope. Probes are trained on COCO labels, which
-miss objects RePOPE adds; this noise lowers every probe, Q included, though not necessarily equally. EBR's
-negative result concerns uncertainty-gated escalation with one budget and one rich configuration, not escalation
-on other signals.
+\paragraph{Scope.} Coverage needs boxes, so the law and the taxonomy are measured on COCO; boxes over-cover thin
+and occluded objects. Margins come from one template, captions are greedy, and the 7--8B models run in LLM.int8
+(Appendix~\ref{app:int8}). Closed and larger models, and tokenisers without a spatial grid, are out of scope. Probes are trained on COCO labels, which
+miss objects RePOPE adds; this noise lowers every probe, Q included. EBR's negative result concerns
+uncertainty-gated escalation with one budget, not escalation on other signals.

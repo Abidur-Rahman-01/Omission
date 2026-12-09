@@ -25,31 +25,41 @@ small object may occupy only one; token coverage is computed through each proces
 tiling geometry. All decision rules were fixed before evaluation, and where an analysis suggested a claim after
 we had seen the test set, we pre-registered it and tested it on \res{all}{freshImages} fresh images.
 
-\paragraph{Findings.}
+We separate two questions that the literature often runs together. \textbf{Problem A} asks why VLMs omit
+objects: at which stage the evidence for a present object is lost, and what decides it. \textbf{Problem B} asks
+how omission can be reduced, and at what cost in hallucination. A diagnosis is not a fix, so we answer A first
+(Section~\ref{sec:results}) and then test the levers it points to (Section~\ref{sec:mitigation}).
+
+\paragraph{Problem A: why VLMs omit objects.}
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{Token coverage decides most omission} (Sections~\ref{sec:r2}--\ref{sec:r4}). Miss probability
+    falls log-linearly with the number of visual tokens on the object in every configuration, extending the
+    token-scale account of \citet{shi2026smallobjects} to exact geometry in open models; the four front-ends
+    share one slope (a post-hoc decomposition). Removing tokens causes misses (halving resolution changes
+    Qwen2.5-VL's small-object recall by \res{qwen}{recall@half} and \res{qwen7b}{recall@half} points), the
+    Hugging Face LLaVA-1.5 centre crop alone causes \res{llava}{outofview}\% of that model's misses, and most
+    other misses are never encoded.
   \item \textbf{The encoder--LLM gap depends on the front end} (Section~\ref{sec:r1}). With the answer's own
-    supervision, no stage ranks presence better than the answer by the pre-registered margin in
-    \res{all}{nNoLoss} of \res{all}{nModels} models. Stronger readers change this for one model only: a non-linear
-    encoder probe trained on four times the data beats LLaVA-1.5's answer, also on fresh images, but not
-    Qwen2.5-VL's. The gap reported for VLMs built on a frozen CLIP encoder is real, and it is not universal.
+    supervision, no stage ranks presence better than the answer in \res{all}{nNoLoss} of \res{all}{nModels}
+    models. A non-linear encoder probe trained on four times the data beats LLaVA-1.5's answer, also on fresh
+    images, but not Qwen2.5-VL's.
   \item \textbf{Small objects are lost at the read-out} (Section~\ref{sec:readout}). On small objects, a linear
     probe on the last prompt token's hidden state ranks presence better than the answer itself, within category
-    and on fresh images, in \res{all}{nFOne} of 4 models. Answering with that probe recovers
-    \res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of small-object recall at no cost in false positives.
-  \item \textbf{A token-coverage law} (Section~\ref{sec:r2}). Miss probability falls log-linearly with coverage
-    in every configuration, extending the token-scale account of \citet{shi2026smallobjects} to exact geometry
-    in open models. A fully shared curve is rejected, but the four front-ends share one slope (a post-hoc
-    decomposition) and lie far closer on coverage than on object area.
-  \item \textbf{Resolution is causal, and defaults matter} (Sections~\ref{sec:r3}--\ref{sec:r4}). Halving
-    resolution changes Qwen2.5-VL's small-object recall by \res{qwen}{recall@half} (3B) and
-    \res{qwen7b}{recall@half} points (7B); the Hugging Face LLaVA-1.5 centre crop
-    alone causes \res{llava}{outofview}\% of that model's misses; most other misses are never encoded.
-  \item \textbf{Adding tokens is not free, and uncertainty does not tell where to add them}
-    (Section~\ref{sec:r5}). The only richer configuration that repairs omissions by our criterion (LLaVA-1.5
-    with tiles) also adds false positives, and our pre-registered uncertainty-gated escalation (EBR) fails,
-    because repairs and new hallucinations sit in the same uncertainty band.
+    and on fresh images, in \res{all}{nFOne} of 4 models.
 \end{enumerate}
-Omission therefore has two sources of very different size. Most of it is decided by the front end, by how many
-tokens an object gets, and no change to decoding or to the language model can recover evidence the encoder never
-received. A smaller part, concentrated in small objects, is evidence the model has and its final read-out drops,
-and that part a probe on the model's own hidden state can recover.
+
+\paragraph{Problem B: how to reduce omission.}
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,resume]
+  \item \textbf{More tokens help at a hallucination cost, and uncertainty cannot target them}
+    (Sections~\ref{sec:more-tokens}--\ref{sec:r5}). The one richer configuration that repairs omissions under our
+    criterion also adds false positives, and our pre-registered uncertainty-gated escalation (EBR) fails.
+  \item \textbf{Reading the answer from the hidden state reduces omission without adding hallucination}
+    (Section~\ref{sec:probe-readout}). For presence questions, a probe read-out recovers
+    \res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of small-object recall on fresh images in all four
+    models without more false positives. For free generation, Problem B remains open
+    (Section~\ref{sec:open}).
+\end{enumerate}
+Omission therefore has two sources of very different size and remedy. Most of it is decided by the front end;
+no change to decoding or to the language model can recover evidence the encoder never received, and more tokens
+cost hallucination. A smaller part, concentrated in small objects, is evidence the model has and its read-out
+drops, and that part a probe on the model's own hidden state recovers.

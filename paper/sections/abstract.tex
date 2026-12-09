@@ -1,21 +1,19 @@
 \begin{abstract}
-Recent work argues that vision-language models (VLMs) encode more than they use: probes on internal states find
-evidence the answer ignores, and the loss is placed in the language model. We test this for the most basic visual
-fact, whether an object is present, in four open VLMs with three different image front-ends (LLaVA-1.5-7B,
-Qwen2.5-VL-3B/7B, InternVL3-8B), reading presence evidence at every stage from pixels to answer. Each stage is
-compared with the answer's own margin on the same items, with decision rules fixed in advance and the key claims
-tested on fresh, pre-registered data. Three findings emerge. First, the encoder--LLM gap depends on the front end.
-Probes trained with the answer's supervision find none in any model; a non-linear probe trained on four times
-the data finds one in LLaVA-1.5 (confirmed on fresh images, \res{llava}{fEncAll}~\res{llava}{fEncAllCI} AUROC
-within category) but none in Qwen2.5-VL. Second, where loss does occur it is concentrated in small objects and in the
-last step: evidence that reaches the hidden state of the last prompt token is dropped by the read-out to yes/no in
-\res{all}{nFOne} of 4 models, and answering with a linear probe on that state recovers
-\res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of small-object recall without more false positives.
-Third, most omission is decided before the language model, by \emph{token coverage}, the number of visual tokens
-an object occupies after resizing, cropping and tiling. Miss probability falls log-linearly with coverage in all
-\res{all}{nLaw} configurations, most misses that reach the model are never encoded, and resolution is causal:
-halving it changes Qwen2.5-VL's small-object recall by \res{qwen}{recall@half} (3B) and
-\res{qwen7b}{recall@half} points (7B), while the Hugging Face LLaVA-1.5 centre crop alone causes
-\res{llava}{outofview}\% of that model's misses. A pre-registered uncertainty-gated escalation method fails,
-because the questions more resolution would fix are no more uncertain than those it would break.
+Vision-language models (VLMs) omit objects that are in the image. We separate two questions: why they omit them,
+and how omission can be reduced without adding hallucinations. In four open VLMs with three different image
+front-ends (LLaVA-1.5-7B, Qwen2.5-VL-3B/7B, InternVL3-8B), we read presence evidence at every stage from pixels to
+answer and compare each stage with the answer's own margin, with decision rules fixed in advance and post-hoc
+claims tested on fresh, pre-registered data. \emph{Why:} most omission is decided before the language model, by
+\emph{token coverage}, the number of visual tokens an object occupies after resizing, cropping and tiling. Miss
+probability falls log-linearly with coverage in all \res{all}{nLaw} configurations, most misses that reach the
+model are never encoded, halving resolution changes Qwen2.5-VL's small-object recall by
+\res{qwen}{recall@half} (3B) and \res{qwen7b}{recall@half} points (7B), and the Hugging Face LLaVA-1.5 centre crop
+alone causes \res{llava}{outofview}\% of that model's misses. The encoder--LLM gap that recent work reports
+depends on the front end: a non-linear encoder probe beats LLaVA-1.5's answer, also on fresh images, but not
+Qwen2.5-VL's. For small objects, evidence that reaches the last prompt token's hidden state is dropped by the
+read-out to yes/no in \res{all}{nFOne} of 4 models. \emph{How to reduce it:} more tokens raise recall but add
+false positives, and a pre-registered uncertainty-gated escalation fails. Answering from the hidden state instead
+works: on fresh images, a linear probe read-out recovers \res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of
+small-object recall in all four models without more false positives. This solves omission for presence queries;
+for free generation, our results bound what any fix can recover, and the problem remains open.
 \end{abstract}

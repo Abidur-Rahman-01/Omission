@@ -2,14 +2,11 @@
 \label{sec:readout}
 The pooled AUROC of R1 is dominated by objects the answer already gets right. With only the smallest fifth of
 present objects as positives, the answer drops to \res{llava}{outSmallQone}--\res{internvl}{outSmallQone} AUROC,
-and among the primary probes one score beats it: the last-token probe Q, in three of four models
-(Appendix~\ref{app:probes}). R1's own small-object criterion had flagged the same thing for Qwen2.5-VL-7B (Q
-recalls \res{qwen7b}{QSmall}~\res{qwen7b}{QSmallCI} points more of the smallest objects at the answer's
-false-positive rate). We found the general pattern after looking at the test set, so we did not claim it. We
-pre-registered it and tested it on \res{all}{freshImages} fresh COCO images (\res{all}{freshQuestions} questions)
-that no analysis had touched, with Q exactly as trained before (Appendix~\ref{app:fresh}). Because a probe that
-knows the asked category can score how often that category is present, the test compares Q and the answer
-within category, counting only pairs that ask about the same object.
+and the last-token probe Q beats it in three of four models (Appendix~\ref{app:probes}; R1's small-object
+criterion flagged Qwen2.5-VL-7B, \res{qwen7b}{QSmall}~\res{qwen7b}{QSmallCI} points of recall). Because we saw
+this after the test set, we pre-registered it and tested it on \res{all}{freshImages} fresh COCO images
+(\res{all}{freshQuestions} questions), with Q exactly as trained before (Appendix~\ref{app:fresh}), comparing Q and
+the answer within category so that a category prior cannot help.
 
 Table~\ref{tab:fresh-main} gives the outcome. On small objects Q ranks presence better than the answer within
 category in LLaVA-1.5 (\res{llava}{fSmallWithin}~\res{llava}{fSmallWithinCI}), Qwen2.5-VL-3B
@@ -18,15 +15,6 @@ category in LLaVA-1.5 (\res{llava}{fSmallWithin}~\res{llava}{fSmallWithinCI}), Q
 (\res{internvl}{fSmallWithin}~\res{internvl}{fSmallWithinCI}). This meets the pre-registered bar for a general
 finding (\res{all}{nFOne} of 4 models). Small-object evidence that reaches the hidden state of the last prompt
 token is lost in the final step, the read-out from that state to the yes/no answer.
-
-The loss is large in recall terms. Answering ``yes'' when Q exceeds a threshold set on the development set at
-the answer's own false-positive rate recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qwen7b}{fRecall}
-and \res{internvl}{fRecall} points of small-object recall in the four models. The false-positive rate on the
-fresh set does not rise (\res{llava}{fFpr} to \res{internvl}{fFpr} points). Q is not guessing from the scene:
-on adversarial negatives, absent objects that co-occur with what is shown, it says ``yes'' less often than the
-answer in every model (e.g.\ LLaVA-1.5 \res{llava}{fAdvFprO}\% $\to$ \res{llava}{fAdvFprQ}\%; Appendix
-Table~\ref{tab:fresh-posthoc}). This \emph{probe read-out} is one linear map applied to one hidden state, so it
-costs nothing at inference. It meets the pre-registered method criterion in \res{all}{nMethod} of 4 models.
 
 \begin{table}[t]
 \centering\small

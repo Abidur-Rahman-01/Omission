@@ -11,25 +11,17 @@ failures (the concept is not linearly encoded) from cognitive ones (it is encode
 \citet{ko2026patchgate} read object evidence from decoder layers and recover objects that captions leave out.
 Probes on internal states also predict hallucination before generation~\citep{kogilathota2026halp}, and activation
 patching locates hallucination circuits~\citep{liu2026dualpathway}. On the other side, information can also be lost
-before the language model, in the connector~\citep{li2025lostembeddings}. These studies differ from each other, and
-from ours, in task, probe and metric. A probe and an answer can disagree because they were trained for different
-targets or scored at different thresholds, not only because evidence is lost. We hold task, supervision and
-metric fixed for object presence. Every stage is probed with the supervision the answer receives (the asked object's presence) and compared with the answer's own
-margin on the same items by AUROC. A multi-instance probe reads sets of tokens so that a one-token object is not
-averaged away. Under these controls no stage ranks presence better than the answer by our pre-registered
-margin. A stronger, non-linear reader finds a gap in LLaVA-1.5 but not in Qwen2.5-VL, on fresh images too
-(Section~\ref{sec:r1}), so whether a VLM ``encodes more than it uses'' depends on its front end. The clearest
-loss we find sits elsewhere: in the read-out from the last prompt token's hidden state to the answer, and only for
-small objects (Section~\ref{sec:readout}). Probes that predict hallucination from hidden
-states~\citep{kogilathota2026halp} detect errors; we use the probe as the answer and test, pre-registered, whether
-it recovers omitted objects without adding false positives. Whether such gaps appear on other tasks is a separate
-question.
+before the language model, in the connector~\citep{li2025lostembeddings}. These studies differ in task, probe and metric. A probe and an answer can disagree because they were trained for
+different targets or scored at different thresholds, not only because evidence is lost; we hold task, supervision
+and metric fixed for object presence. Under these controls whether a VLM ``encodes more than it uses'' depends on
+its front end (Section~\ref{sec:r1}), and the clearest loss sits in the read-out, for small objects
+(Section~\ref{sec:readout}). Hallucination probes~\citep{kogilathota2026halp} detect errors; we use the probe as
+the answer and test, pre-registered, whether it recovers omitted objects without adding false positives.
 
 \paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with the size of
 the queried object. They show that cropping fixes this causally, and that attention often points to the right
 place even when the answer is wrong. \citet{shi2026smallobjects} explain the misses of mostly closed API models by
-an object's visual-token scale, computed from interface rules. They show on controlled images that too few tokens
-per object causes misses, and derive when splitting an image cannot hurt recall. Our coverage variable is the same
+an object's visual-token scale, computed from interface rules. Our coverage variable is the same
 idea. Open models let us (i) count the exact tokens an object receives through each processor's geometry, on
 natural images, (ii) read the evidence at every stage, which shows that most misses are never encoded rather than
 encoded and dropped, and (iii) measure the hallucination cost of extra resolution on the same items. One instance
