@@ -151,6 +151,11 @@ three ways. All three are descriptive and were added after the evaluation; none 
 probe-training images, and on 6{,}000 images: the original 1{,}500 plus 4{,}500 new COCO val2014 images drawn
 by the same recipe and disjoint from every other split (\texttt{scripts/om\_data\_x.py}). Every refit is selected
 on the development set exactly like the primary probes. Table~\ref{tab:lc} gives the stage-minus-answer AUROC.
+Every probe improves with data, the matched probes most. At 6{,}000 images the 80-label linear probe rises above
+LLaVA-1.5's answer (\res{llava}{xEFull}~\res{llava}{xEFullCI}, below R1's 1-point margin) and levels off at the
+answer for both Qwen2.5-VL models (\res{qwen}{xEFull}~\res{qwen}{xEFullCI},
+\res{qwen7b}{xEFull}~\res{qwen7b}{xEFullCI}). R1's verdict on the 6{,}000-image probes is
+\res{llava}{xVerdict} in all three models.
 
 \begin{table}[h]
 \centering\small

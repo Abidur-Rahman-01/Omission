@@ -24,10 +24,11 @@ The last-token probe Q, which sees what the answer head sees, matches the answer
 unchanged (Appendix~\ref{app:sensitivity}).
 
 A null can come from a weak reader, so we pushed the encoder reader as far as our data allowed: all 80 labels,
-four times the probe-training images (6{,}000) and a non-linear token-MLP (Appendix~\ref{app:probes}). The linear
-probe then comes within \res{llava}{xEFull}, \res{qwen}{xEFull} and \res{qwen7b}{xEFull} points of the answer
-(LLaVA-1.5, Qwen2.5-VL-3B/7B). The MLP beats LLaVA-1.5's answer by \res{llava}{xEmlp}~\res{llava}{xEmlpCI}
-points but not Qwen2.5-VL's (\res{qwen}{xEmlp}, \res{qwen7b}{xEmlp}). Tested on fresh images under a
+four times the probe-training images (6{,}000) and a non-linear token-MLP (Appendix~\ref{app:probes}). With
+4$\times$ the data the linear probe moves above LLaVA-1.5's answer (\res{llava}{xEFull}~\res{llava}{xEFullCI},
+short of R1's 1-point margin) and stays level with Qwen2.5-VL's (\res{qwen}{xEFull}, \res{qwen7b}{xEFull}). The
+MLP beats LLaVA-1.5's answer by \res{llava}{xEmlp}~\res{llava}{xEmlpCI} points but not Qwen2.5-VL's
+(\res{qwen}{xEmlp}, \res{qwen7b}{xEmlp}). Tested on fresh images under a
 pre-registered within-category rule (F5, Appendix~\ref{app:fresh}), this replicates: LLaVA-1.5's encoder beats its
 answer by \res{llava}{fEncAll}~\res{llava}{fEncAllCI} points, neither Qwen2.5-VL model's does
 (\res{qwen}{fEncAll}, \res{qwen7b}{fEncAll}). LLaVA-1.5 reads a frozen CLIP encoder through a small projector;

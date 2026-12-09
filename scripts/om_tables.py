@@ -362,12 +362,17 @@ def table_review(A):
 
 def review_macros(A, put, put_ci):
     for m in A:
+        small = A[m]["R1"].get("output_small_auroc")
+        if small:
+            put(m, "outSmallQone", f"{small['q1']:.1f}")
+            st = A[m]["R1"]["stages"]
+            put_ci(m, "QSmallAuroc", st["Q"]["small_auroc"]["q1"]["delta_vs_output"], 2)
         x = load(OUT / m / "analysis_x.json")
         if x:
-            for s in ("E_full", "E_matched", "P_full"):
+            for s, name in (("E_full", "EFull"), ("E_matched", "Ematched"), ("P_full", "PFull")):
                 if s in x["R1"]["stages"]:
-                    put_ci(m, f"x{s.replace('_', '')}", x["R1"]["stages"][s]["all"]["delta_vs_output"], 2)
-                    put_ci(m, f"x{s.replace('_', '')}Small", x["R1"]["stages"][s]["small_auroc"]["q1"]["delta_vs_output"], 2)
+                    put_ci(m, f"x{name}", x["R1"]["stages"][s]["all"]["delta_vs_output"], 2)
+                    put_ci(m, f"x{name}Small", x["R1"]["stages"][s]["small_auroc"]["q1"]["delta_vs_output"], 2)
             put(m, "xVerdict", r"\textsc{no detectable loss}" if x["R1"]["verdict"].startswith("NO") else "loss")
         mlp = load(OUT / m / "analysis_mlp.json")
         if mlp and "E_mlp" in mlp["R1"]["stages"]:

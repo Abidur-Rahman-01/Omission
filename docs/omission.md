@@ -138,8 +138,9 @@ Run order: `scripts/om_review_queue.sh` (`scripts/om_resume.sh` resumes it after
 Findings so far (POPE test, RePOPE labels):
 
 - **The matched probes are short of training data.** Encoder AUROC minus answer AUROC rises from −4.6 to −7.3
-  points at 375 images to −1.8 to −2.5 at 1,500. The 80-label probe is within −0.2 to −0.5 points of the answer at
-  1,500 images, still rising.
+  points at 375 images to −1.8 to −2.5 at 1,500 and −0.6 to −1.9 at 6,000. The 80-label probe is within −0.2 to −0.5
+  points of the answer at 1,500 images. At 6,000 it rises above LLaVA-1.5's answer (+0.79 [+0.14, +1.48], below the
+  1-point margin) and stays level for Qwen2.5-VL-3B/7B (−0.04, −0.22). R1's verdict is unchanged in all three models.
 - **Small objects.** With only the smallest fifth of objects as positives, the answer drops to 91.5–98.1 AUROC. No
   linear token-stage probe beats it there. The last-token probe Q does (+1.5 to +2.0 points in three models), but
   within category, Qwen's gain shrinks to about +0.5 to +0.7 points; LLaVA's survives (+2.9).
