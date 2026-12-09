@@ -30,6 +30,8 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--images", default="pope", choices=["pope", "fresh"],
+                        help="fresh: the 1,000 pre-registered fresh images, written to captions_fresh.jsonl")
     parser.add_argument("--output-root", default="outputs/omission")
     args = parser.parse_args()
     if args.model == "llava" and args.config == "tiles":
@@ -44,7 +46,7 @@ def main():
     from fcct.vlm import load_backend
 
     deterministic(17)
-    rows = read_jsonl(ROOT / "data/fcct/pope.jsonl")
+    rows = read_jsonl(ROOT / "data/fcct" / f"{args.images}.jsonl")
     images, seen = [], set()
     for r in rows:
         if r["image_id"] not in seen:
@@ -53,7 +55,7 @@ def main():
     images = images[:args.limit] if args.limit else images
     out = ROOT / args.output_root / args.model / args.config
     out.mkdir(parents=True, exist_ok=True)
-    path = out / "captions.jsonl"
+    path = out / ("captions.jsonl" if args.images == "pope" else "captions_fresh.jsonl")
     done = set()
     if path.exists():
         done = {json.loads(l)["image_id"] for l in path.read_text(encoding="utf-8").splitlines() if l.strip()}
