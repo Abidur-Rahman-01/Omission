@@ -32,7 +32,9 @@ knowledge, the first to maximise recall under such a certificate.
 4. **Look again** (`om_inventory.py --view rich`, for `R` only): the same questions on the model's rich view,
    the one Problem A showed adds tokens per object: LLaVA-1.5 padded square plus its four quadrant tiles (score =
    max over the five views; this also restores objects the centre crop removes); Qwen2.5-VL at 2× resolution;
-   InternVL3-8B at 2× resolution with tiling. Gives `A^r_j`, `Q^r_j`.
+   InternVL3-8B with the image upsampled 4× and its tile cap raised from 12 to 24 (24 tiles plus thumbnail,
+   ~6,400 visual tokens instead of ~1,800; checked before any run: 2× resolution alone leaves InternVL's tiling of
+   COCO-sized images unchanged). Gives `A^r_j`, `Q^r_j`.
 5. **Image-level compute budget**: an image is escalated (its rich scores used) if its routing value
    `g = Σ_{j∈R, unmentioned} σ(A_j)(1 − σ(A_j))` is in the top `β` fraction (calibrated on design data as a
    quantile; `β ∈ {0, 0.25, 0.5, 1}`, primary `β = 0.5`). Rich inventories are computed for all images so that

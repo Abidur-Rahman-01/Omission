@@ -21,6 +21,7 @@ os.environ["HF_HOME"] = str(ROOT / ".venv/hf_home")
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
 PROMPT = "Please describe this image in detail."
+PROMPTS = {"detail": PROMPT, "every": "Describe every object you can see in this image in detail."}
 MAX_NEW_TOKENS = 256
 
 
@@ -30,8 +31,10 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--images", default="pope", choices=["pope", "fresh"],
-                        help="fresh: the 1,000 pre-registered fresh images, written to captions_fresh.jsonl")
+    parser.add_argument("--images", default="pope", choices=["pope", "fresh", "fresh2", "amber"],
+                        help="non-POPE sets are written to captions_<images>.jsonl")
+    parser.add_argument("--prompt", default="detail", choices=["detail", "every"],
+                        help="every: the completeness-prompt baseline, written to captions_<images>_every.jsonl")
     parser.add_argument("--output-root", default="outputs/omission")
     args = parser.parse_args()
     if args.model == "llava" and args.config == "tiles":
@@ -55,7 +58,10 @@ def main():
     images = images[:args.limit] if args.limit else images
     out = ROOT / args.output_root / args.model / args.config
     out.mkdir(parents=True, exist_ok=True)
-    path = out / ("captions.jsonl" if args.images == "pope" else "captions_fresh.jsonl")
+    path = out / ("captions.jsonl" if args.images == "pope" else f"captions_{args.images}.jsonl")
+    if args.prompt == "every":
+        path = path.with_name(path.stem + "_every.jsonl")
+    prompt_text = PROMPTS[args.prompt]
     done = set()
     if path.exists():
         done = {json.loads(l)["image_id"] for l in path.read_text(encoding="utf-8").splitlines() if l.strip()}
@@ -75,10 +81,10 @@ def main():
             views.append(view)
             kwargs = kw
         if args.model == "llava":
-            texts = [prompt_for(PROMPT)] * len(views)
+            texts = [prompt_for(prompt_text)] * len(views)
             batch = processor(images=views, text=texts, padding=True, return_tensors="pt")
         else:
-            messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": PROMPT}]}]
+            messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt_text}]}]
             text = processor.apply_chat_template(messages, add_generation_prompt=True, tokenize=False)
             batch = processor(text=[text] * len(views), images=views, padding=True, return_tensors="pt", **kwargs)
         batch = {k: v.to(backend.device) for k, v in batch.items()}
