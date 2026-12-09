@@ -294,6 +294,8 @@ def frontier(d: Role, P, eligible, prune_only=False, n_budgets=80):
             curve_t = np.r_[1.01, (ps[:-1] + ps[1:]) / 2 if len(ps) > 1 else [], ps[-1] - 1e-6 if len(ps) else 0][:len(curve_H)]
             valid = np.r_[True, ps[:-1] != ps[1:], True] if len(ps) > 1 else np.ones(len(curve_H), bool)
             curve_H, curve_R, curve_t = curve_H[valid], curve_R[valid], curve_t[valid]
+            coherent = curve_t >= tp  # spec step 7: tau_prune <= tau_add
+            curve_H, curve_R, curve_t = curve_H[coherent], curve_R[coherent], curve_t[coherent]
         for b, budget in enumerate(budgets):
             ok = curve_H <= budget + 1e-12
             if ok.any():

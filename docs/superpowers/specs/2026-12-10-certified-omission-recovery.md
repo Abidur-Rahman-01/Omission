@@ -114,3 +114,15 @@ probe never saw, gains may be smaller.
 - Q was trained on COCO questions; on AMBER it is used out of distribution.
 - Decoding baselines (e.g., VCD, OPERA) and external-tool correctors (Woodpecker, ScaleCap) are not reproduced;
   they are discussed, and the certified filter stands in for certified post-hoc correction.
+
+## Deviation log
+
+1. **2026-12-10, implementation bug fixed after a first test-set look (Qwen2.5-VL-3B only, methods without the
+   rich view).** `om_cor.py`'s frontier did not enforce step 7's `τ_prune ≤ τ_add`: the first run chose
+   `(τ_prune, τ_add) = (0.975, 0.309)` for certified ask, deleting most caption sentences. The constraint is now
+   enforced (each prune threshold only pairs with add thresholds at or above it); nothing else changed. The first
+   run's numbers (ask/equal recall 83.2, H/caption 0.88 vs 0.72) are recorded here and superseded. The same run
+   showed the equal-point test loss above zero (+0.15 to +0.18 H/caption); diagnosis before any change: fresh2's
+   captions hallucinate less than fresh's (0.72 vs 0.81 H/caption) and fresh2 has more high-posterior unmentioned
+   categories (1.64 vs 1.49 per image above p = 0.35) at the same precision per posterior bin; the two inventory
+   scripts build identical inputs. Reported as is; validity is judged by G as pre-registered.
