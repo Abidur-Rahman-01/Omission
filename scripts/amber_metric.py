@@ -12,12 +12,14 @@ for routing and for the candidate set; the evaluation itself always uses score()
 from __future__ import annotations
 
 import json
+import warnings
 from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data/amber"
 SIMILARITY = 0.8
+warnings.filterwarnings("ignore", category=UserWarning)
 
 _association = json.loads((DATA / "relation.json").read_text(encoding="utf-8"))
 _hallucination_words = []
