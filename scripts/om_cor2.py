@@ -169,18 +169,30 @@ def posterior(d, fus, method, g_thr, head="ok"):
     return P
 
 
-def score(d, fus, method, g_thr):
-    """Lagrangian ratio pi / eta: credit probability over expected hallucination cost (absent probability times
-    mentions). j is selected at multiplier mu iff pi_j >= mu * eta_j, i.e. score_j >= mu."""
+def score(d, fus, method, g_thr, alpha=None):
+    """Lagrangian ratio: credit probability pi over the item's cost. Count budget (alpha None): cost
+    eta = (1 - p_ok) x mentions. CHAIR_i budget (Amendment 3): cost eta - alpha x mentions, so E[H - alpha M] is
+    what is spent; items of cost <= 0 lower CHAIR_i and get score +inf (always kept). j is selected at multiplier mu
+    iff score_j >= mu; the sets are nested in mu."""
     pi = posterior(d, fus, method, g_thr, "credit")
-    eta = (1 - posterior(d, fus, method, g_thr, "ok")) * multiplicity(d)
-    return pi / np.maximum(eta, 1e-6)
+    mult = multiplicity(d)
+    eta = (1 - posterior(d, fus, method, g_thr, "ok")) * mult
+    if alpha is None:
+        return pi / np.maximum(eta, 1e-6)
+    cost = eta - alpha * mult
+    return np.where(cost > 0, pi / np.maximum(cost, 1e-9), np.inf)
+
+
+def monotonize(L):
+    """Running maximum from the strict end of the path: monotone non-increasing in mu and >= L, so conformal risk
+    control on it bounds E[L] (Angelopoulos et al., 2024, non-monotone losses)."""
+    return np.maximum.accumulate(L[:, ::-1], axis=1)[:, ::-1]
 
 
 # ---------------------------------------------------------------------------------------------- realisation
 
 def realise(d, r, P_row, tau, eligible):
-    S = {j for j in np.flatnonzero(eligible) if P_row[j] >= tau}
+    S = {j for j in np.flatnonzero(eligible) if P_row[j] >= tau or P_row[j] == np.inf}
     kept = [t for t, ms in zip(d.sentences[r], d.sentence_mentions[r]) if all(j in S for j in ms if eligible[j])]
     text = " ".join(kept)
     have = d.domain.mentions(text)
@@ -190,7 +202,7 @@ def realise(d, r, P_row, tau, eligible):
 
 def tau_path(P_design, eligible):
     p = P_design[:, eligible].ravel()
-    p = p[p > 0.01]
+    p = p[np.isfinite(p) & (p > 0.01)]
     return sorted(set(np.quantile(p, np.linspace(0, 1, N_TAU)).tolist()) | {np.inf})
 
 
@@ -279,42 +291,52 @@ def main():
             g_thr = None if beta is None else (-1.0 if beta == 1.0 else float(np.quantile(D.g, 1 - beta)))
             PD, PC, PT = (score(x, fus, method, g_thr) for x in (D, C, T))
             path = tau_path(PD, elig)
-            HC, _, _, _ = losses(C, PC, path, elig, {})
+            HC, _, mC, _ = losses(C, PC, path, elig, {})
             HT, hT, mT, sT = losses(T, PT, path, elig, small)
-            m_entry = {"g_threshold": g_thr}
-            for op, c in (("equal", 1.0), ("half", 0.5)):
-                LC = HC - c * base_C_H[:, None]
+            alpha = float(sum(e["H"] for e in C.base_eval) / max(1, sum(e["mentions"] for e in C.base_eval)))
+            QD, QC, QT = (score(x, fus, method, g_thr, alpha) for x in (D, C, T))
+            qpath = tau_path(QD, elig)
+            qHC, _, qmC, _ = losses(C, QC, qpath, elig, {})
+            qHT, qhT, qmT, qsT = losses(T, QT, qpath, elig, small)
+            m_entry = {"g_threshold": g_thr, "chair_alpha": alpha}
+            ops = {"equal": (HC - base_C_H[:, None], lambda H, M: H - base["H"], path, PT, (HT, hT, mT, sT)),
+                   "half": (HC - 0.5 * base_C_H[:, None], lambda H, M: H - 0.5 * base["H"], path, PT, (HT, hT, mT, sT)),
+                   "chair": (monotonize(qHC - alpha * qmC), lambda H, M: H - alpha * M, qpath, QT, (qHT, qhT, qmT, qsT))}
+            for op, (LC, test_loss, op_path, P_test, arrays) in ops.items():
                 k = v1.crc(LC)
-                H, hits, men, sh = HT[:, k], hT[:, k], mT[:, k], sT[:, k]
+                H, hits, men, sh = (a_[:, k] for a_ in arrays)
                 s = summary(H, hits, men, sh)
-                s["mu"], s["mu_index"] = (path[k] if np.isfinite(path[k]) else "inf"), k
+                s["mu"], s["mu_index"] = (op_path[k] if np.isfinite(op_path[k]) else "inf"), k
                 s["calibration_loss_curve_monotone"] = bool(np.all(np.diff(LC.mean(0)) <= 1e-9))
-                s["realised_loss_test"] = float(np.mean(H - c * base["H"]))
+                s["realised_loss_test"] = float(np.mean(test_loss(H, men)))
                 s["delta"] = {key: cluster_bootstrap(
                     lambda idx, key=key: summary(H, hits, men, sh, idx)[key]
                     - summary(base["H"], base["hits"], base["mentions"], base["small_hits"], idx)[key],
-                    rows, n=v1.N_BOOT, seed=17) for key in (["recall", "H_per_caption"] + (["small_recall"] if n_small.sum() else []))}
+                    rows, n=v1.N_BOOT, seed=17) for key in (["recall", "H_per_caption", "CHAIR_i"] + (["small_recall"] if n_small.sum() else []))}
                 if method == (PRIMARY if rich_ok else "cor2_base"):
-                    L_all = np.r_[LC, HT - c * base["H"][:, None]]
+                    L_test = np.stack([test_loss(arrays[0][:, j], arrays[2][:, j]) for j in range(len(op_path))], 1)
+                    L_all = np.r_[LC, monotonize(L_test) if op == "chair" else L_test]
                     rng = np.random.default_rng(17)
                     realised = []
                     for _ in range(v1.N_SPLITS):
                         perm = rng.permutation(len(L_all))
-                        a, b = perm[:len(perm) // 2], perm[len(perm) // 2:]
-                        realised.append(float(np.clip(L_all[b, v1.crc(L_all[a])], -v1.BOUND, v1.BOUND).mean()))
+                        a_, b_ = perm[:len(perm) // 2], perm[len(perm) // 2:]
+                        realised.append(float(np.clip(L_all[b_, v1.crc(L_all[a_])], -v1.BOUND, v1.BOUND).mean()))
                     s["validity"] = {"mean_realised_loss": float(np.mean(realised)),
                                      "share_splits_loss_le_0": float(np.mean(np.array(realised) <= 0))}
                     if op == "equal":
-                        decisions[model] = {str(i): {"mu": float(path[k]) if np.isfinite(path[k]) else None, "selected": [domain.names[j] for j in np.flatnonzero(elig)
-                                                                                    if PT[r, j] >= path[k]],
-                                                     "edited": realise(T, r, PT[r], path[k], elig)[0]}
+                        decisions[model] = {str(i): {"mu": float(op_path[k]) if np.isfinite(op_path[k]) else None,
+                                                     "selected": [domain.names[j] for j in np.flatnonzero(elig) if P_test[r, j] >= op_path[k]],
+                                                     "edited": realise(T, r, P_test[r], op_path[k], elig)[0]}
                                             for r, i in enumerate(T.ids)}
                 m_entry[op] = s
                 store[(method, op)] = (H, hits, men, sh)
             entry["methods"][method] = m_entry
             e, h = m_entry["equal"], m_entry["half"]
             print(f"[{model}] {method:10} equal: recall {e['recall']:.1f} ({e['delta']['recall']['estimate']:+.1f}) H/cap {e['H_per_caption']:.2f} | "
-                  f"half: recall {h['recall']:.1f} ({h['delta']['recall']['estimate']:+.1f}) H/cap {h['H_per_caption']:.2f}"
+                  f"half: recall {h['recall']:.1f} ({h['delta']['recall']['estimate']:+.1f}) H/cap {h['H_per_caption']:.2f} | "
+                  f"chair: recall {m_entry['chair']['recall']:.1f} ({m_entry['chair']['delta']['recall']['estimate']:+.1f}) "
+                  f"CHAIR_i {m_entry['chair']['CHAIR_i']:.2f} vs {entry['caption']['CHAIR_i']:.2f}"
                   + (f" | small recall eq {e['small_recall']:.1f} half {h['small_recall']:.1f}" if "small_recall" in e else ""), flush=True)
 
         # v1 on the same split, for paired comparisons
@@ -357,6 +379,10 @@ def main():
                 tests["V4_lookagain_small_equal"] = paired(PRIMARY, "cor2_base", "equal", "small_recall")
         tests["V3_validity"] = bool(eq.get("validity", {}).get("mean_realised_loss", 1) <= 0.02
                                     and hf.get("validity", {}).get("mean_realised_loss", 1) <= 0.02)
+        ch = entry["methods"][main2]["chair"]
+        tests["V5_chair"] = bool(ch["delta"]["recall"]["estimate"] >= 5 and ch["delta"]["recall"]["lo"] > 0
+                                 and ch.get("validity", {}).get("mean_realised_loss", 1) <= 0.02)
+        tests["V4"] = bool(tests.get("V4_lookagain_small_equal", {}).get("lo", -1) > 0)
         entry["tests"] = tests
         rewrite_path = ROOT / "outputs/omission" / model / "base" / f"cor2_rewrite_{tag}.jsonl"
         if rewrite_path.exists() and model in decisions:
@@ -396,7 +422,7 @@ def main():
         write_json(decisions_path, decisions)
     tested = [m for m in result["models"] if "tests" in result["models"][m]]
     result["summary"] = {k: [m for m in tested if result["models"][m]["tests"].get(k) is True]
-                         for k in ("V1", "V2_equal", "V2_half", "V3_validity")}
+                         for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair")}
     write_json(out_path, result)
     print(json.dumps(result["summary"]), flush=True)
     print("OM_COR2_DONE", flush=True)

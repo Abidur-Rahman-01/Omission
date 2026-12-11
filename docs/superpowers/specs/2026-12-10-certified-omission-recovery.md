@@ -174,3 +174,26 @@ are reported as secondary. AMBER: the test split of Amendment-free v1 (Random(41
 without the context features equal within 0.5 points at every budget; with them +1.8 to +3.5. Ablation: category
 prior alone +1.4 to +1.8, mention count/position alone -0.3 to +0.5. Certified: COR-2 minus v1 +2.0 [+1.2, +2.9] equal,
 +3.0 [+2.0, +4.0] half; look-again small-object recall +3.5 [+1.6, +5.7]; validity -0.046 / -0.045.
+
+## Amendment 3 (2026-12-12): certified CHAIR_i operating point
+
+**Motivation and what had been seen.** Written after COR-2's AMBER result for Qwen2.5-VL-3B (equal and half points
+only): at equal hallucination *count* AMBER's CHAIR rose from 6.9 to 10.2, because pruning long sentences removes
+many mentions while templates add few; v1 on COCO fresh2 showed the same (CHAIR_i 7.3 to 8.4). The standard metrics
+are ratios, so the certificate should bound the ratio. Written **before** any COR-2 output on fresh3, on fresh2 for
+the other three models, on AMBER for the other three models, and before any CHAIR_i-point output on AMBER. Qwen's
+AMBER CHAIR_i-point result is reported but flagged as the motivating data, not a test.
+
+**Method** (`scripts/om_cor2.py`, operating point `chair`). alpha = corpus CHAIR_i of the calibration captions
+(sum of hallucinated mentions / sum of mentions). Corpus CHAIR_i <= alpha in the population is E[H - alpha M] <= 0.
+Item cost becomes eta_j - alpha n_j (n_j = mentions the item contributes); items of cost <= 0 are always kept, the
+rest are selected by pi_j / cost >= mu, so the sets stay nested. The per-image loss H - alpha M is not monotone in
+mu; CRC is applied to its running maximum from the strict end of the path (monotone, and an upper bound), B = 20.
+Validity re-splits use the same monotonised loss.
+
+**Test V5** (COCO; AMBER reported separately, Qwen's AMBER excluded): at the CHAIR_i point of COR-2 (beta 0.5),
+recall gain >= +5 with CI lo > 0 and mean realised (monotonised) loss over 500 re-splits <= 0.02, in >= 3/4 models.
+CHAIR_i change and its CI are reported.
+
+**Development record (Qwen2.5-VL-3B, fresh halves).** CHAIR_i point: recall +22.2 [+20.2, +24.1], CHAIR_i 6.60 vs
+7.83 (-1.22 [-2.18, -0.28]), validity -0.047.
