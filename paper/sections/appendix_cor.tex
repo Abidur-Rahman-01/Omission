@@ -1,0 +1,45 @@
+\section{Certified omission recovery: proofs and details}
+\label{app:cor}
+
+\paragraph{Object-level edit model.} For image $i$ and category $j$ let $x_{ij}\in\{0,1\}$ indicate selection. A
+selected category the caption mentions keeps its $n_{ij}$ mentions; a selected unmentioned one is added with one.
+Credit and hallucination are then sums over selected items, so by linearity
+$\mathbb{E}[\text{credit}]=\sum_{ij}\pi_{ij}x_{ij}$ and $\mathbb{E}[H]=\sum_{ij}\eta_{ij}x_{ij}$, with
+$\pi_{ij},\eta_{ij}$ the calibrated quantities of Section~\ref{sec:cor}.
+
+\paragraph{Proof of Proposition~\ref{prop:select}.} The budget couples all images through one constraint
+$\sum_{ij}\eta_{ij}x_{ij}\le b$ (an average budget per caption is the same constraint scaled). Relaxing
+$x_{ij}\in[0,1]$ gives a fractional knapsack. Its Lagrangian $\sum_{ij}(\pi_{ij}-\mu\eta_{ij})x_{ij}+\mu b$ is
+maximised by $x_{ij}=1$ when $\pi_{ij}>\mu\eta_{ij}$ and $0$ when $<$; complementary slackness fixes $\mu$ at the
+smallest value that meets the budget, and at most one item is fractional~\citep{dantzig1957}. The multiplier is
+shared by all images because the constraint is. For a CHAIR$_i$ budget, $\mathbb{E}[H]\le\alpha\,\mathbb{E}[M]$ is
+$\sum_{ij}(\eta_{ij}-\alpha n_{ij})x_{ij}\le0$: the same knapsack with costs $c_{ij}=\eta_{ij}-\alpha n_{ij}$.
+Items with $c_{ij}\le0$ (and $\pi_{ij}\ge0$) relax the constraint and are always taken; the rest are taken iff
+$\pi_{ij}\ge\mu c_{ij}$. In both cases the selected sets shrink as $\mu$ grows. \qed
+
+The sentence-level realisation departs from the edit model in one direction only: when a sentence is dropped
+because one of its objects is not selected, its selected objects return once, with fewer mentions than they had,
+so realised hallucination can only be lower than modelled.
+
+\paragraph{Monotonicity.} Let $\mu<\mu'$. Every sentence kept at $\mu'$ is kept at $\mu$, since
+$S(\mu')\subseteq S(\mu)$. A category in $S(\mu')$ is mentioned at $\mu'$ in kept sentences or once by a template,
+and at $\mu$ in a superset of those sentences or once; a category outside $S(\mu')$ is not mentioned at $\mu'$.
+So each category's mention count, and $H$, is non-increasing in $\mu$ for every image. We verified this on all
+500 development images at all 401 path points (no violation).
+
+\paragraph{Proof of Proposition~\ref{prop:cert}.} For the losses $L=H-cH_0$ ($c\in\{1,\tfrac12\}$) the per-image
+loss is non-increasing in $\mu$, bounded above by $B=20$, and at the strict end ($S=\emptyset$, only object-free
+sentences kept) equals $-cH_0\le0$. Conformal risk control~\citep[Theorem~1]{angelopoulos2024crc} with
+$\hat\mu=\inf\{\mu:\tfrac{n}{n+1}\hat R_n(\mu)+\tfrac{B}{n+1}\le0\}$ then gives
+$\mathbb{E}[L_{n+1}(\hat\mu)]\le0$ for an exchangeable test image. $L=H-\alpha M$ is not monotone (removing a
+present object lowers $M$), so we apply the procedure to $\tilde L(\mu)=\sup_{\mu'\ge\mu}L(\mu')$, which is
+monotone and dominates $L$ \citep[cf.][]{angelopoulos2026nonmonotone}; the guarantee
+$\mathbb{E}[\tilde L_{n+1}(\hat\mu)]\le0$ implies $\mathbb{E}[H]\le\alpha\,\mathbb{E}[M]$, i.e.\ population CHAIR$_i$
+at most $\alpha$, provided $\tilde L$ at the strict end is non-positive on average (true in every run; reported).
+\qed
+
+\paragraph{Verified rewrite.} The verifier accepts rewritten sentences in order while every category's running
+count stays within its certified count and inside $S(\hat\mu)$, then appends one template per certified category
+not yet mentioned. Each category is therefore mentioned at most as often as in the certified caption and at least
+once if the certified caption mentions it. $H$ counts hallucinated mentions, so it cannot rise; credit depends only
+on which categories are mentioned, so recall cannot fall.
