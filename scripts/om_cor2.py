@@ -410,8 +410,35 @@ def main():
                                     "certified_templates_per_caption": float(np.mean([certified_count for certified_count in
                                         (decisions[model][str(T.ids[r])]["edited"].count("There is also") for r in idx)]))}
                 print(f"[{model}] rewrite: {json.dumps(entry['rewrite'])}", flush=True)
-        result["models"][model] = entry
         f = lambda d: f"{d['estimate']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}]"
+        wp = woodpecker_texts(model, tag)
+        if wp and all(i in wp for i in T.ids):
+            wood = {}
+            for variant in ("woodpecker", "woodpecker_rule"):
+                texts = [wp[i][variant] for i in T.ids]
+                E = [domain.evaluate(t, i) for t, i in zip(texts, T.ids)]
+                arrays = tuple(np.array([e[k] for e in E]) for k in ("H", "hits", "mentions")) + (
+                    np.array([len(domain.mentions(t) & small.get(i, set())) for t, i in zip(texts, T.ids)]),)
+                for op in ("equal", "half", "chair"):
+                    store[(variant, op)] = arrays
+                w = summary(*arrays)
+                w["delta_vs_caption"] = {key: cluster_bootstrap(
+                    lambda idx, key=key: summary(*arrays, idx)[key]
+                    - summary(base["H"], base["hits"], base["mentions"], base["small_hits"], idx)[key],
+                    rows, n=v1.N_BOOT, seed=17) for key in ("recall", "H_per_caption", "CHAIR_i")}
+                w["cor2_minus"] = {op: {key: paired(main2, variant, op, key) for key in ("recall", "H_per_caption", "CHAIR_i")}
+                                   for op in ("half", "chair", "equal")}
+                wood[variant] = w
+            tests["W1"] = bool(wood["woodpecker"]["cor2_minus"]["half"]["recall"]["lo"] > 0)
+            tests["W2"] = bool(wood["woodpecker"]["cor2_minus"]["chair"]["recall"]["lo"] > 0)
+            entry["woodpecker"] = wood
+            for variant, w in wood.items():
+                print(f"[{model}] {variant}: recall {w['recall']:.1f} H/cap {w['H_per_caption']:.2f} CHAIR_i {w['CHAIR_i']:.2f}; "
+                      f"COR-2 minus it, recall: half {f(w['cor2_minus']['half']['recall'])}, chair {f(w['cor2_minus']['chair']['recall'])}; "
+                      f"CHAIR_i: half {f(w['cor2_minus']['half']['CHAIR_i'])}, chair {f(w['cor2_minus']['chair']['CHAIR_i'])}", flush=True)
+        elif wp:
+            print(f"[{model}] woodpecker: {sum(i in wp for i in T.ids)}/{len(T.ids)} test images corrected; not scored", flush=True)
+        result["models"][model] = entry
         print(f"[{model}] v1 {entry['v1_' + v1_methods[0]]['equal']['recall']:.1f}/{entry['v1_' + v1_methods[0]]['half']['recall']:.1f}; "
               f"COR-2 - v1 recall: equal {f(tests['V1_equal_recall_vs_v1'])}, half {f(tests['V1_half_recall_vs_v1'])}; "
               f"validity eq {eq.get('validity')} half {hf.get('validity')}", flush=True)
@@ -422,10 +449,38 @@ def main():
         write_json(decisions_path, decisions)
     tested = [m for m in result["models"] if "tests" in result["models"][m]]
     result["summary"] = {k: [m for m in tested if result["models"][m]["tests"].get(k) is True]
-                         for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair")}
+                         for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2")}
     write_json(out_path, result)
     print(json.dumps(result["summary"]), flush=True)
     print("OM_COR2_DONE", flush=True)
+
+
+def woodpecker_texts(model, tag, prefix="woodpecker"):
+    """image_id -> {"woodpecker": LLM-corrected caption, "woodpecker_rule": caption minus every sentence that names a
+    concept the detector did not find} (Amendment 4)."""
+    from om_cor import SENTENCE
+    path = ROOT / "outputs/omission" / model / "base" / f"{prefix}_{tag}.jsonl"
+    if not path.exists():
+        return {}
+    det_path = path.with_name(path.stem + "_detect.jsonl")
+    det = {json.loads(l)["image_id"]: json.loads(l) for l in det_path.read_text(encoding="utf-8").splitlines() if l.strip()}
+    from om_cor_route import load_captions
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        i = r["image_id"]
+        absent = [c for c, boxes in det[i]["found"].items() if not boxes]
+        pattern = re.compile(r"\b(" + "|".join(re.escape(c) for c in absent) + r")(s|es)?\b", re.I) if absent else None
+        out[i] = {"woodpecker": r["corrected"], "absent": absent, "pattern": pattern}
+    if out:
+        images = {"amber": "amber", "coco": "fresh2"}.get(tag) or tag.split("_", 1)[1]
+        caps = load_captions(model, images)
+        for i, v in out.items():
+            sents = [t.strip() for t in SENTENCE.split(caps[i]) if t.strip()]
+            v["woodpecker_rule"] = " ".join(t for t in sents if not (v["pattern"] and v["pattern"].search(t)))
+    return out
 
 
 def subset(role, sl):

@@ -240,3 +240,11 @@ hallucination correction. Re-implemented locally (`scripts/om_woodpecker.py`) wi
 **Expected outcome (stated before running).** Woodpecker removes hallucinated objects but does not add omitted ones.
 It should lower H and CHAIR_i and leave recall about the same as the caption, or slightly lower. COR-2 should win on
 recall at both points. At the half point, Woodpecker may reach a lower CHAIR_i than COR-2; that will be reported as is.
+
+**Amendment 4 addendum (2026-12-12; written after a 3-image CPU smoke test of the pipeline that used Qwen-3B as the
+LLM, and before any output from the real corrector).** A second, deterministic variant, `woodpecker_rule`, is
+reported next to the LLM variant. It drops every caption sentence that names (by word match, with plural s/es) a
+concept the detector found zero instances of. It is the removal half of Woodpecker without an LLM, so the comparison
+does not rest on how strong the local corrector is. W1 and W2 are computed against both variants. Pass/fail is
+defined against the LLM variant only; the rule-variant numbers are reported alongside. In the smoke test, the small
+CPU LLM left a sentence about a non-detected "phone" in place, which is why this variant was added.
