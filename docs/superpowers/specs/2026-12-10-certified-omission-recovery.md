@@ -197,3 +197,15 @@ CHAIR_i change and its CI are reported.
 
 **Development record (Qwen2.5-VL-3B, fresh halves).** CHAIR_i point: recall +22.2 [+20.2, +24.1], CHAIR_i 6.60 vs
 7.83 (-1.22 [-2.18, -0.28]), validity -0.047.
+
+**Deviation 2 (2026-12-12, after the Qwen-3B AMBER rewrite output was seen).** The rewrite verifier
+(`om_cor_rewrite.verify`) counted only routed (eligible) categories, and on AMBER it counted categories rather than
+the noun occurrences that AMBER scores. One AMBER noun maps to several categories through relation.json, so the
+verifier appended templates for categories the certified caption never named. On Qwen-3B AMBER, the verified
+rewrite had H/caption 4.94 against 0.95 certified (H <= certified on 29% of images). That breaks the stated guarantee,
+and the spec text ("no category exceeds its certified mention count") never restricted the check to eligible
+categories. Fix: count the scorer's own units (COCO: the category of every CHAIR node word; AMBER: every vocabulary
+noun occurrence) and check all of them; templates name the missing unit. The fluent rewrite carries no
+pre-registered test. Qwen-3B after the fix: COCO fresh3 is unchanged (recall 86.57, H 0.865, H <= certified on
+100%). AMBER: recall 76.72 vs 76.77 certified, H 0.947 vs 0.947, H <= certified on 100% of images, hits >= certified
+on 99.7% (POS-tagging context), 11% of rewrites unchanged, 3.24 templates/caption.

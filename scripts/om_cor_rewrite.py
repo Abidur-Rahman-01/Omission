@@ -31,22 +31,38 @@ PROMPT = ("Here is a description of this image:\n\n{text}\n\nRewrite the descrip
           "object it mentions, and do not mention any object it does not mention.")
 
 
+def _units(domain, text: str) -> dict:
+    from collections import Counter
+    if domain.name == "coco":
+        import om_cor2
+        return dict(om_cor2.mention_counts(domain, text))
+    am = domain.am
+    return dict(Counter(n for n in am._nouns(text) if n in am._hallucination_set))
+
+
 def verify(domain, rewrite: str, certified: str, eligible) -> tuple[str, dict]:
     import om_cor2
     from om_cor import SENTENCE, template
-    cert = om_cor2.mention_counts(domain, certified)
+    # Units are what the scorer counts: COCO -> category of each CHAIR node word; AMBER -> each vocabulary
+    # noun occurrence (AMBER flags every noun occurrence on its own, and one noun can belong to several
+    # AMBER categories through relation.json, so category counts do not bound AMBER's hallucination count).
+    # Every unit is checked, routed or not (the spec: "no category exceeds its certified mention count").
+    # Deviation 2 (logged in the spec): v1 of this function counted eligible categories only.
+    units = lambda t: _units(domain, t)
+    cert = units(certified)
     used = {}
     kept, dropped = [], 0
     for sentence in (t.strip() for t in SENTENCE.split(rewrite) if t.strip()):
-        counts = {j: k for j, k in om_cor2.mention_counts(domain, sentence).items() if eligible[j]}
-        if all(j in cert and used.get(j, 0) + k <= cert[j] for j, k in counts.items()):
+        counts = units(sentence)
+        if all(u in cert and used.get(u, 0) + k <= cert[u] for u, k in counts.items()):
             kept.append(sentence)
-            for j, k in counts.items():
-                used[j] = used.get(j, 0) + k
+            for u, k in counts.items():
+                used[u] = used.get(u, 0) + k
         else:
             dropped += 1
-    missing = [j for j in cert if eligible[j] and used.get(j, 0) == 0]
-    text = " ".join(kept + [template(domain.names[j]) for j in missing])
+    missing = [u for u in cert if used.get(u, 0) == 0]
+    name = (lambda u: domain.names[u]) if domain.name == "coco" else (lambda u: u)
+    text = " ".join(kept + [template(name(u)) for u in missing])
     return text, {"dropped_sentences": dropped, "templates": len(missing), "kept_sentences": len(kept)}
 
 
