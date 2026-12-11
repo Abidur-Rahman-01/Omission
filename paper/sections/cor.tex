@@ -1,0 +1,61 @@
+% Draft: replaces sec:open in mitigation.tex once the COR results are in (spec Amendments 2-3).
+\subsection{Certified omission recovery in free generation}
+\label{sec:cor}
+The probe read-out needs the object to be named. In a caption it is not, so we turn recovery into a selection
+problem over the object vocabulary and certify it.
+
+\paragraph{Captions as selections.}
+A caption's objects are a set $S\subseteq\mathcal{V}$. Its CHAIR$_i$ is the false-discovery proportion of $S$
+(weighted by mentions) and its object recall is the power. Two events matter for each category $j$: \emph{credit},
+mentioning $j$ earns recall, and \emph{hallucination}, $j$ is absent. They are not the same event for objects the
+caption already mentions: a low-confidence mention is often correct but not credited (e.g.\ named only in reference
+captions), and the scorers charge every repeated mention. With evidence $x$ we model the credit probability
+$\pi_j=P(\text{credit}_j\mid x)$ and the expected hallucination cost $\eta_j=(1-P(\text{present}_j\mid x))\,n_j$,
+where $n_j$ is the number of mentions $j$ contributes (1 for an added object).
+
+\begin{proposition}[Lagrangian selection]\label{prop:select}
+Among selections whose expected hallucination count is at most $b$, expected credit is maximised, up to one
+fractional item, by $S(\mu)=\{j:\pi_j\ge\mu\,\eta_j\}$ for the smallest feasible $\mu$, with one $\mu$ shared by
+all images. For a CHAIR$_i$ budget $\alpha$ the cost becomes $\eta_j-\alpha n_j$; items of non-positive cost are
+always selected and the rest by $\pi_j\ge\mu(\eta_j-\alpha n_j)$.
+\end{proposition}
+The proof is the fractional-knapsack argument (Appendix~\ref{app:cor}). Two consequences shape the method. The
+caption having named an object is one feature of $\pi$ and $\eta$, not a separate rule, so pruning and adding are
+decided by the same threshold. And the sets $S(\mu)$ are nested in $\mu$.
+
+\paragraph{Evidence, routed by cause.}
+$\pi$ and $\eta$ are two logistic heads fitted on design images. Their inputs follow the two sources of omission
+found in Problem~A. For read-out failures the evidence is already in the model: the answer margin $A$ to ``Is there a
+$j$ in the image?'' for every category, read with one prefix pass and cached question tails, and the probe $Q$ on
+the same hidden state (Section~\ref{sec:probe-readout}). For evidence lost in the tokens it is not, so the model
+looks again: a higher-resolution view (tiles for LLaVA-1.5) re-scores the categories the caption mentions and the 16
+it most nearly answered ``yes'' to, on the half of the images whose margins are most uncertain. Both heads also see
+whether the caption mentions $j$, how often and how early, and a per-category prior.
+
+\paragraph{Realisation and certificate.}
+At multiplier $\mu$ we keep a caption sentence only if every object it mentions is in $S(\mu)$ and append ``There
+is also a/an $j$ in the image.'' for each selected object the kept text does not mention. A dropped sentence's
+selected objects therefore return once, so the mention count of every category, and with it the hallucination
+count $H$, is non-increasing in $\mu$ for every image. We choose $\mu$ by conformal risk
+control~\citep{angelopoulos2024crc} on calibration images, for three losses: $H-H_0$ (no more hallucinations than
+the caption, $H_0$), $H-\tfrac12H_0$ (half as many), and $H-\alpha M$ with $\alpha$ the captions' CHAIR$_i$ ($M$
+counts mentions; this loss is not monotone, so we control its running maximum, which bounds it).
+\begin{proposition}[Certificate]\label{prop:cert}
+If calibration and test images are exchangeable, the chosen $\hat\mu$ satisfies $\mathbb{E}[H-H_0]\le0$ (resp.\
+$\le-\tfrac12\mathbb{E}H_0$), and for the third loss the population CHAIR$_i$ of the edited captions is at most
+$\alpha$.
+\end{proposition}
+The guarantee is on the expectation over images, not on every test set; we check it on 500 random re-splits.
+
+\paragraph{Fluent realisation.}
+Templates are unidiomatic. The model rewrites its certified caption, and a verifier keeps a rewritten sentence
+only if no object in it exceeds its certified mention count or lies outside $S(\hat\mu)$, then appends templates for
+certified objects still missing. Per category the verified text mentions it at most as often as the certified text
+and at least once if that does, so its $H$ is no larger and its recall no smaller: the certificate survives the
+rewrite.
+
+% RESULTS paragraph and Table tab:cor go here (COCO fresh2/fresh3, AMBER), with the honest notes:
+%  - certificate in expectation; v1 equal point exceeded on Qwen fresh2 (+0.15 H/caption), re-splits -0.04
+%  - most recovered objects come from asking; probe and look-again add little overall; look-again's gain is in
+%    small objects, as Problem A predicts
+%  - Qwen fresh2 was seen while designing COR-2: its COR-2 test is fresh3
