@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np
 
 TOP_UNMENTIONED = 16
-CAPTIONS = {"pope": "captions.jsonl", "fresh": "captions_fresh.jsonl", "fresh2": "captions_fresh2.jsonl",
+CAPTIONS = {"pope": "captions.jsonl", "fresh": "captions_fresh.jsonl", "fresh2": "captions_fresh2.jsonl", "fresh3": "captions_fresh3.jsonl",
             "amber": "captions_amber.jsonl"}
 
 

@@ -31,7 +31,7 @@ import numpy as np
 
 from om_inventory import BATCH, common_prefix, question, refit_q
 
-IMAGES = {"pope": "data/fcct/pope.jsonl", "fresh": "data/fcct/fresh.jsonl", "fresh2": "data/fcct/fresh2.jsonl",
+IMAGES = {"pope": "data/fcct/pope.jsonl", "fresh": "data/fcct/fresh.jsonl", "fresh2": "data/fcct/fresh2.jsonl", "fresh3": "data/fcct/fresh3.jsonl",
           "amber": "data/fcct/amber.jsonl"}
 SHARD = 50
 INTERNVL_RICH = {"upsample": 4, "max_patches": 24}

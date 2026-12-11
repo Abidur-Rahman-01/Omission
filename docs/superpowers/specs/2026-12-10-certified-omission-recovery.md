@@ -126,3 +126,51 @@ probe never saw, gains may be smaller.
    captions hallucinate less than fresh's (0.72 vs 0.81 H/caption) and fresh2 has more high-posterior unmentioned
    categories (1.64 vs 1.49 per image above p = 0.35) at the same precision per posterior bin; the two inventory
    scripts build identical inputs. Reported as is; validity is judged by G as pre-registered.
+
+## Amendment 2 (2026-12-11): COR-2, certified object-set selection
+
+**Written after** v1's results on Qwen2.5-VL-3B / fresh2 (all v1 methods) and development runs on design data
+(POPE) and on fresh split into halves (calibration = first 500, test = last 500). **Written before** any COR-2 output
+on a test role, any AMBER result, any fresh2 result for Qwen2.5-VL-7B, InternVL3-8B or LLaVA-1.5, and any fresh3
+output. v1 and its tests P1-P5/G stay as pre-registered and are reported as such.
+
+**Idea.** A caption's object list is a selection from the vocabulary: CHAIR_i is its false-discovery proportion, object
+recall its power. Two events matter per category j: *credit* (mentioning j earns recall: COCO segmentation; AMBER
+covers a truth object) and *hallucination* (j absent from the CHAIR / AMBER ground truth). They differ for objects the
+caption already mentions (development: mentioned objects with p(not hallucinated) 0.1-0.35 earn credit 4% of the
+time), and the scorers count every mention. With credit probability pi_j and expected hallucination cost
+eta_j = (1 - p_ok,j) x (mentions of j, 1 if unmentioned), maximising expected credit under an expected-hallucination
+budget is a fractional knapsack whose Lagrangian solution is one threshold on pi_j / eta_j over all categories,
+mentioned or not. The selected sets are nested in the multiplier, so the conformal-risk-control loss is monotone.
+
+**Method (`scripts/om_cor2.py`).**
+1. Two logistic heads (credit, ok) fitted on design data over eligible (image, category) pairs. Features: A,
+   mentioned m, A*m, Q, Q*m, the category's smoothed design logit-rate and its product with m, log mention count * m,
+   relative position of the first mention * m. A rich head adds rich A, Q and rich A * m, fitted on routed pairs;
+   it replaces the base heads' output for routed pairs of escalated images (beta as in v1; primary beta = 0.5).
+   Methods: `ask2` (no Q, no rich), `cor2_base` (no rich), `cor2_b{0.25,0.5,1}`.
+2. Score s_j = pi_j / max(eta_j, 1e-6); path = 400 quantiles of design scores above 0.01, plus infinity.
+3. Object-level realisation at multiplier mu: S = {j eligible : s_j >= mu}; keep a caption sentence iff every
+   eligible category it mentions is in S; append "There is also a/an {j} in the image." for every j in S the kept
+   text does not mention, in decreasing s.
+4. CRC on the calibration role, losses equal and half as in v1, B = 20.
+5. Fluent realisation (`scripts/om_cor_rewrite.py`, reported, no test): the model rewrites the equal-point certified
+   caption; the verifier keeps a rewrite sentence only if no category exceeds its certified mention count or lies
+   outside the certified set, then appends templates for missing certified categories.
+
+**Test roles.** COCO: fresh2 for Qwen2.5-VL-7B, InternVL3-8B, LLaVA-1.5; **fresh3** (`scripts/om_data_fresh3.py`,
+Random(53), 1,000 images disjoint from POPE, dev, fresh, fresh2, probe sets) for Qwen2.5-VL-3B, whose fresh2 numbers
+are reported as secondary. AMBER: the test split of Amendment-free v1 (Random(41), 377 images).
+
+**Tests** (COCO; repeated on AMBER with Cover as recall and AMBER's hallucination count, reported separately):
+- **V1** COR-2 (beta 0.5) minus v1 COR (beta 0.5), recall at the half point: bootstrap CI lower bound > 0 in >= 3/4 models.
+- **V2** COR-2 equal point: recall gain >= +5 with CI lo > 0; half point: recall CI lo > 0 and H/caption CI hi < 0;
+  each in >= 3/4 models.
+- **V3** validity: mean realised loss over 500 random halvings of calibration + test <= 0.02 at both points, >= 3/4.
+- **V4** look-again where Problem A predicts it: small-object recall (COCO, bottom-20% box area per test set),
+  cor2_b0.5 minus cor2_base at the equal point, CI lo > 0 in >= 2/4 models.
+
+**Development record (Qwen2.5-VL-3B, fresh halves; not a test).** Recall at matched H/caption, v1 frontier vs COR-2:
+without the context features equal within 0.5 points at every budget; with them +1.8 to +3.5. Ablation: category
+prior alone +1.4 to +1.8, mention count/position alone -0.3 to +0.5. Certified: COR-2 minus v1 +2.0 [+1.2, +2.9] equal,
++3.0 [+2.0, +4.0] half; look-again small-object recall +3.5 [+1.6, +5.7]; validity -0.046 / -0.045.

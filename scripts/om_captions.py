@@ -31,7 +31,7 @@ def main():
     parser.add_argument("--config", required=True)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--images", default="pope", choices=["pope", "fresh", "fresh2", "amber"],
+    parser.add_argument("--images", default="pope", choices=["pope", "fresh", "fresh2", "fresh3", "amber"],
                         help="non-POPE sets are written to captions_<images>.jsonl")
     parser.add_argument("--prompt", default="detail", choices=["detail", "every"],
                         help="every: the completeness-prompt baseline, written to captions_<images>_every.jsonl")
