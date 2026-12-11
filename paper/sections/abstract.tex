@@ -14,6 +14,9 @@ Qwen2.5-VL's. For small objects, evidence that reaches the last prompt token's h
 read-out to yes/no in \res{all}{nFOne} of 4 models. \emph{How to reduce it:} more tokens raise recall but add
 false positives, and a pre-registered uncertainty-gated escalation fails. Answering from the hidden state instead
 works: on fresh images, a linear probe read-out recovers \res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of
-small-object recall in all four models without more false positives. This solves omission for presence queries;
-for free generation, our results bound what any fix can recover, and the problem remains open.
+small-object recall in all four models without more false positives. For free generation, we treat a caption's
+objects as a selection and derive the recall-optimal rule under a hallucination budget, feed it evidence routed by
+the two causes, and certify it by conformal risk control: with CHAIR$_i$ certified not to rise, object recall
+rises by \res{qwen}{corDrecall@chair} points on held-out images (Qwen2.5-VL-3B), where post-hoc correction cannot
+add what the caption never named.
 \end{abstract}

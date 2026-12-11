@@ -7,21 +7,12 @@ LLaVA-1.5-7B~\citep{liu2024llava15} (fixed $336{\times}336$ input, 576 tokens), 
 Qwen2.5-VL-7B~\citep{bai2025qwen25vl} (native resolution, one LLM token per $28{\times}28$ pixels), and
 InternVL3-8B~\citep{zhu2025internvl3} (dynamic $448{\times}448$ tiles plus a thumbnail, 256 tokens per tile).
 The two 7--8B models run in LLM.int8~\citep{dettmers2022llmint8} with the vision tower, projector and unembedding
-kept in bf16. A \emph{configuration} fixes how an image becomes tokens (Table~\ref{tab:configs}). Each model's
+kept in bf16. A \emph{configuration} fixes how an image becomes tokens (Appendix Table~\ref{tab:configs}). Each model's
 \texttt{base} configuration is the Hugging Face default that all our earlier measurements used. Two facts about
 these defaults matter. The HF LLaVA-1.5 processor resizes the short side to 336 and \emph{centre-crops}, so a
 $4{:}3$ image loses a quarter of its width; the original LLaVA-1.5 pads to a square instead (our \texttt{pad}).
 The HF InternVL3 processor enables tiling by default, so its \texttt{base} already spends $7{\times}256$ tokens on a
 COCO image; one tile (\texttt{low}) is its intervention.
-
-\begin{table}[t]
-\centering\small
-\caption{Image configurations. Tokens per image: median LLM visual tokens over all 5{,}182 study images (summed
-over passes). Tokens per object: median token coverage of COCO-annotated present objects. Out of view: share of
-those objects with less than 10\% of their area inside the model input.}
-\label{tab:configs}
-\resizebox{\linewidth}{!}{\input{tables/configs}}
-\end{table}
 
 \paragraph{Data and labels.}
 Presence questions follow POPE~\citep{li2023pope}. We fit probes on 9{,}000 POPE-style questions about 1{,}500

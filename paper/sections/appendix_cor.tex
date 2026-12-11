@@ -38,8 +38,38 @@ $\mathbb{E}[\tilde L_{n+1}(\hat\mu)]\le0$ implies $\mathbb{E}[H]\le\alpha\,\math
 at most $\alpha$, provided $\tilde L$ at the strict end is non-positive on average (true in every run; reported).
 \qed
 
-\paragraph{Verified rewrite.} The verifier accepts rewritten sentences in order while every category's running
-count stays within its certified count and inside $S(\hat\mu)$, then appends one template per certified category
-not yet mentioned. Each category is therefore mentioned at most as often as in the certified caption and at least
-once if the certified caption mentions it. $H$ counts hallucinated mentions, so it cannot rise; credit depends only
-on which categories are mentioned, so recall cannot fall.
+\paragraph{Verified rewrite.} The verifier counts the units each scorer charges: for CHAIR, the category of every
+object word; for AMBER, every occurrence of a vocabulary noun (AMBER judges each occurrence separately, and one noun
+can belong to several AMBER categories, so category counts would not bound its hallucination count). It accepts
+rewritten sentences in order while every unit's running count stays within its count in the certified caption,
+then appends one template per certified unit not yet mentioned. Each unit is therefore mentioned at most as often
+as in the certified caption and at least once if the certified caption mentions it. $H$ counts hallucinated units,
+so it cannot rise; credit depends only on which units are mentioned, so recall cannot fall. For AMBER the
+argument assumes the part-of-speech tagger extracts the same nouns from a sentence in either text; in our runs
+$H$ never rose, and recall fell on \res{qwen}{coramberRwRecallFell}\% of images (Qwen2.5-VL-3B).
+
+\paragraph{Woodpecker re-implementation.} We follow the five stages of \citet{yin2024woodpecker} at the object
+level. (1) Key concepts are extracted from the caption with the paper's instruction and in-context examples.
+(2) The attribute questions answered by BLIP-2 are dropped, since every metric here is object-level. (3) Each
+concept is detected by GroundingDINO Swin-T~\citep{liu2024groundingdino} (box threshold 0.35, text threshold 0.25,
+as in the authors' code), and boxes are merged by NMS at IoU 0.5. (4) The claims are counts with normalised boxes,
+or ``There is no $X$.''. (5) The caption is corrected with the paper's correction instruction, minus its rule that
+outputs boxes; any box text left in the output is stripped. The language model is Qwen2.5-VL-7B-Instruct (int8,
+text only, greedy), one fixed corrector for all four captioners. The rule variant deletes every caption sentence
+that names, by word match, a concept with no detection. Both run on the same test captions COR edits.
+
+\begin{table}[h]
+\centering\small
+\caption{COR on COCO test images at every certified operating point, with Woodpecker. Recall change from the
+original caption in parentheses. Small recall: objects in the smallest fifth by box area.}
+\label{tab:cor-detail-coco}
+\IfFileExists{tables/cor_detail_coco.tex}{\input{tables/cor_detail_coco}}{\textbf{??}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{As Table~\ref{tab:cor-detail-coco}, on AMBER's generative test split (CHAIR$_i$ and recall: AMBER's
+CHAIR and Cover).}
+\label{tab:cor-detail-amber}
+\IfFileExists{tables/cor_detail_amber.tex}{\input{tables/cor_detail_amber}}{\textbf{??}}
+\end{table}

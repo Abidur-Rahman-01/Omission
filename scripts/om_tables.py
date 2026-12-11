@@ -3,7 +3,7 @@
     .venv/Scripts/python.exe -u scripts/om_tables.py
 
 Reads outputs/omission/geometry/*.json, <model>/analysis.json, captions.json, int8_control.json,
-universality.json; writes paper/tables/*.tex (booktabs). A table whose inputs are missing is skipped.
+universality.json, cor2_*.json; writes paper/tables/*.tex (booktabs). A table whose inputs are missing is skipped.
 """
 from __future__ import annotations
 
@@ -423,6 +423,114 @@ def review_macros(A, put, put_ci):
         put("all", "nEncTested", len(F["summary"].get("encoder_tested", [])))
 
 
+def load_cor():
+    """COR-2 test results per domain: COCO (Qwen-3B on fresh3 under Amendment 2, the others on fresh2) and AMBER."""
+    coco, fresh3, amber = (load(OUT / f) for f in ("cor2_coco.json", "cor2_coco_fresh3.json", "cor2_amber.json"))
+    K = {"coco": {}, "amber": {}}
+    for m in MODELS:
+        src = fresh3 if m == "qwen" else coco
+        if src and m in src.get("models", {}) and "tests" in src["models"][m]:
+            K["coco"][m] = src["models"][m]
+        if amber and m in amber.get("models", {}) and "tests" in amber["models"][m]:
+            K["amber"][m] = amber["models"][m]
+    return K
+
+
+def table_cor(K):
+    """COR tables. cor.tex (main text): one row per domain and model, recall and CHAIR_i of the original caption,
+    COR at the CHAIR_i and half points, and Woodpecker. cor_detail_<domain>.tex (appendix): every operating point."""
+    def cell(s, d=None):
+        r = f"{s['recall']:.1f}" + (f"\\,{{\\scriptsize({d['recall']['estimate']:+.1f})}}" if d else "")
+        return f"{r} & {s['CHAIR_i']:.2f}"
+    lines = [r"\begin{tabular}{l rr rr rr rr}", r"\toprule",
+             r" & \multicolumn{2}{c}{Original} & \multicolumn{2}{c}{COR, CHAIR$_i$ point} & \multicolumn{2}{c}{COR, half point}"
+             r" & \multicolumn{2}{c}{Woodpecker} \\",
+             r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}",
+             r"Model & Rec. & CH$_i$ & Rec. & CH$_i$ & Rec. & CH$_i$ & Rec. & CH$_i$ \\", r"\midrule"]
+    for dom, title in (("coco", "COCO"), ("amber", "AMBER")):
+        if not K[dom]:
+            continue
+        lines.append(rf"\multicolumn{{9}}{{l}}{{\emph{{{title}}}}} \\")
+        for m, e in K[dom].items():
+            mm = e["methods"][e["tests"]["main_method"]]
+            w = e.get("woodpecker", {}).get("woodpecker")
+            lines.append(f"{NAMES[m]} & {cell(e['caption'])} & {cell(mm['chair'], mm['chair']['delta'])} & "
+                         f"{cell(mm['half'], mm['half']['delta'])} & "
+                         + (cell(w, w["delta_vs_caption"]) if w else "-- & --") + r" \\")
+        lines.append(r"\midrule")
+    if lines[-1] != r"\midrule":
+        return
+    lines[-1] = r"\bottomrule"
+    write("cor", lines + [r"\end{tabular}"])
+    small = lambda e: f"{e['small_recall']:.1f}" if "small_recall" in e else "--"
+    for dom in K:
+        if not K[dom]:
+            continue
+        lines = [r"\begin{tabular}{llrrrr}", r"\toprule",
+                 r"Model & Captions & Recall & CHAIR$_i$ & H/caption & Small recall \\", r"\midrule"]
+        for m, e in K[dom].items():
+            main = e["tests"]["main_method"]
+            rows = [("original", e["caption"], None)]
+            for op, label in (("chair", r"COR, CHAIR$_i$ point"), ("half", r"COR, half point"), ("equal", r"COR, equal point")):
+                rows.append((label, e["methods"][main][op], e["methods"][main][op]["delta"]))
+            for v, label in (("woodpecker", "Woodpecker"), ("woodpecker_rule", "Woodpecker (rule)")):
+                if v in e.get("woodpecker", {}):
+                    rows.append((label, e["woodpecker"][v], e["woodpecker"][v]["delta_vs_caption"]))
+            for k, (label, s, d) in enumerate(rows):
+                rec = f"{s['recall']:.1f}" + (f" \\scriptsize({d['recall']['estimate']:+.1f})" if d else "")
+                lines.append(f"{NAMES[m] if k == 0 else ''} & {label} & {rec} & {s['CHAIR_i']:.2f} & "
+                             f"{s['H_per_caption']:.2f} & {small(s)} \\\\")
+            lines.append(r"\midrule")
+        lines[-1] = r"\bottomrule"
+        write(f"cor_detail_{dom}", lines + [r"\end{tabular}"])
+
+
+def cor_macros(K, put, put_ci):
+    counts = {}
+    for dom, models in K.items():
+        for m, e in models.items():
+            main, t = e["tests"]["main_method"], e["tests"]
+            d = dom if dom == "amber" else ""
+            put(m, f"cor{d}CapRecall", f"{e['caption']['recall']:.1f}")
+            put(m, f"cor{d}CapChair", f"{e['caption']['CHAIR_i']:.2f}")
+            for op in ("equal", "half", "chair"):
+                s = e["methods"][main][op]
+                put(m, f"cor{d}Recall@{op}", f"{s['recall']:.1f}")
+                put(m, f"cor{d}Chair@{op}", f"{s['CHAIR_i']:.2f}")
+                put(m, f"cor{d}H@{op}", f"{s['H_per_caption']:.2f}")
+                put(m, f"cor{d}Loss@{op}", f"{s['realised_loss_test']:+.2f}")
+                if "validity" in s:
+                    put(m, f"cor{d}Valid@{op}", f"{s['validity']['mean_realised_loss']:+.3f}")
+                for key in ("recall", "CHAIR_i", "small_recall", "H_per_caption"):
+                    if key in s["delta"]:
+                        put_ci(m, f"cor{d}D{key.replace('_', '')}@{op}", s["delta"][key], 2 if key in ("CHAIR_i", "H_per_caption") else 1)
+            put_ci(m, f"cor{d}VsVone@half", t["V1_half_recall_vs_v1"], 1)
+            put_ci(m, f"cor{d}VsVone@equal", t["V1_equal_recall_vs_v1"], 1)
+            if "V4_lookagain_small_equal" in t:
+                put_ci(m, f"cor{d}LookSmall", t["V4_lookagain_small_equal"], 1)
+                put_ci(m, f"cor{d}Look", t["V4_lookagain_equal"], 1)
+            for v, w in e.get("woodpecker", {}).items():
+                tag = "Wp" if v == "woodpecker" else "WpRule"
+                put(m, f"cor{d}{tag}Recall", f"{w['recall']:.1f}")
+                put(m, f"cor{d}{tag}Chair", f"{w['CHAIR_i']:.2f}")
+                put_ci(m, f"cor{d}{tag}DRecall", w["delta_vs_caption"]["recall"], 1)
+                for op in ("half", "chair"):
+                    put_ci(m, f"cor{d}Minus{tag}@{op}", w["cor2_minus"][op]["recall"], 1)
+                    put_ci(m, f"cor{d}Minus{tag}Chair@{op}", w["cor2_minus"][op]["CHAIR_i"], 2)
+            if "rewrite" in e:
+                r = e["rewrite"]
+                put(m, f"cor{d}RwShareLe", f"{100 * r['share_H_verified_le_certified']:.0f}")
+                if "share_hits_verified_ge_certified" in r:
+                    put(m, f"cor{d}RwRecallFell", f"{100 * (1 - r['share_hits_verified_ge_certified']):.1f}")
+                put(m, f"cor{d}RwUnchanged", f"{100 * r['share_unchanged_by_verifier']:.0f}")
+                put(m, f"cor{d}RwTemplates", f"{r['templates_per_caption']:.2f}")
+            for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2"):
+                counts[(dom, k)] = counts.get((dom, k), 0) + bool(t.get(k))
+        put("all", f"nCor{'Amber' if dom == 'amber' else ''}Models", len(models))
+    for (dom, k), n in counts.items():
+        put("all", f"nCor{'Amber' if dom == 'amber' else ''}{k.replace('_', '')}", n)
+
+
 def table_macros(A, C, I):
     """Numbers quoted in the prose, as \\res{model}{key} (a missing key prints ?? in the PDF, never a stale value)."""
     defs = []
@@ -511,6 +619,7 @@ def table_macros(A, C, I):
         put("all", "int8Repope", f"{I['repope']['delta_int8_minus_bf16']['estimate']:+.2f}")
         put("all", "int8Dashb", f"{I['dashb']['delta_int8_minus_bf16']['estimate']:+.2f}")
     review_macros(A, put, put_ci)
+    cor_macros(load_cor(), put, put_ci)
     write("macros", ["% generated by scripts/om_tables.py; use \\res{model}{key}", r"\makeatletter",
                      r"\newcommand{\res}[2]{\@ifundefined{res@#1@#2}{\textbf{??}}{\csname res@#1@#2\endcsname}}",
                      *defs, r"\makeatother"])
@@ -533,6 +642,7 @@ def main():
         table_captions(C)
     if (I := load(OUT / "int8_control.json")) is not None:
         table_int8(I)
+    table_cor(load_cor())
     if A:
         table_macros(A, C, I)
 

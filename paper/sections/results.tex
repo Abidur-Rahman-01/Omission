@@ -83,7 +83,7 @@ lines: logistic fits on $\log_2(1+k)$).}
 
 \subsection{R3: taking tokens away causes omission}
 \label{sec:r3}
-Within a model, only the image-to-token configuration changes (Table~\ref{tab:r3}). Taking tokens away is the
+Within a model, only the image-to-token configuration changes (Appendix Table~\ref{tab:r3}). Taking tokens away is the
 clearest causal test: at half resolution, recall of the two smallest area fifths drops by
 \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} points for Qwen2.5-VL-3B and by
 \res{qwen7b}{recall@half}~\res{qwen7b}{recall@halfCI} for the 7B model, while the false-positive rate does not
@@ -111,12 +111,4 @@ In greedy captions an annotated object is less likely to be left out the more to
 slope on $\log_2(1+k)$ has its CI below zero in \res{all}{nCapLawHolds} of \res{all}{nCapLaw} captioned
 configurations (Appendix~\ref{app:chair}). The richer view raises object recall detectably in
 \res{all}{nCapRecallUp} of \res{all}{nCapModels} models, and no model shows a detectable CHAIR$_i$ change.
-
-\begin{table}[tbp]
-\centering\small
-\caption{R3. Interventions against each model's default configuration. Recall of the two smallest area fifths and
-false-positive rate at margin $>0$ (points); AUROC differences on RePOPE and DASH-B. Bold: repairs omissions under R3.}
-\label{tab:r3}
-\resizebox{\linewidth}{!}{\input{tables/r3_resolution}}
-\end{table}
 

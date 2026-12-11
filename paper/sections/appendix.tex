@@ -5,6 +5,23 @@ give every stage and configuration with its confidence intervals.
 
 \begin{table}[h]
 \centering\small
+\caption{Image configurations. Tokens per image: median LLM visual tokens over all 5{,}182 study images (summed
+over passes). Tokens per object: median token coverage of COCO-annotated present objects. Out of view: share of
+those objects with less than 10\% of their area inside the model input.}
+\label{tab:configs}
+\resizebox{\linewidth}{!}{\input{tables/configs}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{R3. Interventions against each model's default configuration. Recall of the two smallest area fifths and
+false-positive rate at margin $>0$ (points); AUROC differences on RePOPE and DASH-B. Bold: repairs omissions under R3.}
+\label{tab:r3}
+\resizebox{\linewidth}{!}{\input{tables/r3_resolution}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
 \caption{R1. Stage probes against the answer (RePOPE). $\Delta$: stage minus answer AUROC, all unique questions and
 the adversarial split; $\Delta$ Q1 recall: recall of the smallest area fifth at the answer's false-positive rate.
 Bold would mark a stage that meets R1; none does.}

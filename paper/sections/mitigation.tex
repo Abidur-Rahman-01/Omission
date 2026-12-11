@@ -1,12 +1,13 @@
 \section{Reducing omission (Problem B)}
 \label{sec:mitigation}
-We test the three levers the diagnosis points to, in the order in which they act, and judge each by the
-small-object recall it adds and the false ``yes'' answers it adds.
+We test the levers the diagnosis points to and judge each by the recall it adds and the hallucinations it adds:
+more tokens and the probe read-out on presence questions (Sections~\ref{sec:more-tokens}--\ref{sec:probe-readout}),
+then certified recovery in free generation, where the object is not named (Section~\ref{sec:cor}).
 
 \subsection{More tokens: recall at a hallucination cost}
 \label{sec:more-tokens}
 Adding tokens raises recall, but the one configuration that repairs omissions under the pre-registered rule
-pays for it (Table~\ref{tab:r3}). LLaVA-1.5 with $2{\times}2$ tiles recovers
+pays for it (Appendix Table~\ref{tab:r3}). LLaVA-1.5 with $2{\times}2$ tiles recovers
 \res{llava}{recall@tiles}~\res{llava}{recall@tilesCI} points of small-object recall, the only intervention that
 passes R3, but raises the false-positive rate by \res{llava}{fpr@tiles}~\res{llava}{fpr@tilesCI} points and
 lowers DASH-B AUROC by \res{llava}{aurocDashb@tiles}. Qwen2.5-VL at $\times 2$ gains
@@ -16,17 +17,12 @@ lowers DASH-B AUROC by \res{llava}{aurocDashb@tiles}. Qwen2.5-VL at $\times 2$ g
 centre-cropping it recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} points at no false-positive cost
 (\res{llava}{fpr@pad}).
 
-\subsection{Escalating on the answer's uncertainty does not work}
+\paragraph{Escalating on the answer's uncertainty does not work.}
 \label{sec:r5}
 EBR (Section~\ref{sec:method}) spends the rich configuration only on questions whose cheap margin lies near the
-threshold. It works for \res{all}{nEbrWorks} of \res{all}{nModels} models, so we do not claim the method
-(Appendix Table~\ref{tab:r5}). On RePOPE it changes AUROC by \res{llava}{ebr@repope}, \res{qwen}{ebr@repope},
-\res{qwen7b}{ebr@repope} and \res{internvl}{ebr@repope}, against \res{llava}{rich@repope},
-\res{qwen}{rich@repope}, \res{qwen7b}{rich@repope} and \res{internvl}{rich@repope} for always using the rich
-configuration at several times the cost. A post-hoc flip diagnostic (Appendix~\ref{app:flips}) shows why: the
-share of repaired misses inside the band is matched by a similar share of new false ``yes'' answers. Near the
-threshold the answer's margin does not separate a missed small object from an absent one that more resolution
-will hallucinate.
+threshold. It works for \res{all}{nEbrWorks} of \res{all}{nModels} models (Appendix Table~\ref{tab:r5}): near the
+threshold, the margin does not separate a missed small object from an absent one that more resolution will
+hallucinate (Appendix~\ref{app:flips}).
 
 \subsection{Reading the answer from the hidden state works for presence questions}
 \label{sec:probe-readout}
@@ -43,13 +39,4 @@ meets the pre-registered method criterion in \res{all}{nMethod} of 4 models, at 
 question and no change to the model. Unlike more tokens, it reduces omission without adding hallucination,
 because it recovers evidence the model already has rather than giving it more pixels.
 
-\subsection{What remains open: omission in free generation}
-\label{sec:open}
-All three levers were tested on yes/no presence questions, where the object is named. Most omission in practice
-happens in open-ended generation, where it is not. There our evidence is diagnostic only: the coverage law holds
-in captions (Section~\ref{sec:captions}), and the richer view raises caption recall detectably in
-\res{all}{nCapRecallUp} of \res{all}{nCapModels} models. The probe read-out needs the object to be asked about,
-so it reaches captions only through a verify-and-complete step, querying candidate objects after generation,
-which we have not tested. We therefore claim Problem B solved for presence queries and leave it open for free
-generation. Problem A bounds any fix there: a miss that is never encoded (Section~\ref{sec:r4}) cannot be
-recovered by decoding or by a probe, only by more tokens, at the cost shown above.
+\input{sections/cor}

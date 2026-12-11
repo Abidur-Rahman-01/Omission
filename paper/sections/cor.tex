@@ -1,4 +1,3 @@
-% Draft: replaces sec:open in mitigation.tex once the COR results are in (spec Amendments 2-3).
 \subsection{Certified omission recovery in free generation}
 \label{sec:cor}
 The probe read-out needs the object to be named. In a caption it is not, so we turn recovery into a selection
@@ -48,14 +47,46 @@ $\alpha$.
 The guarantee is on the expectation over images, not on every test set; we check it on 500 random re-splits.
 
 \paragraph{Fluent realisation.}
-Templates are unidiomatic. The model rewrites its certified caption, and a verifier keeps a rewritten sentence
-only if no object in it exceeds its certified mention count or lies outside $S(\hat\mu)$, then appends templates for
-certified objects still missing. Per category the verified text mentions it at most as often as the certified text
-and at least once if that does, so its $H$ is no larger and its recall no smaller: the certificate survives the
-rewrite.
+Templates are unidiomatic. The model rewrites its certified caption, and a verifier keeps a rewritten sentence only
+if no scored unit in it (CHAIR's object categories, AMBER's nouns) exceeds its count in the certified caption, then
+appends templates for certified units still missing. Each unit is mentioned at most as often as in the certified
+caption and at least once if that is, so $H$ cannot rise and recall cannot fall: the certificate survives the
+rewrite (Appendix~\ref{app:cor}).
 
-% RESULTS paragraph and Table tab:cor go here (COCO fresh2/fresh3, AMBER), with the honest notes:
-%  - certificate in expectation; v1 equal point exceeded on Qwen fresh2 (+0.15 H/caption), re-splits -0.04
-%  - most recovered objects come from asking; probe and look-again add little overall; look-again's gain is in
-%    small objects, as Problem A predicts
-%  - Qwen fresh2 was seen while designing COR-2: its COR-2 test is fresh3
+\paragraph{Results.}
+COR was pre-registered (Appendix~\ref{app:amendments}) and tested on COCO images never used in its design (for
+Qwen2.5-VL-3B a third fresh set, because its second was seen while COR's second version was developed) and on
+AMBER's generative split~\citep{wang2023amber}. Table~\ref{tab:cor} gives the results. At the CHAIR$_i$ point,
+COR raises Qwen2.5-VL-3B's object recall from \res{qwen}{corCapRecall} to \res{qwen}{corRecall@chair}
+(\res{qwen}{corDrecall@chair}~\res{qwen}{corDrecall@chairCI}) while CHAIR$_i$ stays at the caption's level
+(\res{qwen}{corChair@chair} vs.\ \res{qwen}{corCapChair}). At the half point it raises recall by
+\res{qwen}{corDrecall@half} and cuts CHAIR$_i$ to \res{qwen}{corChair@half}. Small-object recall rises by
+\res{qwen}{corDsmallrecall@chair} points. Across models the pre-registered recall test at the CHAIR$_i$ point
+passes in \res{all}{nCorV5chair} of \res{all}{nCorModels} and the half-point test in \res{all}{nCorV2half} of
+\res{all}{nCorModels}. On AMBER the tests pass in \res{all}{nCorAmberV5chair} and \res{all}{nCorAmberV2half} of
+\res{all}{nCorAmberModels} models. Most recovered objects come from asking the model about every category; the
+look-again view adds \res{qwen}{corLook} points of recall overall but \res{qwen}{corLookSmall} on small objects,
+the misses Problem~A attributes to token coverage. The certificate holds in expectation, not on every test set:
+over 500 random calibration--test re-splits the mean realised loss is \res{qwen}{corValid@chair} at the CHAIR$_i$
+point, while on the one test split the equal point exceeded its target by \res{qwen}{corLoss@equal}
+hallucinations per caption.
+
+\paragraph{Against post-hoc correction.}
+Woodpecker~\citep{yin2024woodpecker} corrects hallucinations after generation by checking extracted objects with
+an open-set detector. We re-implemented it locally (Appendix~\ref{app:cor}): GroundingDINO~\citep{liu2024groundingdino}, as in the paper, and
+Qwen2.5-VL-7B as the language model in place of GPT-3.5. A second variant deletes every sentence that names an
+object the detector does not find, so the comparison does not rest on how strong the local corrector is.
+Woodpecker lowers CHAIR$_i$ but cannot add what the caption never named: it changes Qwen2.5-VL-3B's recall by
+\res{qwen}{corWpDRecall}, and COR at the CHAIR$_i$ point has \res{qwen}{corMinusWp@chair}~\res{qwen}{corMinusWp@chairCI}
+more recall (pre-registered test W2 passes in \res{all}{nCorW2} of \res{all}{nCorModels} models; at the half point,
+W1, in \res{all}{nCorW1}).
+
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Certified omission recovery on held-out images: object recall (change from the original caption in
+parentheses) and CHAIR$_i$. COR's CHAIR$_i$ point certifies CHAIR$_i$ no higher than the captions'; the half point
+certifies half the captions' hallucinations. Woodpecker is our local re-implementation. Every operating point and
+hallucinations per caption: Appendix~\ref{app:cor}.}
+\label{tab:cor}
+\IfFileExists{tables/cor.tex}{\resizebox{\linewidth}{!}{\input{tables/cor}}}{\textbf{??}}
+\end{table}

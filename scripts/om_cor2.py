@@ -405,6 +405,7 @@ def main():
                 entry["rewrite"] = {"images": int(len(idx)), "certified": sub(cert_ev), "verified_rewrite": sub(ev),
                                     "raw_rewrite": sub(raw_ev),
                                     "share_H_verified_le_certified": float(np.mean(arr(ev, "H") <= arr(cert_ev, "H"))),
+                                    "share_hits_verified_ge_certified": float(np.mean(arr(ev, "hits") >= arr(cert_ev, "hits"))),
                                     "share_unchanged_by_verifier": float(np.mean([st["dropped_sentences"] == 0 and st["templates"] == 0 for st in stats])),
                                     "templates_per_caption": float(np.mean([st["templates"] for st in stats])),
                                     "certified_templates_per_caption": float(np.mean([certified_count for certified_count in
