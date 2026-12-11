@@ -209,3 +209,34 @@ noun occurrence) and check all of them; templates name the missing unit. The flu
 pre-registered test. Qwen-3B after the fix: COCO fresh3 is unchanged (recall 86.57, H 0.865, H <= certified on
 100%). AMBER: recall 76.72 vs 76.77 certified, H 0.947 vs 0.947, H <= certified on 100% of images, hits >= certified
 on 99.7% (POS-tagging context), 11% of rewrites unchanged, 3.24 templates/caption.
+
+## Amendment 4 (2026-12-12): Woodpecker baseline
+
+Written before any Woodpecker output exists for any model, image or domain. COR-2 test results so far exist only for
+Qwen-3B (COCO fresh3, AMBER), as reported above.
+
+**Baseline.** Woodpecker (Yin et al., 2024) corrects hallucinations after generation, without training. It has five
+stages: key-concept extraction, question formulation, visual knowledge validation, visual claim generation and
+hallucination correction. Re-implemented locally (`scripts/om_woodpecker.py`) with these changes:
+- LLM (GPT-3.5-turbo in the paper): Qwen2.5-VL-7B-Instruct (int8, the same weights as the `qwen7b` model) used
+  text-only, as one fixed corrector for all four captioners. Greedy decoding.
+- Detector: GroundingDINO Swin-T (`IDEA-Research/grounding-dino-tiny`, the paper's detector), box threshold 0.35,
+  text threshold 0.25 (the Woodpecker repository's values). Each concept is queried separately; boxes are merged by
+  NMS at IoU 0.5, and the count is the number of surviving boxes.
+- Concept extraction runs once per caption (Woodpecker runs it per sentence). The prompt is the paper's
+  extraction instruction.
+- The attribute questions of stage 2 (answered by BLIP-2 in the paper) are dropped, because every metric here is
+  object-level. Stage 4 claims are "There are N X." / "There is no X." with boxes. Stage 5 is the paper's correction
+  instruction without the boxed-output rule; any box text left in the output is stripped before scoring.
+- Applied to the same test captions COR-2 edits: COCO fresh3 (Qwen-3B), COCO fresh2 (Qwen-7B, InternVL, LLaVA), and
+  the AMBER test split (all four).
+
+**Tests (COCO; image-clustered bootstrap, 2,000 resamples, seed 17; primary COR-2 method as in Amendment 2):**
+- W1 (primary): recall(COR-2, half point) - recall(Woodpecker) has CI lo > 0, in >= 3/4 models.
+- W2: recall(COR-2, CHAIR_i point) - recall(Woodpecker) has CI lo > 0, in >= 3/4 models.
+- Reported, no pass/fail: the paired differences in H/caption and CHAIR_i at both points; the same comparisons on
+  AMBER; Woodpecker's change from the original caption in recall, H/caption and CHAIR_i.
+
+**Expected outcome (stated before running).** Woodpecker removes hallucinated objects but does not add omitted ones.
+It should lower H and CHAIR_i and leave recall about the same as the caption, or slightly lower. COR-2 should win on
+recall at both points. At the half point, Woodpecker may reach a lower CHAIR_i than COR-2; that will be reported as is.
