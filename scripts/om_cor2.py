@@ -84,11 +84,17 @@ def first_position(d):
     return d.pos
 
 
-def base_features(d, use_q: bool):
+def base_features(d, use_q: bool, evidence: str = "model"):
+    """evidence: "model" (A, Q; COR-2), "det" (detector logit D in place of A and Q; Amendment 5), "both"."""
     m = d.mentioned.astype(float)
-    cols = [d.A, m, d.A * m]
-    if use_q:
-        cols += [d.Q, d.Q * m]
+    if evidence == "det":
+        cols = [d.D, m, d.D * m]
+    else:
+        cols = [d.A, m, d.A * m]
+        if use_q:
+            cols += [d.Q, d.Q * m]
+        if evidence == "both":
+            cols += [d.D, d.D * m]
     if CONTEXT in (True, "prior"):
         prior = np.broadcast_to(d.category_prior, d.A.shape)
         cols += [prior, prior * m]
@@ -106,8 +112,8 @@ def set_category_prior(design, roles, eligible):
         r.category_prior = prior
 
 
-def rich_features(d, use_q: bool):
-    X = base_features(d, use_q)
+def rich_features(d, use_q: bool, evidence: str = "model"):
+    X = base_features(d, use_q, evidence)
     m = d.mentioned.astype(float)
     return np.concatenate([X, np.stack([d.Ar, d.Qr, d.Ar * m], -1)], -1)
 
@@ -153,19 +159,27 @@ def fit(d, eligible):
             R = rich_features(d, True)
             mr = mask & d.routed & ~np.isnan(d.Ar)
             out[f"rich/{head}"] = v1.fit_logistic(R[mr], y[mr].astype(float))
+        if getattr(d, "D", None) is not None:
+            out[f"det/{head}"] = v1.fit_logistic(base_features(d, False, "det")[mask], y[mask].astype(float))
+            out[f"cor2det/{head}"] = v1.fit_logistic(base_features(d, True, "both")[mask], y[mask].astype(float))
+            if d.has_rich:
+                R = rich_features(d, True, "both")
+                out[f"richdet/{head}"] = v1.fit_logistic(R[mr], y[mr].astype(float))
     return out
 
 
 def posterior(d, fus, method, g_thr, head="ok"):
     use_q = method != "ask2"
-    X = base_features(d, use_q)
-    P = v1.apply_logistic(fus[("ask2" if not use_q else "cor2") + "/" + head], X.reshape(-1, X.shape[-1])).reshape(d.A.shape)
+    evidence = "det" if method == "det" else ("both" if method.startswith("cor2det") else "model")
+    name = {"det": "det", "both": "cor2det"}.get(evidence, "ask2" if not use_q else "cor2")
+    X = base_features(d, use_q, evidence)
+    P = v1.apply_logistic(fus[name + "/" + head], X.reshape(-1, X.shape[-1])).reshape(d.A.shape)
     if g_thr is None:
         return P
     use = d.routed & (d.g >= g_thr)[:, None] & ~np.isnan(d.Ar)
     if use.any():
-        R = rich_features(d, True)
-        P[use] = v1.apply_logistic(fus["rich/" + head], R[use])
+        R = rich_features(d, True, evidence)
+        P[use] = v1.apply_logistic(fus[("richdet/" if evidence == "both" else "rich/") + head], R[use])
     return P
 
 
@@ -264,6 +278,8 @@ def main():
         except FileNotFoundError as e:
             print(f"{model}: {e}; skipped", flush=True)
             continue
+        for x in (D, C, T):
+            attach_detector(x)
         rich_ok = D.has_rich and C.has_rich and T.has_rich
         print(f"[{model}] design {len(D.ids)}, calibration {len(C.ids)}, test {len(T.ids)}, rich {rich_ok}", flush=True)
         small = small_pairs(domain, T.ids)
@@ -286,8 +302,12 @@ def main():
                  "fusion": fus}
         store = {}
         methods = ["ask2", "cor2_base"] + ([f"cor2_b{b}" for b in BETAS] if rich_ok else [])
+        det_ok = all(getattr(x, "D", None) is not None for x in (D, C, T))
+        if det_ok:
+            methods += ["det"] + (["cor2det_b0.5"] if rich_ok else [])
         for method in methods:
-            beta = float(method[6:]) if re.fullmatch(r"cor2_b[0-9.]+", method) else None
+            mb = re.fullmatch(r"cor2(?:det)?_b([0-9.]+)", method)
+            beta = float(mb.group(1)) if mb else None
             g_thr = None if beta is None else (-1.0 if beta == 1.0 else float(np.quantile(D.g, 1 - beta)))
             PD, PC, PT = (score(x, fus, method, g_thr) for x in (D, C, T))
             path = tau_path(PD, elig)
@@ -313,7 +333,7 @@ def main():
                     lambda idx, key=key: summary(H, hits, men, sh, idx)[key]
                     - summary(base["H"], base["hits"], base["mentions"], base["small_hits"], idx)[key],
                     rows, n=v1.N_BOOT, seed=17) for key in (["recall", "H_per_caption", "CHAIR_i"] + (["small_recall"] if n_small.sum() else []))}
-                if method == (PRIMARY if rich_ok else "cor2_base"):
+                if method in ((PRIMARY if rich_ok else "cor2_base"), "det", "cor2det_b0.5"):
                     L_test = np.stack([test_loss(arrays[0][:, j], arrays[2][:, j]) for j in range(len(op_path))], 1)
                     L_all = np.r_[LC, monotonize(L_test) if op == "chair" else L_test]
                     rng = np.random.default_rng(17)
@@ -324,7 +344,7 @@ def main():
                         realised.append(float(np.clip(L_all[b_, v1.crc(L_all[a_])], -v1.BOUND, v1.BOUND).mean()))
                     s["validity"] = {"mean_realised_loss": float(np.mean(realised)),
                                      "share_splits_loss_le_0": float(np.mean(np.array(realised) <= 0))}
-                    if op == "equal":
+                    if op == "equal" and method == (PRIMARY if rich_ok else "cor2_base"):
                         decisions[model] = {str(i): {"mu": float(op_path[k]) if np.isfinite(op_path[k]) else None,
                                                      "selected": [domain.names[j] for j in np.flatnonzero(elig) if P_test[r, j] >= op_path[k]],
                                                      "edited": realise(T, r, P_test[r], op_path[k], elig)[0]}
@@ -383,6 +403,11 @@ def main():
         tests["V5_chair"] = bool(ch["delta"]["recall"]["estimate"] >= 5 and ch["delta"]["recall"]["lo"] > 0
                                  and ch.get("validity", {}).get("mean_realised_loss", 1) <= 0.02)
         tests["V4"] = bool(tests.get("V4_lookagain_small_equal", {}).get("lo", -1) > 0)
+        if det_ok:  # Amendment 5
+            tests["D1_recall_cor2_minus_det"] = {op: paired(main2, "det", op) for op in ("chair", "half", "equal")}
+            if rich_ok:
+                tests["D2_recall_cor2det_minus_cor2"] = {op: paired("cor2det_b0.5", main2, op) for op in ("chair", "half", "equal")}
+                tests["D2"] = bool(tests["D2_recall_cor2det_minus_cor2"]["chair"]["lo"] > 0)
         entry["tests"] = tests
         rewrite_path = ROOT / "outputs/omission" / model / "base" / f"cor2_rewrite_{tag}.jsonl"
         if rewrite_path.exists() and model in decisions:
@@ -450,10 +475,27 @@ def main():
         write_json(decisions_path, decisions)
     tested = [m for m in result["models"] if "tests" in result["models"][m]]
     result["summary"] = {k: [m for m in tested if result["models"][m]["tests"].get(k) is True]
-                         for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2")}
+                         for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2", "D2")}
     write_json(out_path, result)
     print(json.dumps(result["summary"]), flush=True)
     print("OM_COR2_DONE", flush=True)
+
+
+def attach_detector(d):
+    """d.D: clipped logit of the open-vocabulary detector's score per (image, category) (Amendment 5); None if the
+    detector file for this role's images is missing or incomplete."""
+    d.D = None
+    path = ROOT / "outputs/omission/detector" / f"{d.domain.roles[d.role]}.npz"
+    if not path.exists():
+        return
+    z = np.load(path)
+    if list(z["names"]) != list(d.domain.names):
+        raise ValueError(f"{path}: vocabulary mismatch")
+    row = {int(i): k for k, i in enumerate(z["image_id"])}
+    if not all(i in row for i in d.ids):
+        return
+    p = np.clip(z["score"][[row[i] for i in d.ids]].astype(float), 1e-4, 1 - 1e-4)
+    d.D = np.log(p / (1 - p))
 
 
 def woodpecker_texts(model, tag, prefix="woodpecker"):

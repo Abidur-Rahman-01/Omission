@@ -476,6 +476,10 @@ def table_cor(K):
             for v, label in (("woodpecker", "Woodpecker"), ("woodpecker_rule", "Woodpecker (rule)")):
                 if v in e.get("woodpecker", {}):
                     rows.append((label, e["woodpecker"][v], e["woodpecker"][v]["delta_vs_caption"]))
+            for meth, name in (("det", "detector"), ("cor2det_b0.5", "COR + detector")):
+                if meth in e["methods"]:
+                    for op, label in (("chair", "CHAIR$_i$ point"), ("half", "half point")):
+                        rows.append((f"{name}, {label}", e["methods"][meth][op], e["methods"][meth][op]["delta"]))
             for k, (label, s, d) in enumerate(rows):
                 rec = f"{s['recall']:.1f}" + (f" \\scriptsize({d['recall']['estimate']:+.1f})" if d else "")
                 lines.append(f"{NAMES[m] if k == 0 else ''} & {label} & {rec} & {s['CHAIR_i']:.2f} & "
@@ -524,7 +528,18 @@ def cor_macros(K, put, put_ci):
                     put(m, f"cor{d}RwRecallFell", f"{100 * (1 - r['share_hits_verified_ge_certified']):.1f}")
                 put(m, f"cor{d}RwUnchanged", f"{100 * r['share_unchanged_by_verifier']:.0f}")
                 put(m, f"cor{d}RwTemplates", f"{r['templates_per_caption']:.2f}")
-            for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2"):
+            for meth, tag in (("det", "Det"), ("cor2det_b0.5", "CorDet")):
+                if meth in e["methods"]:
+                    for op in ("chair", "half"):
+                        s_ = e["methods"][meth][op]
+                        put(m, f"cor{d}{tag}Recall@{op}", f"{s_['recall']:.1f}")
+                        put(m, f"cor{d}{tag}Chair@{op}", f"{s_['CHAIR_i']:.2f}")
+                        put_ci(m, f"cor{d}{tag}Drecall@{op}", s_["delta"]["recall"], 1)
+            for key, tag in (("D1_recall_cor2_minus_det", "MinusDet"), ("D2_recall_cor2det_minus_cor2", "DetGain")):
+                if key in t:
+                    for op in ("chair", "half"):
+                        put_ci(m, f"cor{d}{tag}@{op}", t[key][op], 1)
+            for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2", "D2"):
                 counts[(dom, k)] = counts.get((dom, k), 0) + bool(t.get(k))
         put("all", f"nCor{'Amber' if dom == 'amber' else ''}Models", len(models))
     for (dom, k), n in counts.items():
