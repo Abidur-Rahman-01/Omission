@@ -71,8 +71,10 @@ def main():
     parser.add_argument("--model", required=True)
     parser.add_argument("--domain", required=True, choices=["coco", "amber"])
     parser.add_argument("--test", default="fresh2")
-    parser.add_argument("--batch", type=int, default=8)
+    parser.add_argument("--batch", type=int, default=None, help="default 8; 1 for InternVL (batch 8 overflows 16 GB and spills to host memory, ~8x slower)")
     args = parser.parse_args()
+    if args.batch is None:
+        args.batch = 1 if args.model == "internvl" else 8
     import torch
     from PIL import Image
     from fcct.experiment import deterministic
