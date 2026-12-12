@@ -248,3 +248,33 @@ concept the detector found zero instances of. It is the removal half of Woodpeck
 does not rest on how strong the local corrector is. W1 and W2 are computed against both variants. Pass/fail is
 defined against the LLM variant only; the rule-variant numbers are reported alongside. In the smoke test, the small
 CPU LLM left a sentence about a non-detected "phone" in place, which is why this variant was added.
+
+## Amendment 5 (2026-12-13): detector baseline and detector-augmented COR
+
+Written before any detector score has been computed for any image. Only Qwen-3B has COR-2 test results so far
+(reported above). No Woodpecker output exists.
+
+**Why.** An obvious alternative to COR's self-evidence is an open-vocabulary detector: append what it finds and drop
+what it does not. This tests whether COR's evidence adds anything over an external detector, and whether the two
+combine.
+
+**Detector evidence** (`scripts/om_detect_vocab.py`). GroundingDINO Swin-T (`IDEA-Research/grounding-dino-tiny`)
+gives each image and vocabulary category (COCO: 80; AMBER: the full relation.json vocabulary) the score
+max over queries and over the category's tokens of sigmoid(logit). Categories are packed into multi-class prompts
+"a . b . c ." of at most 200 tokens, the detector's standard open-set usage. The scores are captioner-independent,
+cover the design, calibration and test images of both domains, and enter as the clipped logit.
+
+**Methods** (both in om_cor2, with the same design fit, nested path, CRC operating points and realisation as COR-2):
+- `det`: the two Lagrangian heads with the detector logit D in place of A and Q (features D, m, D·m, plus the same
+  category-prior and mention-context features). This is the detector given the whole COR machinery, its strongest form.
+- `cor2det_b0.5`: COR-2's primary method with D and D·m added to the base and rich heads.
+
+**Tests (COCO; image-clustered bootstrap, 2,000 resamples, seed 17):**
+- D1 (reported, no pass/fail): recall(COR-2) - recall(det) at the CHAIR_i and half points. A detector trained with
+  box supervision on categories that overlap COCO's may well win here; the paper will report this as is.
+- D2 (complementarity): recall(cor2det_b0.5) - recall(COR-2) at the CHAIR_i point has CI lo > 0, in >= 3/4 models.
+- Reported: the same on AMBER, and certificate validity (500 re-splits) for both new methods.
+
+**Expected outcome (stated before running).** On COCO categories the detector is strong, and `det` may match or beat
+COR-2. If so, COR's case rests on needing no external model, and on D2. On AMBER's broader vocabulary the detector
+should be weaker. D2 should pass, because the detector and the model's own evidence fail on different objects.
