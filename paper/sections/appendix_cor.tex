@@ -58,6 +58,14 @@ outputs boxes; any box text left in the output is stripped. The language model i
 text only, greedy), one fixed corrector for all four captioners. The rule variant deletes every caption sentence
 that names, by word match, a concept with no detection. Both run on the same test captions COR edits.
 
+\paragraph{Detector evidence.} GroundingDINO Swin-T scores every category of the vocabulary (80 for COCO, 340 for
+AMBER) on every design, calibration and test image. Category names are packed into prompts
+``$a$ . $b$ . $c$ .'' of at most 200 tokens; a category's score is the maximum, over the detector's queries and the category's tokens,
+of the sigmoid logit. The score does not depend on the captioner. The detector baseline fits COR's two heads on the
+clipped logit $D$ of this score in place of the model's answers $A$ and $Q$ (features $D$, $m$, $D m$, with the same
+category-prior and mention features), so the detector receives the whole certified selection. COR + detector adds
+$D$ and $D m$ to COR's features. Calibration, operating points and the realisation are unchanged.
+
 \begin{table}[h]
 \centering\small
 \caption{COR on COCO test images at every certified operating point, with Woodpecker. Recall change from the
