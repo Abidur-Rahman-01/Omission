@@ -403,6 +403,14 @@ def main():
         tests["V5_chair"] = bool(ch["delta"]["recall"]["estimate"] >= 5 and ch["delta"]["recall"]["lo"] > 0
                                  and ch.get("validity", {}).get("mean_realised_loss", 1) <= 0.02)
         tests["V4"] = bool(tests.get("V4_lookagain_small_equal", {}).get("lo", -1) > 0)
+        # component ablation at the CHAIR_i point (descriptive, post hoc; no pass/fail): each step's paired recall gain
+        abl = {"A_over_caption": entry["methods"]["ask2"]["chair"]["delta"]["recall"],
+               "Q_over_A": paired("cor2_base", "ask2", "chair")}
+        if rich_ok:
+            abl["look_over_AQ"] = paired(PRIMARY, "cor2_base", "chair")
+            if n_small.sum():
+                abl["look_over_AQ_small"] = paired(PRIMARY, "cor2_base", "chair", "small_recall")
+        tests["ablation_chair"] = abl
         if det_ok:  # Amendment 5
             tests["D1_recall_cor2_minus_det"] = {op: paired(main2, "det", op) for op in ("chair", "half", "equal")}
             if rich_ok:

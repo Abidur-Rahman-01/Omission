@@ -66,12 +66,9 @@ fit alone, coverage predicts the intervention's miss rate inside its 95\% CI in 
 \res{all}{nOos} cases. Halving Qwen's resolution should raise the miss rate to \res{qwen}{pred@half}\% (observed \res{qwen}{obs@half}\%) for the 3B
 model and to \res{qwen7b}{pred@half}\% (observed \res{qwen7b}{obs@half}\%) for the 7B model. Removing LLaVA-1.5's
 centre crop is predicted at \res{llava}{pred@pad}\% (observed \res{llava}{obs@pad}\%). The law over-predicts the other three effects. Doubling resolution helps less than coverage predicts (Qwen2.5-VL-3B: predicted \res{qwen}{pred@high}\%, observed
-\res{qwen}{obs@high}\%; 7B: \res{qwen7b}{pred@high}\%, observed \res{qwen7b}{obs@high}\%). Beyond the native
-scale, an extra token on an object is worth less: the curve is flatter at $\times2$ (slope \res{qwen}{slope@high}
-vs.\ \res{qwen}{slope@base} for the 3B model); upsampling adds tokens but no detail the image lacks. In the
-other direction, InternVL3-8B's single $448{\times}448$ view costs less than its token count suggests (predicted
-\res{internvl}{pred@low}\%, observed \res{internvl}{obs@low}\%): a law fitted on tiles under-rates what one
-whole-image view retains. Coverage is a necessary condition for recall, not a complete account of it.
+\res{qwen}{obs@high}\%; 7B: \res{qwen7b}{pred@high}\%, observed \res{qwen7b}{obs@high}\%), and InternVL3-8B's single
+$448{\times}448$ view costs less than its token count predicts (predicted \res{internvl}{pred@low}\%, observed
+\res{internvl}{obs@low}\%). The predicted change has the sign of the observed one in all \res{all}{nOos} interventions; its size falls inside the observed CI in \res{all}{nOosHolds}.
 
 \begin{figure}[t]
 \centering

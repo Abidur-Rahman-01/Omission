@@ -19,7 +19,7 @@ centre-cropping it recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} po
 
 \paragraph{Escalating on the answer's uncertainty does not work.}
 \label{sec:r5}
-EBR (Section~\ref{sec:method}) spends the rich configuration only on questions whose cheap margin lies near the
+EBR (Appendix~\ref{app:ebr}) spends the rich configuration only on questions whose cheap margin lies near the
 threshold. It works for \res{all}{nEbrWorks} of \res{all}{nModels} models (Appendix Table~\ref{tab:r5}): near the
 threshold, the margin does not separate a missed small object from an absent one that more resolution will
 hallucinate (Appendix~\ref{app:flips}).
@@ -36,7 +36,7 @@ small-object recall in LLaVA-1.5, Qwen2.5-VL-3B/7B and InternVL3-8B, and the fal
 absent objects that co-occur with what is shown, it says ``yes'' less often than the answer in every model (e.g.\
 LLaVA-1.5 \res{llava}{fAdvFprO}\% $\to$ \res{llava}{fAdvFprQ}\%; Appendix Table~\ref{tab:fresh-posthoc}). It
 meets the pre-registered method criterion in \res{all}{nMethod} of 4 models, at the cost of one dot product per
-question and no change to the model. Unlike more tokens, it reduces omission without adding hallucination,
-because it recovers evidence the model already has rather than giving it more pixels.
+question and no change to the model. Unlike more tokens, it reduces omission without adding false positives; it
+adds no pixels and reads the same hidden state the answer is computed from.
 
 \input{sections/cor}

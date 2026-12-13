@@ -535,15 +535,41 @@ def cor_macros(K, put, put_ci):
                         put(m, f"cor{d}{tag}Recall@{op}", f"{s_['recall']:.1f}")
                         put(m, f"cor{d}{tag}Chair@{op}", f"{s_['CHAIR_i']:.2f}")
                         put_ci(m, f"cor{d}{tag}Drecall@{op}", s_["delta"]["recall"], 1)
+                        if "validity" in s_:
+                            put(m, f"cor{d}{tag}Valid@{op}", f"{s_['validity']['mean_realised_loss']:+.3f}")
             for key, tag in (("D1_recall_cor2_minus_det", "MinusDet"), ("D2_recall_cor2det_minus_cor2", "DetGain")):
                 if key in t:
                     for op in ("chair", "half"):
                         put_ci(m, f"cor{d}{tag}@{op}", t[key][op], 1)
+            ab = dict(t.get("ablation_chair", {}))  # descriptive component ablation at the CHAIR_i point
+            if "ask2" in e["methods"]:
+                ab.setdefault("A_over_caption", e["methods"]["ask2"]["chair"]["delta"]["recall"])
+            for k, tag in (("A_over_caption", "AblA"), ("Q_over_A", "AblQ"), ("look_over_AQ", "AblLook"),
+                           ("look_over_AQ_small", "AblLookSmall")):
+                if k in ab:
+                    put_ci(m, f"cor{d}{tag}", ab[k], 1)
             for k in ("V1", "V2_equal", "V2_half", "V3_validity", "V4", "V5_chair", "W1", "W2", "D2"):
                 counts[(dom, k)] = counts.get((dom, k), 0) + bool(t.get(k))
         put("all", f"nCor{'Amber' if dom == 'amber' else ''}Models", len(models))
     for (dom, k), n in counts.items():
         put("all", f"nCor{'Amber' if dom == 'amber' else ''}{k.replace('_', '')}", n)
+    for dom in ("coco", "amber"):  # evidence diagnostic (om_cor_diag.py; descriptive, post hoc)
+        path = ROOT / "outputs/omission" / f"cor_diag_{dom}.json"
+        if not path.exists():
+            continue
+        d = dom if dom == "amber" else ""
+        for m, e in json.loads(path.read_text(encoding="utf-8"))["models"].items():
+            for src, tag in (("A", "A"), ("Q", "Q"), ("D", "D"), ("p_cor2_b0.5", "Cor"), ("p_det", "Det"),
+                             ("p_cor2det_b0.5", "CorDet")):
+                for metric, mt in (("auroc", "Auc"), ("ap", "Ap")):
+                    v = e[metric]["unmentioned"].get(src)
+                    if v:
+                        put(m, f"cor{d}Diag{mt}{tag}", f"{v['value']:.2f}")
+                        put(m, f"cor{d}Diag{mt}{tag}CI", f"[{v['lo']:.2f}, {v['hi']:.2f}]")
+            put(m, f"cor{d}DiagPrev", f"{100 * e['prevalence_unmentioned']:.1f}")
+            put(m, f"cor{d}DiagMissed", f"{e['missed_present_per_image']:.1f}")
+            put(m, f"cor{d}DiagPresent", f"{e['present_per_image']:.1f}")
+            put(m, f"cor{d}DiagUncredited", f"{100 * e['present_uncredited_share_mentioned']:.0f}")
 
 
 def table_macros(A, C, I):
@@ -561,6 +587,7 @@ def table_macros(A, C, I):
         put(m, key + "CI", f"[{scale * s['lo']:+.{d}f}, {scale * s['hi']:+.{d}f}]")
 
     no_loss, ebr_works, law_holds, law_total, oos_holds, oos_total = 0, 0, 0, 0, 0, 0
+    front_shares = []
     for m, a in A.items():
         r1 = a["R1"]
         put(m, "name", NAMES[m])
@@ -594,6 +621,8 @@ def table_macros(A, C, I):
         for k in ("out_of_view", "not_encoded", "lost_downstream"):
             if k in cl:
                 put(m, k.replace("_", ""), f"{cl[k]['share']['estimate']:.0f}")
+        if cl:  # misses decided before the language model: cropped away or never encoded
+            front_shares.append(sum(cl[k]["share"]["estimate"] for k in ("out_of_view", "not_encoded") if k in cl))
         r5 = a["R5"]
         ebr_works += r5["verdict"] == "WORKS"
         for bench in ("repope", "dashb"):
@@ -609,6 +638,9 @@ def table_macros(A, C, I):
     put("all", "nLawHolds", law_holds)
     put("all", "nLaw", law_total)
     put("all", "nOosHolds", oos_holds)
+    if front_shares:
+        put("all", "frontMin", f"{min(front_shares):.0f}")
+        put("all", "frontMax", f"{max(front_shares):.0f}")
     put("all", "nOos", oos_total)
     if C:
         cap_holds = cap_total = chair_null = recall_up = cap_models = 0

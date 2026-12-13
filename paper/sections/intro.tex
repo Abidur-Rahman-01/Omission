@@ -64,7 +64,7 @@ how omission can be reduced, and at what cost in hallucination. A diagnosis is n
     object recall rises by \res{qwen}{corDrecall@chair} points for Qwen2.5-VL-3B on held-out images; post-hoc
     correction (Woodpecker), which only removes, changes it by \res{qwen}{corWpDRecall}.
 \end{enumerate}
-Omission therefore has two sources of very different size and remedy. Most of it is decided by the front end;
-no change to decoding or to the language model can recover evidence the encoder never received, and more tokens
-cost hallucination. A smaller part, concentrated in small objects, is evidence the model has and its read-out
-drops, and that part a probe on the model's own hidden state recovers.
+In our measurements omission has two sources of different size. Most misses (\res{all}{frontMin}--\res{all}{frontMax}\% per
+model) are cropped away or never encoded, and the lever that reaches them, more tokens, adds false positives. A
+smaller share, concentrated in small objects, reaches the last prompt token and is dropped by the read-out; a probe
+on that hidden state recovers part of it without more false positives.

@@ -6,9 +6,9 @@ problem over the object vocabulary and certify it.
 \paragraph{Captions as selections.}
 A caption's objects are a set $S\subseteq\mathcal{V}$. Its CHAIR$_i$ is the false-discovery proportion of $S$
 (weighted by mentions) and its object recall is the power. Two events matter for each category $j$: \emph{credit},
-mentioning $j$ earns recall, and \emph{hallucination}, $j$ is absent. They are not the same event for objects the
-caption already mentions: a low-confidence mention is often correct but not credited (e.g.\ named only in reference
-captions), and the scorers charge every repeated mention. With evidence $x$ we model the credit probability
+mentioning $j$ earns recall, and \emph{hallucination}, $j$ is absent. They are not the same event: on COCO, \res{qwen}{corDiagUncredited}\% of the present objects Qwen2.5-VL-3B's captions
+mention earn no recall credit (they are named only in reference captions, not in the segmentation), and the scorers
+charge every repeated mention. With evidence $x$ we model the credit probability
 $\pi_j=P(\text{credit}_j\mid x)$ and the expected hallucination cost $\eta_j=(1-P(\text{present}_j\mid x))\,n_j$,
 where $n_j$ is the number of mentions $j$ contributes (1 for an added object).
 
@@ -64,9 +64,14 @@ COR raises Qwen2.5-VL-3B's object recall from \res{qwen}{corCapRecall} to \res{q
 \res{qwen}{corDsmallrecall@chair} points. Across models the pre-registered recall test at the CHAIR$_i$ point
 passes in \res{all}{nCorV5chair} of \res{all}{nCorModels} and the half-point test in \res{all}{nCorV2half} of
 \res{all}{nCorModels}. On AMBER the tests pass in \res{all}{nCorAmberV5chair} and \res{all}{nCorAmberV2half} of
-\res{all}{nCorAmberModels} models. Most recovered objects come from asking the model about every category; the
-look-again view adds \res{qwen}{corLook} points of recall overall but \res{qwen}{corLookSmall} on small objects,
-the misses Problem~A attributes to token coverage. The certificate holds in expectation, not on every test set:
+\res{all}{nCorAmberModels} models. On AMBER the captions miss more present objects than on COCO
+(\res{qwen}{coramberDiagMissed} vs.\ \res{qwen}{corDiagMissed} per image for Qwen2.5-VL-3B), present objects are rarer
+among the unmentioned candidates (\res{qwen}{coramberDiagPrev}\% vs.\ \res{qwen}{corDiagPrev}\%), and COR's presence
+head ranks them with lower average precision (\res{qwen}{coramberDiagApCor} vs.\ \res{qwen}{corDiagApCor}); we have
+not established which of these, if any, limits recall there. In a component ablation at the CHAIR$_i$ point the
+answer margins alone give \res{qwen}{corAblA} of COR's \res{qwen}{corDrecall@chair} points, the probe adds
+\res{qwen}{corAblQ}~\res{qwen}{corAblQCI} and the look-again view \res{qwen}{corAblLook}~\res{qwen}{corAblLookCI}
+(\res{qwen}{corAblLookSmall} on small objects; paired CIs). The certificate holds in expectation, not on every test set:
 over 500 random calibration--test re-splits the mean realised loss is \res{qwen}{corValid@chair} at the CHAIR$_i$
 point, while on the one test split the equal point exceeded its target by \res{qwen}{corLoss@equal}
 hallucinations per caption.
@@ -76,7 +81,8 @@ Woodpecker~\citep{yin2024woodpecker} corrects hallucinations after generation by
 an open-set detector. We re-implemented it locally (Appendix~\ref{app:cor}): GroundingDINO~\citep{liu2024groundingdino}, as in the paper, and
 Qwen2.5-VL-7B as the language model in place of GPT-3.5. A second variant deletes every sentence that names an
 object the detector does not find, so the comparison does not rest on how strong the local corrector is.
-Woodpecker lowers CHAIR$_i$ but cannot add what the caption never named: it changes Qwen2.5-VL-3B's recall by
+Woodpecker edits the objects the caption names. It moves Qwen2.5-VL-3B's CHAIR$_i$ from \res{qwen}{corCapChair} to
+\res{qwen}{corWpChair} and changes its recall by
 \res{qwen}{corWpDRecall}, and COR at the CHAIR$_i$ point has \res{qwen}{corMinusWp@chair}~\res{qwen}{corMinusWp@chairCI}
 more recall (pre-registered test W2 passes in \res{all}{nCorW2} of \res{all}{nCorModels} models; at the half point,
 W1, in \res{all}{nCorW1}).
@@ -86,12 +92,14 @@ A detector can also propose objects the caption missed. We scored every category
 scores through COR's own certified selection, in place of the model's evidence (pre-registered,
 Appendix~\ref{app:amendments}). For Qwen2.5-VL-3B at the CHAIR$_i$ point, COR's self-evidence recovers
 \res{qwen}{corMinusDet@chair}~\res{qwen}{corMinusDet@chairCI} more recall than the detector on COCO and
-\res{qwen}{coramberMinusDet@chair} more on AMBER, whose open vocabulary the detector scores poorly. The two are
+\res{qwen}{coramberMinusDet@chair} more on AMBER, where the detector ranks unmentioned present objects with average
+precision \res{qwen}{coramberDiagApD} (COCO: \res{qwen}{corDiagApD}). The two are
 complementary: adding the detector's score to COR's evidence raises recall by a further
 \res{qwen}{corDetGain@chair}~\res{qwen}{corDetGain@chairCI} on COCO and \res{qwen}{coramberDetGain@chair}~\res{qwen}{coramberDetGain@chairCI}
 on AMBER under the same certificate (pre-registered test D2 passes in \res{all}{nCorD2} of \res{all}{nCorModels}
-models on COCO and \res{all}{nCorAmberD2} of \res{all}{nCorAmberModels} on AMBER). The certificate does not depend on
-where the evidence comes from.
+models on COCO and \res{all}{nCorAmberD2} of \res{all}{nCorAmberModels} on AMBER), and the re-split check of the
+certificate holds for both detector variants (mean realised loss \res{qwen}{corDetValid@chair} and
+\res{qwen}{corCorDetValid@chair} on COCO).
 
 \begin{table}[t]
 \centering\small\setlength{\tabcolsep}{4pt}

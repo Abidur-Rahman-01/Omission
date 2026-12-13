@@ -87,15 +87,5 @@ Appendix~\ref{app:amendments}. CIs are 95\% image-clustered paired bootstraps (2
   the two smallest area fifths by $\ge 5$ points with CI $>0$; its cost is the change in false-positive rate.
 \item[R4 Taxonomy.] Each true miss is \emph{out of view}, \emph{not encoded} (stage E below its threshold at the
   output's false-positive rate) or \emph{lost downstream}.
-\item[R5 Method.] Defined next.
+\item[R5 Method.] Evidence-Budgeted Resolution (EBR), defined in Appendix~\ref{app:ebr}.
 \end{description}
-
-\subsection{Evidence-Budgeted Resolution}
-Every model has a cheap and a rich configuration (LLaVA \texttt{base}$\to$\texttt{tiles}; Qwen
-\texttt{base}$\to\times 2$; InternVL one tile$\to$tiled). EBR answers from the cheap pass and escalates only the
-questions whose cheap margin lies within a band $\delta$ of the development threshold; an escalated question is
-scored by a logistic stack of the cheap and rich margins, the others by a Platt-calibrated cheap margin, so both
-live on one log-odds scale. $\delta$ maximises development AUROC subject to a mean cost of at most $1.5\times$ the
-cheap configuration's visual tokens. EBR \emph{works} for a model if it raises AUROC by $\ge 0.5$ on RePOPE and
-$\ge 1.0$ on DASH-B (CI $>0$) and beats escalating the same share of questions at random on at least one
-benchmark; we claim the method if it works for at least three of the four models.
