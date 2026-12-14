@@ -143,13 +143,41 @@ def main():
         handle = backend.layers[layer - 1].register_forward_hook(
             lambda m, a, o: captured.__setitem__("h", _tensor(o).detach()))
 
+    # InternVL's rich view (~6,400 tokens) peaks at ~20 GB in one forward and spills out of 16 GB (~176 s per image).
+    # Causal attention makes a chunked prefill (vision tower a few tiles at a time, LLM 1,024 tokens at a time over
+    # the KV cache) the same computation: ~2 s and ~9.7 GB peak. Margins differ from one pass only by LLM.int8's
+    # per-matrix outlier choice (0.25 on the checked item). Used for every InternVL rich score, so all are alike.
+    chunk_prefix = args.model == "internvl" and args.view == "rich"
+
+    def chunked_prefix(prefix, P, tile_chunk=5, tok_chunk=1024):
+        from transformers import DynamicCache
+        ids = prefix["input_ids"][:, :P]
+        emb = lm.get_input_embeddings()(ids)
+        pv = prefix["pixel_values"]
+        cfg = model.config
+        feats = torch.cat([lm.get_image_features(pixel_values=pv[i:i + tile_chunk],
+                                                 vision_feature_layer=cfg.vision_feature_layer,
+                                                 vision_feature_select_strategy=cfg.vision_feature_select_strategy)
+                           for i in range(0, pv.shape[0], tile_chunk)], 0).to(emb.device, emb.dtype)
+        emb = emb.masked_scatter(lm.get_placeholder_mask(ids, inputs_embeds=emb, image_features=feats), feats)
+        cache = DynamicCache()
+        for s in range(0, P, tok_chunk):
+            e = min(P, s + tok_chunk)
+            pos = torch.arange(s, e, device=emb.device)
+            lm.language_model(inputs_embeds=emb[:, s:e], past_key_values=cache, use_cache=True,
+                              position_ids=pos.view(1, -1), cache_position=pos)
+        return cache
+
     def tails_scores(batch0, P, cats):
         """A and Q for the categories `cats` on one prepared view (prefix of length P)."""
         A = np.full(len(cats), np.nan, np.float32)
         H = []
         prefix = {key: (v[:, :P] if key in ("input_ids", "attention_mask") else v) for key, v in batch0.items()}
         with torch.inference_mode():
-            cache = model(**prefix, use_cache=True, logits_to_keep=1).past_key_values
+            if chunk_prefix:
+                cache = chunked_prefix(prefix, P)
+            else:
+                cache = model(**prefix, use_cache=True, logits_to_keep=1).past_key_values
             rope_delta = getattr(lm, "rope_deltas", None)
             for start in range(0, len(cats), batch_size):
                 sub = cats[start:start + batch_size]
