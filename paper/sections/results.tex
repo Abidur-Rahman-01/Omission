@@ -23,18 +23,14 @@ The last-token probe Q, which sees what the answer head sees, matches the answer
 \res{internvl}{QDelta}). Refitting every probe whose $\lambda$ lay at the edge of its grid leaves each verdict
 unchanged (Appendix~\ref{app:sensitivity}).
 
-A null can come from a weak reader, so we pushed the encoder reader as far as our data allowed: all 80 labels,
-four times the probe-training images (6{,}000) and a non-linear token-MLP (Appendix~\ref{app:probes}). With
-4$\times$ the data the linear probe moves above LLaVA-1.5's answer (\res{llava}{xEFull}~\res{llava}{xEFullCI},
-short of R1's 1-point margin) and stays level with Qwen2.5-VL's (\res{qwen}{xEFull}, \res{qwen7b}{xEFull}). The
-MLP beats LLaVA-1.5's answer by \res{llava}{xEmlp}~\res{llava}{xEmlpCI} points but not Qwen2.5-VL's
-(\res{qwen}{xEmlp}, \res{qwen7b}{xEmlp}). Tested on fresh images under a
-pre-registered within-category rule (F5, Appendix~\ref{app:fresh}), this replicates: LLaVA-1.5's encoder beats its
+A null can come from a weak reader, so we strengthened the encoder reader: all 80 labels, four times the
+probe-training images and a non-linear token-MLP (Appendix~\ref{app:probes}). The MLP beats LLaVA-1.5's answer by
+\res{llava}{xEmlp}~\res{llava}{xEmlpCI} points but not Qwen2.5-VL's (\res{qwen}{xEmlp}, \res{qwen7b}{xEmlp}), and a
+pre-registered test on fresh images (F5, Appendix~\ref{app:fresh}) replicates this: LLaVA-1.5's encoder beats its
 answer by \res{llava}{fEncAll}~\res{llava}{fEncAllCI} points, neither Qwen2.5-VL model's does
-(\res{qwen}{fEncAll}, \res{qwen7b}{fEncAll}). LLaVA-1.5 reads a frozen CLIP encoder through a small projector;
-Qwen2.5-VL trains its encoder with the language model. The reported encoder--LLM gap holds for the first design
-and not the second; with two designs we cannot say which difference causes it, and the gap is small next to the
-losses coverage explains. InternVL3-8B was not tested (its extended training set was not captured).
+(\res{qwen}{fEncAll}, \res{qwen7b}{fEncAll}). The encoder--LLM gap thus appears with LLaVA-1.5's frozen CLIP encoder
+and small projector, not with Qwen2.5-VL's jointly trained encoder; with two designs we cannot say which difference
+causes it. InternVL3-8B was not tested (its extended training set was not captured).
 
 \begin{figure}[t]
 \centering
@@ -63,9 +59,9 @@ between fixed, native-resolution and tiled front-ends; what remains is a per-mod
 
 \emph{Out of sample it gets the direction right, the size in half of the cases.} From each model's default
 fit alone, coverage predicts the intervention's miss rate inside its 95\% CI in \res{all}{nOosHolds} of
-\res{all}{nOos} cases. Halving Qwen's resolution should raise the miss rate to \res{qwen}{pred@half}\% (observed \res{qwen}{obs@half}\%) for the 3B
-model and to \res{qwen7b}{pred@half}\% (observed \res{qwen7b}{obs@half}\%) for the 7B model. Removing LLaVA-1.5's
-centre crop is predicted at \res{llava}{pred@pad}\% (observed \res{llava}{obs@pad}\%). The law over-predicts the other three effects. Doubling resolution helps less than coverage predicts (Qwen2.5-VL-3B: predicted \res{qwen}{pred@high}\%, observed
+\res{all}{nOos} cases. It gets halving Qwen's resolution right (3B: predicted \res{qwen}{pred@half}\%, observed \res{qwen}{obs@half}\%;
+7B: \res{qwen7b}{pred@half}\%, \res{qwen7b}{obs@half}\%) and removing LLaVA-1.5's centre crop
+(\res{llava}{pred@pad}\%, \res{llava}{obs@pad}\%), and over-predicts the other three effects: doubling resolution helps less than coverage predicts (Qwen2.5-VL-3B: predicted \res{qwen}{pred@high}\%, observed
 \res{qwen}{obs@high}\%; 7B: \res{qwen7b}{pred@high}\%, observed \res{qwen7b}{obs@high}\%), and InternVL3-8B's single
 $448{\times}448$ view costs less than its token count predicts (predicted \res{internvl}{pred@low}\%, observed
 \res{internvl}{obs@low}\%). The predicted change has the sign of the observed one in all \res{all}{nOos} interventions; its size falls inside the observed CI in \res{all}{nOosHolds}.
@@ -97,10 +93,9 @@ the input; the original LLaVA-1.5 preprocessing would have kept them. Of the rem
 Qwen2.5-VL-7B and \res{internvl}{notencoded}\% in InternVL3-8B. The \emph{lost downstream} share
 (\res{llava}{lostdownstream}\%, \res{qwen}{lostdownstream}\%, \res{qwen7b}{lostdownstream}\%,
 \res{internvl}{lostdownstream}\%; InternVL3-8B misses only \res{internvl}{misses} confirmed objects, so its
-shares are imprecise) is an upper bound on what a perfect language model could recover from the
-encoder's tokens. It is not evidence that the language model discards information: these are misses where the
-probe fires and the answer does not, while over all questions the probe ranks presence no better than the
-answer (R1).
+shares are imprecise) counts misses where the encoder probe fires and the answer does not. Over all
+questions that probe ranks presence no better than the answer (R1), so these shares do not show that the language
+model discards information.
 
 \subsection{Generation: the law carries over to captions}
 \label{sec:captions}
