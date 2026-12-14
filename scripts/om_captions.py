@@ -29,7 +29,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, choices=["llava", "qwen", "qwen7b", "internvl"])
     parser.add_argument("--config", required=True)
-    parser.add_argument("--batch", type=int, default=None, help="default 8; 1 for InternVL (batch 8 overflows 16 GB and spills to host memory, ~8x slower)")
+    parser.add_argument("--batch", type=int, default=None, help="default 8; 4 for InternVL (batch 8 overflows 16 GB and spills to host memory; batch 4: ~8 s per caption vs ~22 s at batch 1)")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--images", default="pope", choices=["pope", "fresh", "fresh2", "fresh3", "amber"],
                         help="non-POPE sets are written to captions_<images>.jsonl")
@@ -38,7 +38,7 @@ def main():
     parser.add_argument("--output-root", default="outputs/omission")
     args = parser.parse_args()
     if args.batch is None:
-        args.batch = 1 if args.model == "internvl" else 8
+        args.batch = 4 if args.model == "internvl" else 8
     if args.model == "llava" and args.config == "tiles":
         parser.error("tiles has no single caption")
 

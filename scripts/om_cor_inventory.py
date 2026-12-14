@@ -123,6 +123,8 @@ def main():
     tokenizer = backend.processor.tokenizer
     pad_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
     batch_size = args.batch or BATCH[args.model]
+    if args.model == "internvl" and args.view == "rich" and not args.batch:
+        batch_size = 4  # ~6,400-token prefix: 8 KV-cache copies (~2.9 GB) on top of int8 weights spill out of 16 GB
     texts = [question(n) + suffix for n in names]
     raw = [tokenizer(prompt_text(backend, args.model, t), add_special_tokens=False)["input_ids"] for t in texts]
     lcp = common_prefix(raw)
