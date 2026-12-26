@@ -2,6 +2,15 @@
 \toprule
 Model & Captions & Recall & CHAIR$_i$ & H/caption & Small recall \\
 \midrule
+LLaVA-1.5-7B & original & 51.4 & 7.28 & 0.62 & -- \\
+ & COR, CHAIR$_i$ point & 63.9 \scriptsize(+12.5) & 5.19 & 0.34 & -- \\
+ & COR, half point & 60.8 \scriptsize(+9.4) & 4.46 & 0.27 & -- \\
+ & COR, equal point & 69.4 \scriptsize(+18.0) & 8.21 & 0.61 & -- \\
+ & detector, CHAIR$_i$ point & 10.1 \scriptsize(-41.3) & 1.72 & 0.02 & -- \\
+ & detector, half point & 31.3 \scriptsize(-20.1) & 6.58 & 0.22 & -- \\
+ & COR + detector, CHAIR$_i$ point & 67.7 \scriptsize(+16.3) & 5.25 & 0.36 & -- \\
+ & COR + detector, half point & 64.7 \scriptsize(+13.3) & 4.09 & 0.26 & -- \\
+\midrule
 Qwen2.5-VL-3B & original & 71.0 & 6.92 & 0.93 & -- \\
  & COR, CHAIR$_i$ point & 69.0 \scriptsize(-2.0) & 5.01 & 0.38 & -- \\
  & COR, half point & 67.5 \scriptsize(-3.5) & 5.25 & 0.38 & -- \\

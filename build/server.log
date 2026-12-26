@@ -1,0 +1,273 @@
+{"timestamp":"2026-12-11T17:08:13.707991Z","level":"INFO","fields":{"message":"watching","path":"f:\\Abidur 2110001\\semantic-causal-pathway"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:08:13.709662Z","level":"INFO","fields":{"message":"nyanlib scheduler started","path":"f:\\Abidur 2110001\\semantic-causal-pathway\\build\\models.nyanlib"},"target":"gfp::serve::tasks::nyanlib"}
+{"timestamp":"2026-12-11T17:08:13.709727Z","level":"INFO","fields":{"message":"nyanlib scheduler stage","stage":"WaitingForIndex"},"target":"gfp::serve::tasks::nyanlib"}
+{"timestamp":"2026-12-11T17:08:14.685850Z","level":"INFO","fields":{"message":"identity verification result","api_host":"https://api.gdsfactory.com/","phase":"verify_api_key","status":"invalid_key","http_status":401},"target":"gfp::identity::service"}
+{"timestamp":"2026-12-11T17:08:31.402682Z","level":"INFO","fields":{"message":"indexed files","count":67},"target":"gfp::factory::indexing::indexer"}
+{"timestamp":"2026-12-11T17:08:31.407070Z","level":"INFO","fields":{"message":"prepared completed-index PDK runtime specs","pdk_count":0,"dschematic_pdk_count":0,"elapsed_ms":2},"target":"gfp::serve::tasks::indexer_bridge"}
+{"timestamp":"2026-12-11T17:08:31.407159Z","level":"INFO","fields":{"message":"nyanlib scheduler stage","stage":"Dschematic"},"target":"gfp::serve::tasks::nyanlib"}
+{"timestamp":"2026-12-11T17:08:31.407193Z","level":"INFO","fields":{"message":"bulk dschematic pass complete","pdk_count":0,"elapsed_ms":0},"target":"gfp::serve::tasks::nyanlib"}
+{"timestamp":"2026-12-11T17:08:31.407206Z","level":"INFO","fields":{"message":"nyanlib scheduler stage","stage":"Finished"},"target":"gfp::serve::tasks::nyanlib"}
+{"timestamp":"2026-12-11T17:08:31.408284Z","level":"INFO","fields":{"message":"nyanlib generated","path":"f:\\Abidur 2110001\\semantic-causal-pathway\\build\\models.nyanlib"},"target":"gfp::serve::tasks::nyanlib"}
+{"timestamp":"2026-12-11T17:08:31.419617Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":1,"name":"apply_changes"},"spans":[{"n_events":1,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:08:31.423966Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:09:49.101921Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_amber"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:09:49.101956Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_amber"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:09:49.271765Z","level":"INFO","fields":{"message":"new package cascade","pkg":"\"F:\\\\Abidur 2110001\\\\semantic-causal-pathway\\\\.venv\\\\Lib\\\\site-packages\\\\PIL\""},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:09:49.278278Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:09:49.282722Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_data_amber"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:09:49.282746Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:28:56.668556Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:28:56.672965Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":1,"name":"apply_changes"},"spans":[{"n_events":1,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:28:56.679056Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:28:56.679122Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:34:29.816204Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:34:29.816227Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:34:29.824962Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:34:29.829957Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:34:29.829980Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:34:37.373894Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:34:37.373926Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:34:37.383326Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:34:37.388443Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:34:37.388467Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:39:56.434681Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:39:56.434735Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:39:56.449345Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:39:56.455244Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:39:56.455273Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:40:41.476536Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:40:41.476566Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:40:41.485554Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:40:41.490387Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:40:41.490412Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:46:07.398653Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_fresh3"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:46:07.398707Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_fresh3"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:46:07.398714Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_fresh3"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:46:07.398720Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_fresh3"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:46:07.402914Z","level":"INFO","fields":{"message":"new package cascade","pkg":"\"f:\\\\Abidur 2110001\\\\semantic-causal-pathway\\\\scripts\""},"target":"gfp::factory::indexing::incremental","span":{"n_events":4,"name":"apply_changes"},"spans":[{"n_events":4,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:46:07.428429Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":4,"name":"apply_changes"},"spans":[{"n_events":4,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:46:07.433228Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_data_fresh3"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:46:07.433249Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:44.585907Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_fresh3"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:44.585948Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_data_fresh3"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:44.595831Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:50:44.600503Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_data_fresh3"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:44.600528Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:56.216165Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216190Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216197Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_route"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216203Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_route"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216208Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216214Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216219Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.216225Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:50:56.245888Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":8,"name":"apply_changes"},"spans":[{"n_events":8,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:50:56.250798Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_captions"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:56.250816Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:56.250823Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_inventory"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:56.250828Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_route"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:50:56.250845Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:51:22.941124Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:51:22.942543Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":1,"name":"apply_changes"},"spans":[{"n_events":1,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:51:22.948736Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_rewrite"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:51:22.948764Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:51:35.803412Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:51:35.803434Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T17:51:35.813626Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T17:51:35.818163Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T17:51:35.818186Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T18:07:09.334156Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T18:07:09.334183Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T18:07:09.344057Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T18:07:09.349068Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T18:07:09.349101Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T18:07:18.072721Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T18:07:18.072754Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T18:07:18.083006Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T18:07:18.088023Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T18:07:18.088107Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T20:58:21.516143Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T20:58:21.516173Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T20:58:21.521761Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T20:58:21.527727Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_rewrite"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T20:58:21.527757Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T20:58:21.579171Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T20:58:21.579201Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T20:58:21.583147Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T20:58:21.587827Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_rewrite"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T20:58:21.587851Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:04:37.637832Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:04:37.647511Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":1,"name":"apply_changes"},"spans":[{"n_events":1,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:04:37.654313Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_woodpecker"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:04:37.654382Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:04:43.055796Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:04:43.055832Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:04:43.066528Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:04:43.071553Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_woodpecker"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:04:43.071577Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:04:49.031553Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:04:49.031576Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:04:49.042866Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:04:49.048055Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_woodpecker"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:04:49.048105Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:06.113626Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:06.113649Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:06.119705Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:13:06.125297Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:06.125320Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:15.441565Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:15.441589Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:15.441595Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:15.454596Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":3,"name":"apply_changes"},"spans":[{"n_events":3,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:13:15.459916Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:15.459937Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:22.232938Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:22.232960Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:22.232966Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:22.232972Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:22.232978Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:22.232984Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_woodpecker"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:22.252258Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":6,"name":"apply_changes"},"spans":[{"n_events":6,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:13:22.257063Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:22.257077Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_woodpecker"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:22.257098Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:28.559640Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:28.559676Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:13:28.565950Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:13:28.571431Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:13:28.571460Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:17:06.450424Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:17:06.450452Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:17:06.450460Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:17:06.461268Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":3,"name":"apply_changes"},"spans":[{"n_events":3,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:17:06.467244Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:17:06.467274Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:17:56.714230Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:17:56.714257Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:17:56.727741Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:17:56.734095Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:17:56.734124Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:18:10.209586Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:18:10.209614Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:18:10.209621Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:18:10.209630Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:18:10.209638Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-11T21:18:10.229214Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":5,"name":"apply_changes"},"spans":[{"n_events":5,"name":"apply_changes"}]}
+{"timestamp":"2026-12-11T21:18:10.234136Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:18:10.234149Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-11T21:18:10.234164Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:30.815857Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:30.815882Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:30.820687Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:24:31.100329Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_captions"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.100362Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.100872Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:31.100884Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:31.104509Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:24:31.108989Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_captions"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.109004Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.109380Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:31.109394Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:31.112690Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:24:31.116785Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_rewrite"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.116798Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.117002Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:31.117010Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:24:31.119458Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:24:31.123440Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_rewrite"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:24:31.123454Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:26:50.433585Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_detect_vocab"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:26:50.435275Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":1,"name":"apply_changes"},"spans":[{"n_events":1,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:26:50.441430Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_detect_vocab"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:26:50.441457Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:26:57.807788Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_detect_vocab"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:26:57.807810Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_detect_vocab"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:26:57.814625Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:26:57.819782Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_detect_vocab"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:26:57.819803Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:28:40.643454Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:28:40.643475Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:28:40.643481Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:28:40.654176Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":3,"name":"apply_changes"},"spans":[{"n_events":3,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:28:40.659352Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:28:40.659378Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:28:50.930931Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:28:50.930958Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:28:50.930964Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:28:50.943823Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":3,"name":"apply_changes"},"spans":[{"n_events":3,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:28:50.948552Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:28:50.948572Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:29:03.868519Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:29:03.868544Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:29:03.868551Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-12T18:29:03.880438Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":3,"name":"apply_changes"},"spans":[{"n_events":3,"name":"apply_changes"}]}
+{"timestamp":"2026-12-12T18:29:03.885502Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-12T18:29:03.885524Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:18:53.664058Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:18:53.665591Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":1,"name":"apply_changes"},"spans":[{"n_events":1,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:18:53.838644Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_diag"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:18:53.838680Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:19:00.251434Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:19:00.251462Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:19:00.257112Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:19:00.262798Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_diag"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:19:00.262826Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:19:27.242359Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:19:27.242412Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor2"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:19:27.252767Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:19:27.261755Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor2"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:19:27.261783Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:19:44.734762Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:19:44.734808Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:19:44.745308Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:19:44.753114Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_diag"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:19:44.753179Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:20:55.761546Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:20:55.761572Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:20:55.776889Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:20:55.783592Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_diag"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:20:55.783645Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:21:18.114238Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:21:18.114274Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:21:18.127911Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:21:18.133558Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:21:18.133583Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:24:12.165151Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:12.165194Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_diag"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:12.174862Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:24:12.181980Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_diag"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:24:12.182023Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:24:28.445867Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:28.445912Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:28.465567Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:24:28.471088Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:24:28.471154Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:24:49.940824Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:49.940851Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:49.940858Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_tables"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-13T23:24:49.952847Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":3,"name":"apply_changes"},"spans":[{"n_events":3,"name":"apply_changes"}]}
+{"timestamp":"2026-12-13T23:24:49.958263Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_tables"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-13T23:24:49.958303Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T02:00:30.585524Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T02:00:30.585546Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_captions"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T02:00:30.585552Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T02:00:30.585558Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_rewrite"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T02:00:30.591784Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":4,"name":"apply_changes"},"spans":[{"n_events":4,"name":"apply_changes"}]}
+{"timestamp":"2026-12-14T02:00:30.627675Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_captions"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T02:00:30.627695Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_rewrite"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T02:00:30.627717Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T02:00:36.133262Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T02:00:36.133295Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T02:00:36.139175Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-14T02:00:36.143937Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_inventory"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T02:00:36.143971Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T11:17:49.035742Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T11:17:49.035768Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T11:17:49.039864Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-14T11:17:49.210861Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_inventory"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T11:17:49.210893Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T11:17:49.211370Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T11:17:49.211383Z","level":"INFO","fields":{"message":"watcher changed","module":"scripts.om_cor_inventory"},"target":"gfp::serve::tasks::file_watcher"}
+{"timestamp":"2026-12-14T11:17:49.215623Z","level":"INFO","fields":{"message":"apply_changes complete","n_changes":0},"target":"gfp::factory::indexing::incremental","span":{"n_events":2,"name":"apply_changes"},"spans":[{"n_events":2,"name":"apply_changes"}]}
+{"timestamp":"2026-12-14T11:17:49.219975Z","level":"WARN","fields":{"message":"unresolved invalidation module","module":"scripts.om_cor_inventory"},"target":"gfp::factory::build"}
+{"timestamp":"2026-12-14T11:17:49.219987Z","level":"DEBUG","fields":{"message":"enqueue_all received requests","n":0},"target":"gfp::factory::build"}
