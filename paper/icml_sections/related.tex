@@ -4,12 +4,15 @@
 \paragraph{Is visual evidence lost in the language model?} \citet{fu2025hidden} find that VLMs score below their own
 vision encoders on vision-centric tasks; \citet{liu2025visualreps} find perception information in the language
 model's visual key--value tokens that the output does not surface; \citet{li2026trainingbias} locate a training bias
-in the LM head, which fails to turn accurate visual representations into the right answer;
+in the LM head, which fails to turn accurate visual representations into the right answer, a diagnosis our head
+refit tests for object omission at the level of the two answer tokens (B8);
 \citet{theodoridis2026probing} separate concepts that are not encoded from concepts encoded but answered wrongly;
 information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. Hidden-state probes
 predict hallucination before decoding~\citep{kogilathota2026halp}, middle-layer attention separates real from
 hallucinated objects~\citep{jiang2025devils}, and causal tracing and activation patching locate the components that
-carry object information~\citep{li2026fcct,hegde2026vq}. These studies differ in
+carry object information~\citep{li2026fcct,hegde2026vq}. Unsupervised probes can recover what a language model
+knows but does not say~\citep{burns2023discovering}; our label-free read-outs test whether that holds for omitted
+objects. These studies differ in
 task, probe and metric, and a probe and an answer can disagree because they were trained for different targets or
 scored at different thresholds. We hold task, supervision and metric fixed and add a within-category comparison
 that a category prior cannot win. Where earlier probes \emph{detect} errors, we use the probe \emph{as the answer}
@@ -32,4 +35,5 @@ as recall of present objects, scored with corrected POPE labels (\cref{sec:metho
 accuracy, which mixes omission with fabrication. Decoding-time methods such as VCD~\citep{leng2024vcd}, OPERA~\citep{huang2024opera}
 and M3ID~\citep{favero2024m3id}, and post-hoc correctors~\citep{yin2024woodpecker,zhou2024lure}, mainly target
 fabrication; SPARC~\citep{jung2025sparc} shows that many trade recall for precision in captions. We compare the
-probe read-out with VCD and IRI~\citep{li2026fcct} at matched false-positive rates.
+probe read-out with VCD and IRI~\citep{li2026fcct} at matched false-positive rates, and with contextual
+calibration~\citep{zhao2021calibrate}, which subtracts the answer's bias on content-free inputs.

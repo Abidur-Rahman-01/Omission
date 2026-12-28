@@ -1,0 +1,12 @@
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{3}{c}{SC: the model's confident answers} & \multicolumn{3}{c}{LA: the model's look-again view} & supervised \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-8}
+Model & COCO, small (L1) & COCO$\to$AMBER (L2) & AMBER (L3) & COCO, small (LA1) & COCO$\to$AMBER (LA2) & AMBER (LA3) & AMBER (B6) \\
+\midrule
+LLaVA-1.5-7B & \textbf{+0.24 \scriptsize[+0.02, +0.49]} & \textbf{+0.4 \scriptsize[+0.2, +0.7]} & +0.3 \scriptsize[+0.0, +0.7] & +0.88 \scriptsize[$-$0.40, +2.16] & $-$4.1 \scriptsize[$-$5.1, $-$3.2] & \textbf{+0.8 \scriptsize[+0.2, +1.4]} & \textbf{+6.3 \scriptsize[+5.3, +7.4]} \\
+Qwen2.5-VL-3B & $-$0.12 \scriptsize[$-$0.40, +0.14] & $-$1.2 \scriptsize[$-$1.6, $-$0.8] & $-$0.7 \scriptsize[$-$1.0, $-$0.4] & +0.33 \scriptsize[$-$0.49, +1.05] & $-$2.2 \scriptsize[$-$2.8, $-$1.5] & +0.1 \scriptsize[$-$0.5, +0.6] & \textbf{+7.0 \scriptsize[+6.0, +7.9]} \\
+Qwen2.5-VL-7B & +0.01 \scriptsize[$-$0.28, +0.29] & $-$0.8 \scriptsize[$-$1.4, $-$0.3] & $-$0.3 \scriptsize[$-$0.7, +0.2] & +0.00 \scriptsize[$-$0.97, +0.83] & $-$3.0 \scriptsize[$-$3.9, $-$2.3] & +0.4 \scriptsize[$-$0.1, +1.0] & \textbf{+6.8 \scriptsize[+5.8, +7.8]} \\
+InternVL3-8B & $-$0.00 \scriptsize[$-$0.11, +0.11] & \textbf{+0.5 \scriptsize[+0.2, +0.8]} & \textbf{+0.6 \scriptsize[+0.3, +0.8]} & $-$0.31 \scriptsize[$-$0.54, $-$0.10] & $-$0.2 \scriptsize[$-$0.6, +0.2] & +0.1 \scriptsize[$-$0.2, +0.4] & \textbf{+4.2 \scriptsize[+3.4, +4.9]} \\
+\bottomrule
+\end{tabular}

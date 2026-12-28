@@ -1,16 +1,17 @@
 \begin{abstract}
-Vision-language models (VLMs) omit objects that are in the image, and recent work attributes such failures to the
-language model discarding visual evidence. We localise omission stage by stage, from each object's token geometry
-through encoder, projector and language model to the answer, in four open VLMs with three kinds of front end,
-under matched supervision, with rules fixed in advance and post-hoc claims re-tested on
-\res{all}{freshImages} pre-registered fresh images. Most omission is decided before the language model: miss
-probability falls log-linearly with an object's token coverage in all \res{all}{nLaw} configurations, halving
-Qwen2.5-VL's resolution removes about 15 points of small-object recall, the Hugging Face LLaVA-1.5 centre crop
-alone causes \res{llava}{outofview}\% of that model's misses, and \res{all}{frontMin}--\res{all}{frontMax}\% of
-misses are cropped away or never encoded. For small objects, the yes/no read-out drops evidence that reaches the last prompt token in
-\res{all}{nFOne} of 4 models; recalibrating the answer per category repairs part of this, and in Qwen2.5-VL a
-linear probe on that hidden state recovers \res{qwen}{bOneQminusPrior}--\res{qwen7b}{bOneQminusPrior} more points
-of small-object recall at the same false-positive rate, survives a second prompt template and beats VCD, but does
-not transfer to AMBER. More visual tokens raise recall only at a hallucination cost, and uncertainty-gated escalation
-fails.
+Vision-language models (VLMs) omit objects that are in the image, and recent work blames the language model for
+discarding visual evidence. We trace each present object from the visual tokens it covers through encoder,
+projector and language model to the yes/no answer in four open VLMs, under matched supervision, with rules fixed in
+advance and post-hoc claims re-tested on \res{all}{freshImages} fresh images. Most omission is decided before the
+language model: miss probability falls log-linearly with an object's token coverage in all \res{all}{nLaw}
+configurations and in a fifth model, the Hugging Face LLaVA-1.5 centre crop alone causes \res{llava}{outofview}\% of
+that model's misses, and at the pre-registered threshold most misses (\res{all}{rFourOneLo}--\res{all}{rFourOneHi}\%)
+are cropped away or never encoded. A smaller, small-object share is not discarded by the language model at all: it
+reaches the final hidden state, in directions orthogonal to the one the yes/no answer reads, and a linear read-out
+of that state ranks small objects better than the answer within category, which no calibration of the answer can
+do. The repair is narrow. It needs labels from the target domain (about a thousand questions): a COCO-fitted read-out
+does not transfer to AMBER, read-outs taught by the model's own confident answers or by its own higher-resolution
+view gain nothing, and written into the model's yes/no weights it changes answers to other questions; fitted on
+labelled AMBER questions, it beats AMBER's answer in all four models. More visual tokens raise recall only at a
+hallucination cost, and uncertainty-gated escalation fails.
 \end{abstract}

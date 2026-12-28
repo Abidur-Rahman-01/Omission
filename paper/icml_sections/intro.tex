@@ -33,19 +33,21 @@ fresh images. Our findings:
     \res{qwen7b}{recall@half} points (7B), and the Hugging Face LLaVA-1.5 centre crop alone causes
     \res{llava}{outofview}\% of that model's misses. In every model most misses
     (\res{all}{frontMin}--\res{all}{frontMax}\%) are cropped away or never encoded.
-  \item \textbf{The encoder--LLM gap depends on the front end} (\cref{sec:r1}). With matched supervision no stage
-    ranks presence better than the answer in \res{all}{nNoLoss} of \res{all}{nModels} models; a stronger,
-    non-linear encoder probe beats LLaVA-1.5's answer, also on fresh images, but not Qwen2.5-VL's.
-  \item \textbf{The read-out drops small objects the model has seen} (\cref{sec:readout}). On small objects the
-    last-token hidden state ranks presence better than the answer within category, on fresh images, in
-    \res{all}{nFOne} of 4 models. Answering from that state with a linear probe recovers
-    \res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of small-object recall in all four models without more
-    false positives. Much of that gain also comes from recalibrating the answer per category. The probe beats this
-    recalibration in both Qwen2.5-VL models, beats VCD in all four, and survives a second template, but it does not
-    transfer to AMBER: it is a supervised, in-distribution repair.
+  \item \textbf{The encoder--LLM gap depends on the front end} (\cref{sec:r1}). With matched supervision, none of the
+    pre-registered linear stage probes ranks presence better than the answer, in any of the \res{all}{nModels}
+    models. A stronger non-linear encoder probe does beat LLaVA-1.5's answer, also on fresh images, but not
+    Qwen2.5-VL's, so whether the encoder holds more than the answer uses depends on the front end.
+  \item \textbf{The answer's direction misses small objects the model has seen} (\cref{sec:readout}). On small
+    objects the last-token hidden state ranks presence better than the answer within category, on fresh images, in
+    \res{all}{nFOne} of 4 models. The evidence survives every layer: a refit of only the yes/no unembedding rows
+    recovers as much as a mid-layer probe, and a probe that cannot see the answer's own direction still beats the
+    answer in \res{all}{nMOneComp} of 4, while calibrations of the answer cannot change its ranking within a
+    category. The repair is narrow: fitted on COCO it fails on AMBER, two label-free versions taught by the model's own
+    answers fail everywhere, written into the weights it changes answers to other yes/no questions, and fitted on
+    labelled AMBER questions it beats AMBER's answer in every model.
   \item \textbf{More tokens are not a free fix} (\cref{sec:more-tokens}). The one configuration that repairs
     omissions under our criterion adds false positives, and a pre-registered uncertainty-gated escalation fails.
 \end{enumerate}
 The upshot is a split diagnosis. Most omission is a front-end problem that only more pixels reach, at a
-hallucination cost; a smaller, small-object share is a read-out problem that a probe on the existing hidden state
-repairs cheaply.
+hallucination cost; a smaller, small-object share reaches the final state but not the answer, and a presence read-out
+fitted on about a thousand in-domain questions recovers it.

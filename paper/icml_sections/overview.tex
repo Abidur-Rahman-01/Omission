@@ -14,7 +14,7 @@
   \foreach \a/\b in {img/pre, pre/enc, enc/proj, proj/llm, llm/q, q/o} \draw[arr] (\a) -- (\b);
   \node[note, below=0.25cm of pre, xshift=-0.35cm] (n1) {\textbf{Cropped away}: \res{llava}{outofview}\% of LLaVA-1.5's misses (HF centre crop)};
   \node[note, below=0.25cm of enc, xshift=0.4cm] (n2) {\textbf{Not encoded}: most misses in every model; miss rate falls log-linearly with token coverage $k$};
-  \node[note, below=0.25cm of llm, xshift=-0.2cm] (n3) {\textbf{No general encoder--LLM gap}: no stage beats the answer (\res{all}{nNoLoss}/\res{all}{nModels} models)};
+  \node[note, below=0.25cm of llm, xshift=-0.2cm] (n3) {\textbf{No general encoder--LLM gap}: no linear stage probe beats the answer (\res{all}{nNoLoss}/\res{all}{nModels}); a non-linear one does in LLaVA-1.5 only};
   \node[note, below=0.25cm of q, xshift=0.75cm, text width=3.0cm] (n4) {\textbf{Read-out drops small objects} (\res{all}{nFOne}/4); a probe on Q recovers part, beyond recalibration in Qwen2.5-VL};
   \foreach \n/\s in {n1/pre, n2/enc, n3/llm, n4/q} \draw[densely dotted] (\n.north) -- (\s.south);
 \end{tikzpicture}

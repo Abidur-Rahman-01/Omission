@@ -49,4 +49,38 @@ area fifths by $\ge5$ points with CI $>0$, at a cost measured as the change in f
 answer's FPR) or \emph{lost downstream}. \textbf{R5} tests an escalation policy (\cref{sec:more-tokens}). The
 fresh-image rules F1--F5 are given with their test in \cref{sec:readout}. Because a probe that sees the asked
 category can learn which categories are usually present, we also report \emph{within-category} AUROC, which counts
-only (positive, negative) pairs of the same category and cannot be won by a category prior.
+only (positive, negative) pairs of the same category and cannot be won by a category prior. \Cref{tab:rules} lists every rule and its outcome.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Every rule at a glance. R: pre-registered on the POPE test; F: pre-registered fresh-image test; B:
+controls specified before their scores were computed. Outcomes count models (of 4 unless stated).}
+\label{tab:rules}
+\begin{tabular}{@{}lp{0.52\linewidth}p{0.3\linewidth}@{}}
+\toprule
+Rule & Question & Outcome \\
+\midrule
+R1 & Does any stage rank presence better than the answer? & no, 0 of 4 \\
+R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM \\
+R3 & Does more resolution repair omissions? & one configuration, with more false positives \\
+R4 & Is each miss cropped, not encoded or lost later? & mostly cropped or not encoded \\
+R5 & Does uncertainty-gated escalation help? & no \\
+F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 \\
+F2--F3 & Does answering from Q raise small-object recall at the same FPR? & yes, 4 of 4 \\
+F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3) \\
+B1 & \ldots beyond the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) \\
+B2, B5 & \ldots beyond VCD and IRI? & VCD 4 of 4; IRI Qwen2.5-VL-3B \\
+B3 & \ldots under a second prompt template? & \res{all}{nB3} of 4 \\
+B4 & Does the COCO-fitted probe transfer to AMBER? & 0 of 4 \\
+B6 & Does an AMBER-fitted probe beat AMBER's answer? & \res{all}{nBSixa} of 4 \\
+B7 & How many labelled questions are needed? & about 1{,}000 \\
+B8 & Does Q beat refitting the answer's unembedding rows? & no, 0 of 4: refit matches Q \\
+M1 & Is the evidence outside the answer's direction? & yes, \res{all}{nMOneComp} of 4 (descriptive) \\
+B9 & Does the COCO-fitted refit transfer to AMBER? & \res{all}{nBNine} of 4 \\
+B10 & Does the refit leave other yes/no questions intact? & \res{all}{nBTen} of 4 \\
+L1--L3 & Does a read-out taught by the model's confident answers help? & \res{all}{nLOne}, \res{all}{nLTwo}, \res{all}{nLThree} of 4 (at most \res{all}{scMax}) \\
+LA1--LA3 & \ldots taught by the model's look-again view? & \res{all}{nLAOne}, \res{all}{nLATwo}, \res{all}{nLAThree} of 4 \\
+\bottomrule
+\end{tabular}
+\end{table}

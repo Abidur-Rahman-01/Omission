@@ -30,6 +30,7 @@ SUPPLEMENT_GLOBS = [
     "outputs/omission/baselines.json", "outputs/omission/captions.json", "outputs/omission/followups.json",
     "outputs/omission/fresh_readout.json", "outputs/omission/int8_control.json", "outputs/omission/prior_check.json",
     "outputs/omission/universality.json", "outputs/omission/*/analysis*.json",
+    "outputs/omission/review/*.json", "outputs/omission/smolvlm/*.json", "outputs/omission/smolvlm/margins_test.jsonl",
     "outputs/readback/*/results.json", "outputs/readback/*/test_scores.npz", "outputs/rethink/*/scores/*.jsonl",
 ]
 EXCLUDE = re.compile(r"__pycache__|om_cor|om_woodpecker|om_complete|om_package|om_detect_vocab|amber_metric")
@@ -43,6 +44,15 @@ data/        question files (COCO/POPE-style, fresh set, AMBER existence), objec
 results/     derived results that every table and \\res{} number in the paper is generated from
 
 Regenerate the paper's numbers:  python scripts/om_tables.py && python scripts/om_tables_baselines.py
+                                 && python scripts/om_tables_review.py
+Locus, transfer, label cost (B6-B8, R4s): python scripts/om_review_cc_gpu.py --model qwen (GPU), then
+                                 python scripts/om_review_eval.py
+Fifth model (R2b):               python scripts/om_smolvlm.py --stage geometry|margins|law
+Refit as a weight edit (M1, B9, B10): python scripts/om_data_amber_disc.py (needs AMBER's
+                                 data/query/query_discriminative.json), python scripts/om_review_gpu2.py --model qwen
+                                 (GPU), then python scripts/om_review_eval2.py
+Label-free read-outs (L, LA):    python scripts/om_review_labelfree.py; python scripts/om_review_gpu2.py --model qwen
+                                 --sets fresh2 (GPU), then python scripts/om_review_lookagain.py
 Re-run the read-out controls:    python scripts/om_baselines_gpu.py --model qwen  (GPU)  then
                                  python scripts/om_baselines_eval.py
 Raw features (~650 GB of hidden states) are not included; scripts/readback_extract.py and scripts/om_run.py

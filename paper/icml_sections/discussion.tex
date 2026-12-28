@@ -5,15 +5,17 @@ form our probes cannot read. Wider grids, four times the data and a non-linear p
 unchanged and found a gap in LLaVA-1.5; other probe families could find gaps we miss, so ``no gap'' is a statement
 about these readers. InternVL3-8B was tested with linear probes only.
 
-\paragraph{The probe read-out is trained.} It needs labelled presence questions. On COCO, part of its gain is
-available from recalibrating the answer with the same labels (B1), and on AMBER's images and open vocabulary the
-COCO-trained probe does not beat the answer (B4). Deploying it elsewhere would mean training it on in-domain
-labels, and we have not tested how few labels suffice. Its threshold is set at the answer's FPR on
-COCO development data, and it trades a few false ``yes'' answers on random negatives for fewer on adversarial
-ones (\cref{tab:fresh-posthoc}).
+\paragraph{The read-out repair is trained and task-specific.} It needs labelled presence questions from the
+target domain; neither the model's confident answers nor its look-again view can stand in for them (L, LA): about a thousand on COCO (B7); fitted on COCO it does not transfer to AMBER (B4, B9), and for
+categories unseen in training it helps in three of four models (B6). Part of its COCO gain is also available from
+recalibrating the answer per category (B1). Written into the model's ``yes'' and ``no'' rows it changes answers to
+attribute, action, number and relation questions (B10), so it must be applied as a separate read-out for presence
+questions. Its threshold is set at the answer's FPR on development data; at that threshold it trades a few false
+``yes'' answers on random negatives for fewer on adversarial ones (\cref{tab:fresh-posthoc}). M1 says where the
+evidence is, not why training put the answer's direction elsewhere.
 
 \paragraph{Scope.} Coverage needs boxes, so the law and the taxonomy are measured on COCO, and boxes over-cover thin
-and occluded objects. Margins come from one template except in B3, captions are greedy, the 7--8B models run in
+and occluded objects. Margins come from one template except in B3, the fifth model (SmolVLM) is tested for the coverage law only, captions are greedy, the 7--8B models run in
 LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint.
 Closed models, models above 8B parameters and tokenisers without a spatial grid are out of scope. Many comparisons
 are reported; the pre-registered and specified rules are Holm-corrected over models (\cref{tab:holm}), and all
@@ -24,9 +26,8 @@ other analyses are labelled descriptive or post hoc.
 Holding task, supervision and metric fixed, we find no general encoder--LLM gap for object presence: whether a VLM
 ``encodes more than it uses'' depends on its front end. Most omission is decided before the language model, by how
 many visual tokens an object receives, and the levers that reach it, more resolution or tiles, add false
-positives; undoing LLaVA-1.5's centre crop is the one free fix. A smaller share of small-object misses reaches the
-last prompt token and is dropped by the yes/no read-out. Part of that loss is a per-category calibration error that
-recalibrating the answer repairs; in Qwen2.5-VL a linear probe on the hidden state recovers substantially more,
-within the distribution it was trained on. For
-practitioners: count tokens, not pixels; check what your preprocessing crops; and calibrate the answer before
-attributing omission to the language model.
+positives; undoing LLaVA-1.5's centre crop is the one free fix. A smaller share of small-object misses reaches the last prompt token, survives every layer, and lies off the
+direction the yes/no answer reads: calibrating the answer does not recover it, a presence read-out fitted on
+in-domain labels does, but not across datasets and not as an edit of the shared weights. For
+practitioners: count tokens, not pixels; check what your preprocessing crops; and before attributing omission to the language model, check
+whether the final state already holds what the answer misses.

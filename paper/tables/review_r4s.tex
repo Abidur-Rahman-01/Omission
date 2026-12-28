@@ -1,0 +1,12 @@
+\begin{tabular}{lcccccccccccc}
+\toprule
+Encoder probe & \multicolumn{3}{c}{LLaVA-1.5-7B} & \multicolumn{3}{c}{Qwen2.5-VL-3B} & \multicolumn{3}{c}{Qwen2.5-VL-7B} & \multicolumn{3}{c}{InternVL3-8B} \\
+ & 0.5$\times$ & 1$\times$ & 2$\times$ & 0.5$\times$ & 1$\times$ & 2$\times$ & 0.5$\times$ & 1$\times$ & 2$\times$ & 0.5$\times$ & 1$\times$ & 2$\times$ \\
+\midrule
+linear, matched & 88 & 82 & 72 & 81 & 65 & 52 & 90 & 78 & 56 & 74 & 74 & 47 \\
+linear, 80 labels & 84 & 77 & 64 & 79 & 63 & 42 & 80 & 64 & 48 & 95 & 89 & 58 \\
+linear, $4\times$ data & 88 & 75 & 64 & 85 & 72 & 53 & 87 & 75 & 57 & -- & -- & -- \\
+linear, $4\times$ data, 80 labels & 79 & 70 & 60 & 79 & 62 & 34 & 77 & 63 & 41 & -- & -- & -- \\
+MLP, $4\times$ data, 80 labels & 79 & 69 & 60 & 80 & 64 & 47 & 75 & 58 & 43 & -- & -- & -- \\
+\bottomrule
+\end{tabular}

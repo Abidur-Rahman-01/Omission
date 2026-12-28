@@ -62,4 +62,131 @@ for three models; B: \cref{app:baselines}).}
 \label{tab:holm}
 \IfFileExists{tables/holm.tex}{\input{tables/holm}}{\emph{pending}}
 \end{table}
+
+\begin{table}[t]
+\centering\small
+\caption{Controls for the probe read-out (percentage points of recall; brackets: 95\% image-clustered CIs; bold:
+CI above zero). B1: Q minus the recalibrated answer O+prior, small objects, development thresholds. B2: VCD's
+native change in small-object recall and FPR against the answer, and Q minus VCD at matched FPR. B3: under a
+second template, unchanged probe Q$_2$ minus answer O$_2$, small objects, matched FPR. B4: AMBER existence
+questions, Q minus the answer at matched FPR, all objects and objects outside COCO's 80 categories.}
+\label{tab:baselines}
+\IfFileExists{tables/baselines_main.tex}{\resizebox{\linewidth}{!}{\input{tables/baselines_main}}}{\emph{pending}}
+\end{table}
+\FloatBarrier
+
+\section{Locus, Transfer, Label Cost, Taxonomy Sensitivity and a Fifth Model (B6--B8, R4s, R2b)}
+\label{app:review}
+These analyses answer questions about the read-out and the taxonomy; their rules were written before their scores
+were computed (\texttt{docs/superpowers/specs/2026-12-28-review-response.md}) and change no earlier rule or verdict.
+They reuse the fresh-test probe Q, its layer, $\ell_2$ weight and development threshold, and the bootstrap of
+\cref{app:baselines}.
+
+\paragraph{B8: answer-side read-outs.} All are fitted on the probe-training questions and thresholded at the
+answer's development FPR. \emph{Per-category Platt}: logistic regression on the margin with a per-category intercept
+and slope. \emph{Contextual calibration}~\citep{zhao2021calibrate}: the margin minus the mean margin of the same
+question asked about black, white and mid-grey $640{\times}480$ images. \emph{Head refit}: the unembedding rows of
+every ``yes'' and ``no'' surface form and a bias, applied to the final hidden state after the final RMSNorm, fitted
+with binary cross-entropy from the pretrained rows with a squared penalty toward them; because the margin depends
+only on these rows, this is the strongest head-only fine-tune for the task. \emph{Final-layer probe}: an
+unconstrained linear probe on the same state. Penalty weights are chosen on development AUROC. The logit lens on the
+saved final states reproduces the saved margins to within \res{llava}{bEightLensErr} (LLaVA-1.5, fp16) and
+\res{qwen}{bEightLensErr} (bf16 and int8 models). The rule (Q beats the best answer-side read-out, CI $>0$) holds in
+\res{all}{nBEight} of 4 models; the head refit is chosen in all four, and Q minus refit at development thresholds is
+\res{llava}{bEightQminusHead}~\res{llava}{bEightQminusHeadCI} (LLaVA-1.5), \res{qwen}{bEightQminusHead},
+\res{qwen7b}{bEightQminusHead} and \res{internvl}{bEightQminusHead}.
+
+\paragraph{B6: AMBER-fitted probe.} Five folds by image (seed 17); in each, a linear probe on the saved AMBER hidden
+state at Q's layer, with Q's $\ell_2$, is fitted on four folds and scores the fifth; O+prior is B1's stacker with
+AMBER's object names as the vocabulary, fitted on the same folds. The held-out-category variant puts each object
+name in a single fold. B6a (Q minus answer at matched FPR, CI $>0$, within-category AUROC no worse than $-0.5$) and
+B6b (Q minus O+prior, CI $>0$) hold in \res{all}{nBSixa} and \res{all}{nBSixb} of 4 models, all Holm-adjusted
+$p<0.005$.
+
+\paragraph{B7: label cost.} Probe-training subsets of whole images up to $n$ questions, ten random draws each
+(\cref{tab:labels}); the development set used for the threshold is labelled too.
+
+\begin{table}[h]
+\centering\small
+\caption{B7. Small-object recall gain over the answer on fresh images (points) of the probe trained on $n$
+questions: mean over ten draws [min, max] / the same for O+prior fitted on the same questions.}
+\label{tab:labels}
+\resizebox{\linewidth}{!}{\input{tables/review_labels}}
+\end{table}
+
+\paragraph{R4s: taxonomy sensitivity.} The share of true misses that are out of view or not encoded, for every saved
+encoder probe and the encoder threshold at $0.5\times$, $1\times$ (pre-registered) and $2\times$ the answer's FPR
+(\cref{tab:r4s}). A lower FPR is a stricter threshold, so more misses count as not encoded.
+
+\begin{table}[h]
+\centering\small
+\caption{R4s. Misses cropped away or not encoded (\% of true misses) by encoder probe and threshold (multiple of the
+answer's FPR); InternVL3-8B has the matched and 80-label linear probes only.}
+\label{tab:r4s}
+\resizebox{\linewidth}{!}{\input{tables/review_r4s}}
+\end{table}
+
+\subsection{The refit as a weight edit (M1, B9, B10)}
+\label{app:edit}
+Rules in \texttt{docs/superpowers/specs/2026-12-28-head-edit.md}, written after B8 and before these scores. The
+refit is B8's, recomputed (it reproduces B8's recall exactly), with its development threshold $\tau_f$; nothing is
+fitted or thresholded on AMBER. A second GPU pass stores the last decoder layer's output at the last prompt token for
+AMBER's existence questions (its margins reproduce the B4 pass) and for 3{,}000 of AMBER's other yes/no questions:
+600 each about object states, actions and numbers, and 1{,}200 about relations (AMBER labels every
+\emph{discriminative-relation} question ``yes'' and every \emph{relation} question ``no'', so we pool the two).
+\textbf{M1} (descriptive): $d$ is the mean yes row minus the mean no row and $d'$ the same after the refit; the
+complement probe is an $\ell_2$ logistic probe on the final state with its component along $d$ removed. \textbf{B9}:
+B4's rule with the refit in place of the probe. \textbf{B10} (non-inferiority): the refit's decision ($f>\tau_f$)
+against the answer's ($\text{margin}>0$) on the 3{,}000 other questions; holds if the lower CI bounds of both the
+accuracy and the AUROC difference exceed $-1$ point.
+
+\begin{table*}[h]
+\centering\small
+\caption{The refit of the yes/no rows as a weight edit. M1 on COCO: size of the change of the answer direction $d$;
+within-category AUROC on fresh small objects of a probe that cannot see $d$, minus the answer's; the refit's
+within-category gain on the smallest and largest fifth of objects. B9: recall on AMBER existence questions, refit
+minus answer at the answer's FPR. B10: refit minus answer on AMBER's other yes/no questions (points), and the share
+of answers that flip. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
+\label{tab:edit}
+\IfFileExists{tables/review_edit.tex}{\resizebox{\textwidth}{!}{\input{tables/review_edit}}}{\emph{pending}}
+\end{table*}
+
+\subsection{Label-free read-outs (L1--L3, LA1--LA3)}
+\label{app:labelfree}
+Rules in \texttt{docs/superpowers/specs/2026-12-28-label-free.md}, written before the scores; LA was added after SC
+failed, before any LA score, and the spec states that no third label-free method would be tried. Both read-outs are
+$\ell_2$ logistic probes ($\ell_2=10^{-2}$, fixed) on the final post-RMSNorm state; neither the state, the penalty, the
+training targets nor the threshold uses a label. The threshold makes the read-out's yes-rate on unlabelled questions
+equal to the answer's. \textbf{SC}'s targets are the answer's own decisions on the confident half of each decision
+class (by $|\text{margin}|$). \textbf{LA}'s targets are the model's decisions under its look-again view (LLaVA-1.5 tiles,
+Qwen2.5-VL higher resolution, InternVL3 upsampled tiles, routed without labels to the categories the caption mentions
+and the 16 others with the highest margins; elsewhere the default view's decision). L1/LA1 fit on unlabelled COCO
+questions (SC: the probe-training set; LA: 6{,}000 fresh2 questions on images disjoint from the test images) and test
+on fresh small objects (within-category AUROC CI $>0$, recall gain CI $>0$ at the label-free threshold, FPR rise
+$\le1$ point); L2/LA2 apply that read-out to AMBER (B4's rule); L3/LA3 fit on unlabelled AMBER questions with 5-fold
+cross-fitting by image (B4's rule). The question pools were sampled from their annotations, as for every test here, so
+their class balance is label-informed although no label enters the fit. For the LLM.int8 models the batched
+inventory's default-view margins differ from single-question passes by up to 1.5 logits, which affects only LA's
+fallback targets (spec amendment).
+
+\begin{table*}[h]
+\centering\small
+\caption{Label-free read-outs against the answer. COCO, small: within-category AUROC on fresh small objects (points);
+AMBER: recall of present objects at the answer's AMBER FPR (points). Last column: the supervised AMBER probe (B6) for
+comparison. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
+\label{tab:labelfree}
+\IfFileExists{tables/review_labelfree.tex}{\resizebox{\textwidth}{!}{\input{tables/review_labelfree}}}{\emph{pending}}
+\end{table*}
+
+\subsection{R2b: SmolVLM}
+\label{app:smolvlm}
+SmolVLM-Instruct (bf16) under its Hugging Face default processor resizes the longest edge to 1{,}536 pixels, rounds
+both sides up to multiples of 384, splits the canvas into $384{\times}384$ tiles and appends a $384{\times}384$
+global view; each view gives $27{\times}27$ SigLIP patches of 14 pixels, shuffled $3{\times}3$ into 81 LLM tokens of
+42 pixels. Our geometry reproduces the processor's tile grid on all 500 POPE test images and the number of image
+tokens in every prompt. On the RePOPE-scored POPE test it reaches \res{all}{smolAuroc} AUROC at
+\res{all}{smolFpr}\% FPR and misses \res{all}{smolMiss}\% of the confirmed objects with boxes (median coverage
+\res{all}{smolMedianTokens} tokens). R2b holds (slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}); the predicted
+common slope does not ($\chi^2=\res{all}{uniFiveSlopeChi}$, df~4, $p=\res{all}{uniFiveSlopeP}$; common slope
+\res{all}{uniFiveCommon}).
 \FloatBarrier

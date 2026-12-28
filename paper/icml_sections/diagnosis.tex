@@ -38,12 +38,19 @@ configuration (\res{all}{nLawHolds} of \res{all}{nLaw}; \cref{fig:law}, \cref{ta
 \texttt{base}, objects covering one to four tokens are missed about half the time, objects covering more than 64
 tokens about 1\% of the time. Coverage is more than a proxy for size in two ways.
 
-\emph{Its slope transfers across tokenisers.} The pre-registered universality test, one shared curve for the
-\uniNModels{} default configurations, is rejected ($\chi^2=\uniChi$, df~\uniDf). A post-hoc decomposition
-(\cref{app:amendments}) places the difference in the intercepts: model-specific slopes do not improve on one common
-slope ($\chi^2=\uniSlopeChi$, df~\uniSlopeDf, $p=\uniSlopeP$; common slope $\uniCommonSlope$), whereas on relative
-object area the models lie far apart ($\chi^2=\uniAreaChi$). Counting tokens rather than pixels removes most of the
-difference between fixed, native-resolution and tiled front ends, leaving a per-model offset.
+\emph{Its slope is shared by the four models, not by a fifth.} The pre-registered universality test, one shared
+curve for the \uniNModels{} default configurations, is rejected ($\chi^2=\uniChi$, df~\uniDf). A post-hoc
+decomposition (\cref{app:amendments}) places the difference in the intercepts: model-specific slopes do not improve on
+one common slope ($\chi^2=\uniSlopeChi$, df~\uniSlopeDf, $p=\uniSlopeP$; common slope $\uniCommonSlope$), whereas on
+relative object area the models lie far apart ($\chi^2=\uniAreaChi$). To test this we added a fifth model with a
+different developer, encoder, language model and token compression, SmolVLM (384-px tiles, $3{\times}3$ pixel
+shuffle to 81 tokens per tile; \cref{app:smolvlm}), with the prediction fixed in advance. The law holds for it
+(slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}), but the slope is shallower than the others'
+(\res{all}{fourSlopeMin} to \res{all}{fourSlopeMax}), and a common slope is rejected for the five models
+($\chi^2=\res{all}{uniFiveSlopeChi}$, df~4, $p=\res{all}{uniFiveSlopeP}$). Token coverage still brings the five
+curves closer together than relative area does ($\chi^2=\res{all}{uniFiveTokChi}$ against
+\res{all}{uniFiveAreaChi} for one shared curve), but the number of tokens an object needs depends on how much each
+token compresses.
 
 \emph{Out of sample it gets the direction right and the size in half of the cases.} From each model's default fit
 alone, coverage predicts the sign of every intervention's change in miss rate (\res{all}{nOos} of
@@ -82,7 +89,11 @@ smallest area fifths drops by \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} 
 
 \Cref{tab:r4} classifies every miss of a RePOPE-confirmed object in the default configuration. In LLaVA-1.5,
 \res{llava}{outofview}\% of the misses are objects the HF centre crop removes from the input, which the original
-preprocessing would have kept. Of the rest, \emph{not encoded} dominates in every model. The \emph{lost
+preprocessing would have kept. Of the rest, \emph{not encoded} dominates in every model. These shares depend on the encoder probe: across five
+probe families and thresholds from half to twice the answer's FPR, the share of misses cropped away or not encoded
+ranges from \res{all}{rFourFrontLo} to \res{all}{rFourFrontHi}\% (\cref{tab:r4s}). It is above half for every
+probe and model at the pre-registered threshold (\res{all}{rFourOneLo}--\res{all}{rFourOneHi}\%) and at the stricter
+one, and falls below half for some probes only when the encoder may fire at twice the answer's FPR. The \emph{lost
 downstream} share counts misses where the encoder probe fires and the answer does not; since that probe ranks
 presence no better than the answer overall (R1), these shares do not by themselves show that the language model
 discards information. \Cref{sec:readout} tests where such losses occur.
