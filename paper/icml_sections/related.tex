@@ -1,0 +1,33 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Is visual evidence lost in the language model?} \citet{fu2025hidden} find that VLMs score below their own
+vision encoders on vision-centric tasks; \citet{zhang2026insensitivity} report vision-tower probes that detect
+perturbations the answer ignores; \citet{zhou2026ignorance} and \citet{ko2026patchgate} decode evidence from
+decoder layers that the output does not use; \citet{theodoridis2026probing} separate concepts that are not encoded
+from concepts encoded but answered wrongly; information can also be lost in the connector~\citep{li2025lostembeddings}.
+Hidden-state probes predict hallucination~\citep{kogilathota2026halp} and answer correctness~\citep{mann2026reliability},
+and activation patching locates hallucination circuits~\citep{liu2026dualpathway,li2026fcct}. These studies differ in
+task, probe and metric, and a probe and an answer can disagree because they were trained for different targets or
+scored at different thresholds. We hold task, supervision and metric fixed and add a within-category comparison
+that a category prior cannot win. Where earlier probes \emph{detect} errors, we use the probe \emph{as the answer}
+and test whether it recovers omitted objects without adding false positives.
+
+\paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with object size and
+that cropping fixes it. \citet{shi2026smallobjects} explain the small-object misses of mostly closed models by an
+object's visual-token scale computed from interface rules, and \citet{schild2026waldo} attribute high-resolution
+failures partly to downsampling at token limits. Our coverage variable is the same idea; open models let us count
+the exact tokens an object receives on natural images, read the evidence at every stage (most misses are never
+encoded), and measure the hallucination cost of extra resolution on the same items. The Hugging Face port of
+LLaVA-1.5 centre-crops where the original pads~\citep{llavahf2024crop}; we measure what this costs.
+Adaptive-resolution methods decide when to zoom~\citep{awares2026,zhang2025chainoffocus}, some guided by model
+uncertainty~\citep{yao2026autofocus,groepl2026entropy}; our EBR tests whether the answer's own margin can do so.
+
+\paragraph{Object hallucination.} POPE~\citep{li2023pope} and CHAIR~\citep{rohrbach2018chair} measure object
+hallucination; RePOPE~\citep{neuhaus2025repope} corrects POPE's labels, DASH-B~\citep{augustin2025dash} adds
+verified real-image false positives and AMBER~\citep{wang2023amber} a broader object vocabulary.
+\citet{twocauses2025} separate omission from fabrication but measure omission through POPE accuracy; we measure it as
+recall of RePOPE-confirmed objects. Decoding-time methods such as VCD~\citep{leng2024vcd}, OPERA~\citep{huang2024opera}
+and M3ID~\citep{favero2024m3id}, and post-hoc correctors~\citep{yin2024woodpecker,zhou2024lure}, mainly target
+fabrication; SPARC~\citep{jung2025sparc} shows that many trade recall for precision in captions. We compare the
+probe read-out with VCD and IRI~\citep{li2026fcct} at matched false-positive rates.

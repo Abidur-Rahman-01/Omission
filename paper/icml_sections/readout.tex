@@ -1,0 +1,97 @@
+\section{The Read-out Drops Small Objects the Model Has Seen}
+\label{sec:readout}
+R1 pools all questions, and the pool is dominated by objects the answer already gets right. With only the smallest
+fifth of present objects as positives, the answer drops to \res{llava}{outSmallQone}--\res{internvl}{outSmallQone}
+AUROC and the last-token probe Q appears to beat it (\cref{app:probes}). Because we saw this after the test set,
+we pre-registered it and tested it on \res{all}{freshImages} fresh COCO images (\res{all}{freshQuestions}
+questions, \res{all}{freshSmall} small positives), with Q exactly as trained before (rules in \cref{app:fresh}).
+
+\paragraph{F1: a read-out loss on small objects.} Within category, so that a category prior cannot help, Q ranks
+small objects better than the answer in LLaVA-1.5 (\res{llava}{fSmallWithin}~\res{llava}{fSmallWithinCI}),
+Qwen2.5-VL-3B (\res{qwen}{fSmallWithin}~\res{qwen}{fSmallWithinCI}) and Qwen2.5-VL-7B
+(\res{qwen7b}{fSmallWithin}~\res{qwen7b}{fSmallWithinCI}), not in InternVL3-8B
+(\res{internvl}{fSmallWithin}~\res{internvl}{fSmallWithinCI}); \cref{tab:fresh-main}. This meets the
+pre-registered bar for a general finding (\res{all}{nFOne} of 4) and survives Holm correction over the four models
+(\cref{tab:holm}). In these models some small-object evidence that reaches the last prompt token's hidden state is
+lost in the final step, the read-out from that state to the yes/no answer.
+
+\paragraph{F2--F3: the probe read-out.} Answering ``yes'' when $Q>\tau_Q$, with $\tau_Q$ set on the development set
+at the answer's FPR, recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qwen7b}{fRecall} and
+\res{internvl}{fRecall} points of small-object recall in LLaVA-1.5, Qwen2.5-VL-3B/7B and InternVL3-8B, the FPR does
+not rise (\res{llava}{fFpr} to \res{internvl}{fFpr} points), and overall within-category AUROC is not harmed. It
+says ``yes'' to adversarial negatives, absent objects that co-occur with what is shown, less often than the answer
+in every model (e.g.\ LLaVA-1.5 \res{llava}{fAdvFprO}\% $\to$ \res{llava}{fAdvFprQ}\%; \cref{tab:fresh-posthoc}).
+It costs one dot product per question.
+
+\begin{table*}[t]
+\centering\small
+\caption{Pre-registered read-out test on fresh images: probe Q minus the answer. F1: within-category AUROC on the
+smallest fifth of objects; F2: small-object recall at the answer's development FPR (FPR: change); F3:
+within-category AUROC on all questions. Brackets: 95\% image-clustered CIs.}
+\label{tab:fresh-main}
+\input{tables/fresh_readout}
+\end{table*}
+
+\subsection{What the probe read-out adds, and what it does not}
+\label{sec:baselines}
+F2 compares Q with the raw answer. We added five controls, with rules written before their scores were computed
+(\cref{app:baselines}); \cref{tab:baselines} summarises them.
+
+\paragraph{B1: much of the gain is per-category calibration.} The probe is trained with labels, so its natural
+competitor is the answer recalibrated with the same labels: a logistic stacker on the margin and an object-identity
+prior (O+prior), thresholded the same way. It recovers \res{llava}{bOnePriorMinusO} (LLaVA-1.5),
+\res{qwen}{bOnePriorMinusO}, \res{qwen7b}{bOnePriorMinusO} and \res{internvl}{bOnePriorMinusO} points of
+small-object recall at the same FPR: the answer's yes/no threshold is miscalibrated per category, and small
+objects of some categories pay for it. Q beats O+prior in both Qwen2.5-VL models (\res{qwen}{bOneQminusPrior}
+\res{qwen}{bOneQminusPriorCI}, \res{qwen7b}{bOneQminusPrior}~\res{qwen7b}{bOneQminusPriorCI}) but not in LLaVA-1.5
+(\res{llava}{bOneQminusPrior}~\res{llava}{bOneQminusPriorCI}) or InternVL3-8B
+(\res{internvl}{bOneQminusPrior}~\res{internvl}{bOneQminusPriorCI}). F1 is unaffected, since O+prior is monotone in
+the answer within a category: in LLaVA-1.5 the hidden state does rank small objects better within category, but at
+the operating point most of the recall is available from recalibration alone.
+
+\paragraph{B2 and B5: decoding-time baselines.} VCD~\citep{leng2024vcd} at its native threshold changes
+small-object recall by \res{llava}{bTwoVcdRecall}, \res{qwen}{bTwoVcdRecall}, \res{qwen7b}{bTwoVcdRecall} and
+\res{internvl}{bTwoVcdRecall} points, but it also raises the FPR in every model (\res{qwen}{bTwoVcdFpr} to
+\res{llava}{bTwoVcdFpr} points). At matched FPR its small-object recall is no higher than the answer's in any model, and Q
+beats it in all four (\res{internvl}{bTwoQminusVcd} to \res{qwen7b}{bTwoQminusVcd} points; \cref{fig:readout}).
+On the POPE test set (B5, \cref{tab:baselines-pope}), Q beats IRI~\citep{li2026fcct} for Qwen2.5-VL-3B
+(\res{qwen}{bFiveQminusIri}~\res{qwen}{bFiveQminusIriCI}) but not for LLaVA-1.5
+(\res{llava}{bFiveQminusIri}~\res{llava}{bFiveQminusIriCI}). On that smaller set no read-out score is clearly better
+than LLaVA-1.5's answer.
+
+\paragraph{B3: a second template.} We rephrased the question as ``Does the image contain a/an \ldots? Answer with
+yes or no.'' Without retraining, the probe recalls \res{llava}{bThreeGap}, \res{qwen}{bThreeGap},
+\res{qwen7b}{bThreeGap} and \res{internvl}{bThreeGap} points more small objects than the rephrased answer at matched
+FPR, so B3 holds in \res{all}{nB3} of \res{all}{nB3Tested} models. The probe reads a direction that survives a
+change of wording, not a feature of one prompt.
+
+\paragraph{B4: no transfer beyond COCO.} AMBER supplies \res{all}{amberQuestions} existence questions, and
+\res{all}{amberNovelShare}\% of them ask about objects outside COCO's 80 categories. AMBER has no boxes, so these
+results pool all object sizes. At matched FPR the COCO-trained probe does not beat the answer in any model: B4a and
+B4b each hold in \res{all}{nB4a} of \res{all}{nB4aTested} models. Recall changes by \res{qwen7b}{bFourAll} and
+\res{internvl}{bFourAll} points for Qwen2.5-VL-7B and InternVL3-8B, which is not significant, and by
+\res{qwen}{bFourAll} for Qwen2.5-VL-3B and \res{llava}{bFourAll} for LLaVA-1.5, both significantly negative. LLaVA-1.5 loses recall even on
+AMBER questions about COCO categories (\res{llava}{bFourCoco}~\res{llava}{bFourCocoCI}), so the failure comes from
+the new images and question set, not only from the new vocabulary. The read-out fix therefore works within the
+distribution it was trained on: it is a supervised repair for COCO-like presence questions, not a general property
+of the hidden state that a single probe can unlock everywhere.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/readout_recall}
+\caption{Small-object recall on fresh images, every score thresholded at the answer's false-positive rate on those
+images. Answer + category prior is O+prior (B1). At matched FPR, VCD's recall is no higher than the answer's. The probe beats the
+recalibrated answer clearly only in the two Qwen2.5-VL models.}
+\label{fig:readout}
+\end{figure}
+
+\begin{table*}[t]
+\centering\small
+\caption{Controls for the probe read-out (percentage points of recall; brackets: 95\% image-clustered CIs; bold:
+CI above zero). B1: Q minus the recalibrated answer O+prior, small objects, development thresholds. B2: VCD's
+native change in small-object recall and FPR against the answer, and Q minus VCD at matched FPR. B3: under a
+second template, unchanged probe Q$_2$ minus answer O$_2$, small objects, matched FPR. B4: AMBER existence
+questions, Q minus the answer at matched FPR, all objects and objects outside COCO's 80 categories.}
+\label{tab:baselines}
+\IfFileExists{tables/baselines_main.tex}{\resizebox{\textwidth}{!}{\input{tables/baselines_main}}}{\emph{pending}}
+\end{table*}

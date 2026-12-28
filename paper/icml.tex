@@ -1,0 +1,63 @@
+\documentclass{article}
+% ICML 2027 submission. Build: latexmk -pdf icml.tex (needs icml2027.sty, icml2027.bst next to this file).
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2027}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[capitalize,noabbrev]{cleveref}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+
+\graphicspath{{figures/}}
+\IfFileExists{tables/r2_universality.tex}{\input{tables/r2_universality}}{}
+\IfFileExists{tables/macros.tex}{\input{tables/macros}}{\newcommand{\res}[2]{\textbf{??}}}
+\IfFileExists{tables/macros_baselines.tex}{\input{tables/macros_baselines}}{}
+
+\icmltitlerunning{Where Omission Is Born}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Where Omission Is Born: Token Coverage Decides What VLMs Miss,\\
+    and the Read-out Drops Small Objects They Have Seen}
+  \icmlsetsymbol{equal}{*}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Authors}{anon@anon.org}
+  \icmlkeywords{vision-language models, object omission, probing, hallucination, pre-registration}
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\input{icml_sections/abstract}
+\input{icml_sections/intro}
+\input{icml_sections/related}
+\input{icml_sections/method}
+\input{icml_sections/diagnosis}
+\input{icml_sections/readout}
+\input{icml_sections/moretokens}
+\input{icml_sections/discussion}
+
+\input{icml_sections/statements}
+
+\bibliography{refs}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+\input{icml_sections/appendix_baselines}
+\input{icml_sections/appendix_main}
+
+\end{document}

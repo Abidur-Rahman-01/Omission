@@ -1,0 +1,26 @@
+\section{More Tokens Are Not a Free Fix}
+\label{sec:more-tokens}
+The diagnosis says most omission is decided by coverage, so the obvious lever is more tokens. It raises recall, but
+the one configuration that repairs omissions under R3 pays for it (\cref{tab:r3}). LLaVA-1.5 with $2{\times}2$ tiles
+recovers \res{llava}{recall@tiles}~\res{llava}{recall@tilesCI} points of small-object recall but raises the FPR by
+\res{llava}{fpr@tiles}~\res{llava}{fpr@tilesCI} points and lowers DASH-B AUROC by \res{llava}{aurocDashb@tiles}.
+Qwen2.5-VL at $\times2$ gains \res{qwen}{recall@high}~\res{qwen}{recall@highCI} (3B) and
+\res{qwen7b}{recall@high}~\res{qwen7b}{recall@highCI} (7B), short of the 5-point bar, and loses DASH-B AUROC
+(\res{qwen}{aurocDashb@high}, \res{qwen7b}{aurocDashb@high}). The one free fix is undoing a default: padding
+LLaVA-1.5's image instead of centre-cropping it recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} points
+at no FPR cost (\res{llava}{fpr@pad}).
+
+\begin{table}[t]
+\centering\small
+\caption{R3. Interventions against each default configuration: recall of the two smallest area fifths and FPR at
+margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3.}
+\label{tab:r3}
+\resizebox{\linewidth}{!}{\input{tables/r3_resolution}}
+\end{table}
+
+\paragraph{R5: escalating on the answer's uncertainty does not work.}
+\label{sec:r5}
+EBR (\cref{app:ebr}) spends the rich configuration only on questions whose cheap margin lies near the threshold. It
+meets its pre-registered criterion in \res{all}{nEbrWorks} of \res{all}{nModels} models (\cref{tab:r5}): near the
+threshold, the margin does not separate a missed small object from an absent one that more resolution will
+hallucinate (\cref{app:flips}).

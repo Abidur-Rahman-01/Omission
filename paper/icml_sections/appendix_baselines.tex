@@ -1,0 +1,64 @@
+\section{Read-out Baselines, Template and Transfer (B1--B5)}
+\label{app:baselines}
+These analyses add controls to the pre-registered read-out test and change none of its rules or verdicts. Their
+rules were written in a specification before any of their scores were computed
+(\texttt{docs/superpowers/specs/2026-12-28-readout-baselines-transfer.md}, released with the code). The probe Q, its
+layer, $\ell_2$ weight and development threshold $\tau_Q$ are those of the fresh test, unchanged; the evaluation
+script verifies that it reproduces $\tau_Q$ and every F1/F2 estimate and CI of the fresh test exactly.
+
+\paragraph{Scores.} \textbf{O+prior} is a logistic stacker on the answer margin and an out-of-fold object-identity
+prior, both fitted on the probe-training questions: a per-category recalibration of the answer with the probe's
+own labels. Within a category it is a monotone function of the answer, so its within-category AUROC equals the
+answer's; it can only change which categories say ``yes'' at a given threshold. \textbf{VCD}~\citep{leng2024vcd}
+contrasts the first-token logits of the clean image and of a forward-diffusion-noised one (step 500),
+$(1+\alpha)z(v)-\alpha z(v')$ with $\alpha=1$ and the adaptive plausibility constraint $\beta=0.1$, the settings of
+the original paper; its clean margins reproduce the saved fresh margins to within the numerical tolerance of each
+model's dtype. \textbf{Template 2} rephrases every fresh question as ``Does the image contain a/an \{object\}? Answer
+with yes or no.''; Q$_2$ is the \emph{unchanged} probe applied to the hidden state under this template, O$_2$ the
+answer under it. \textbf{AMBER existence} questions are built from AMBER's generative annotations: for each of its
+\res{all}{amberImages} images, up to three annotated present objects and up to three annotated absent hallucination
+targets, \res{all}{amberQuestions} questions in total, \res{all}{amberNovelShare}\% of them about objects outside
+COCO's 80 categories (and therefore outside the probe's training vocabulary). AMBER has no boxes, so it has no
+small-object subset.
+
+\paragraph{Rules.} \textbf{B1}: at the answer's development FPR, Q's small-object recall on the fresh set exceeds
+O+prior's (CI $>0$). \textbf{B2}: at matched FPR on the fresh set, Q's small-object recall exceeds VCD's (CI $>0$).
+\textbf{B3}: under template 2, at matched FPR, Q$_2$ recalls $\ge3$ points more small objects than O$_2$ (CI $>0$).
+\textbf{B4}: on AMBER, at matched FPR, Q's recall exceeds the answer's (CI $>0$) with within-category AUROC no
+worse than $-0.5$ (CI lower bound), on all questions (B4a) and on non-COCO objects (B4b). \textbf{B5}
+(descriptive): on the POPE test set, small-object recall at matched FPR of Q against the IRI~\citep{li2026fcct}
+and VCD scores of an earlier study on the same questions (LLaVA-1.5; Qwen2.5-VL-3B has IRI only). ``Matched FPR''
+thresholds each score so that its false-positive rate on the evaluation set equals the answer's.
+
+\begin{table}[h]
+\centering\small
+\caption{B1--B4 levels (percent). B1: small-object recall at development thresholds (O at its own threshold 0).
+B2, B3: small-object recall at matched FPR. B4: AMBER recall, answer $\to$ Q at matched FPR, and Q minus answer
+within-category AUROC.}
+\label{tab:baselines-detail}
+\IfFileExists{tables/baselines_detail.tex}{\resizebox{\linewidth}{!}{\input{tables/baselines_detail}}}{\emph{pending}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{B5. POPE test (RePOPE labels, unique questions): small-object recall at the answer's FPR of each method,
+of Q, and their paired difference.}
+\label{tab:baselines-pope}
+\IfFileExists{tables/baselines_pope.tex}{\input{tables/baselines_pope}}{\emph{pending}}
+\end{table}
+
+\paragraph{Multiplicity.} For each rule we compute two-sided bootstrap $p$-values (twice the share of resamples on
+the far side of zero) and adjust them over the four models by Holm's method~\citep{holm1979}
+(\cref{tab:holm}). A small adjusted $p$ supports a rule only if its estimate has the predicted sign: F5 for
+Qwen2.5-VL-7B is significant because its encoder probe ranks presence \emph{worse} than the answer, and B4a and B4b
+for LLaVA-1.5 and Qwen2.5-VL-3B are significant because the probe recalls \emph{fewer} AMBER objects than the
+answer.
+
+\begin{table}[h]
+\centering\small
+\caption{Holm-adjusted two-sided $p$-values over the four models, per rule (F: pre-registered fresh test, F5 tested
+for three models; B: \cref{app:baselines}).}
+\label{tab:holm}
+\IfFileExists{tables/holm.tex}{\input{tables/holm}}{\emph{pending}}
+\end{table}
+\FloatBarrier

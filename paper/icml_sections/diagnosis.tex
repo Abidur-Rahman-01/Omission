@@ -1,0 +1,100 @@
+\section{Why VLMs Omit Objects}
+\label{sec:diagnosis}
+Numbers are on the POPE test images with RePOPE labels (\emph{all}: 4{,}779 unique questions) unless marked;
+brackets are 95\% image-clustered CIs. Every number in the paper is generated from the saved results by the
+released scripts.
+
+\subsection{R1: the encoder--LLM gap depends on the front end}
+\label{sec:r1}
+\Cref{fig:stages} compares each stage's probe with the answer (per-stage numbers in \cref{tab:r1}). In
+\res{all}{nNoLoss} of \res{all}{nModels} models no stage meets the pre-registered criterion: \textsc{no detectable
+downstream loss}. Under matched supervision the encoder output E trails the answer, by \res{llava}{EDelta} AUROC
+points in LLaVA-1.5 and \res{internvl}{EDelta} in InternVL3-8B, but that deficit belongs to the probe: it shrinks
+as probe-training images are added (\cref{tab:lc}), and with all 80 COCO labels the best token stage reaches parity
+in LLaVA-1.5 (\res{llava}{bestStageDelta}~\res{llava}{bestStageDeltaCI}) and Qwen2.5-VL-3B
+(\res{qwen}{bestStageDelta}~\res{qwen}{bestStageDeltaCI}). The last-token probe Q matches the answer to within half
+a point in every model.
+
+A null can come from a weak reader, so we strengthened the encoder reader: 80 labels, four times the training
+images and a non-linear token MLP (\cref{app:probes}). It beats LLaVA-1.5's answer by
+\res{llava}{xEmlp}~\res{llava}{xEmlpCI} points but not Qwen2.5-VL's (\res{qwen}{xEmlp}, \res{qwen7b}{xEmlp}), and a
+pre-registered test on fresh images (F5) replicates this: LLaVA-1.5's encoder beats its answer within category by
+\res{llava}{fEncAll}~\res{llava}{fEncAllCI}, neither Qwen2.5-VL model's does (\res{qwen}{fEncAll},
+\res{qwen7b}{fEncAll}). The gap thus appears with LLaVA-1.5's frozen CLIP encoder and small projector, not with
+Qwen2.5-VL's jointly trained encoder; with two designs we cannot say which difference causes it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{stage_deltas}
+\caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage
+ranks presence worse than the answer. Token stages use matched supervision.}
+\label{fig:stages}
+\end{figure}
+
+\subsection{R2: misses follow the number of visual tokens on the object}
+\label{sec:r2}
+The probability that a model misses a RePOPE-confirmed object falls with its token coverage $k$ in every
+configuration (\res{all}{nLawHolds} of \res{all}{nLaw}; \cref{fig:law}, \cref{tab:r2}). In Qwen2.5-VL-3B
+\texttt{base}, objects covering one to four tokens are missed about half the time, objects covering more than 64
+tokens about 1\% of the time. Coverage is more than a proxy for size in two ways.
+
+\emph{Its slope transfers across tokenisers.} The pre-registered universality test, one shared curve for the
+\uniNModels{} default configurations, is rejected ($\chi^2=\uniChi$, df~\uniDf). A post-hoc decomposition
+(\cref{app:amendments}) places the difference in the intercepts: model-specific slopes do not improve on one common
+slope ($\chi^2=\uniSlopeChi$, df~\uniSlopeDf, $p=\uniSlopeP$; common slope $\uniCommonSlope$), whereas on relative
+object area the models lie far apart ($\chi^2=\uniAreaChi$). Counting tokens rather than pixels removes most of the
+difference between fixed, native-resolution and tiled front ends, leaving a per-model offset.
+
+\emph{Out of sample it gets the direction right and the size in half of the cases.} From each model's default fit
+alone, coverage predicts the sign of every intervention's change in miss rate (\res{all}{nOos} of
+\res{all}{nOos}), and its size inside the observed CI in \res{all}{nOosHolds}: halving Qwen's resolution (3B:
+predicted \res{qwen}{pred@half}\%, observed \res{qwen}{obs@half}\%; 7B: \res{qwen7b}{pred@half}\% vs.\
+\res{qwen7b}{obs@half}\%) and removing LLaVA-1.5's centre crop (\res{llava}{pred@pad}\% vs.\
+\res{llava}{obs@pad}\%). It over-predicts the benefit of doubling Qwen's resolution (3B: \res{qwen}{pred@high}\%
+vs.\ \res{qwen}{obs@high}\%) and the cost of InternVL3's single view (\res{internvl}{pred@low}\% vs.\
+\res{internvl}{obs@low}\%): extra tokens on an object help less than the law extrapolates.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{coverage_law}
+\caption{Miss rate of RePOPE-confirmed objects against token coverage $k$, per configuration (points: binned rates;
+lines: logistic fits on $\log_2(1+k)$).}
+\label{fig:law}
+\end{figure}
+
+\begin{table*}[t]
+\centering\small
+\caption{R2. Coverage law per configuration: miss rate of RePOPE-confirmed objects, slope of $\log_2(1+k)$ with
+95\% CI, log-likelihood gain of coverage over relative area, and the miss rate predicted for each intervention
+from the default configuration's fit against the observed rate (with its CI).}
+\label{tab:r2}
+\input{tables/r2_law}
+\end{table*}
+
+\subsection{R3--R4: taking tokens away causes omission, and most misses are never encoded}
+\label{sec:r3}
+\label{sec:r4}
+Within a model only the image-to-token configuration changes (\cref{tab:r3}). At half resolution, recall of the two
+smallest area fifths drops by \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} points for Qwen2.5-VL-3B and
+\res{qwen7b}{recall@half}~\res{qwen7b}{recall@halfCI} for the 7B model while the FPR does not move
+(\res{qwen}{fpr@half} and \res{qwen7b}{fpr@half}); one tile instead of InternVL3's tiling costs
+\res{internvl}{recall@low}~\res{internvl}{recall@lowCI}.
+
+\Cref{tab:r4} classifies every miss of a RePOPE-confirmed object in the default configuration. In LLaVA-1.5,
+\res{llava}{outofview}\% of the misses are objects the HF centre crop removes from the input, which the original
+preprocessing would have kept. Of the rest, \emph{not encoded} dominates in every model. The \emph{lost
+downstream} share counts misses where the encoder probe fires and the answer does not; since that probe ranks
+presence no better than the answer overall (R1), these shares do not by themselves show that the language model
+discards information. \Cref{sec:readout} tests where such losses occur.
+
+\begin{table}[t]
+\centering\small
+\caption{R4. Misses of RePOPE-confirmed objects in each default configuration (share, 95\% CI). InternVL3-8B
+misses only 19 objects, so its shares are imprecise.}
+\label{tab:r4}
+\resizebox{\linewidth}{!}{\input{tables/r4_taxonomy}}
+\end{table}
+
+\paragraph{The law carries over to captions.} In greedy captions an annotated object is less likely to be left
+out the more tokens it covers: the omission slope on $\log_2(1+k)$ has its CI below zero in
+\res{all}{nCapLawHolds} of \res{all}{nCapLaw} captioned configurations (\cref{app:chair}).

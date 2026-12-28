@@ -1,0 +1,287 @@
+\section{Per-stage and per-configuration results}
+\label{app:tables}
+Figures~\ref{fig:stages} and~\ref{fig:law} and Sections~\ref{sec:r1}--\ref{sec:r5} report these results; the tables
+give every stage and configuration with its confidence intervals.
+
+\begin{table}[h]
+\centering\small
+\caption{Image configurations. Tokens per image: median LLM visual tokens over all 5{,}182 study images (summed
+over passes). Tokens per object: median token coverage of COCO-annotated present objects. Out of view: share of
+those objects with less than 10\% of their area inside the model input.}
+\label{tab:configs}
+\resizebox{\linewidth}{!}{\input{tables/configs}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{R1. Stage probes against the answer (RePOPE). $\Delta$: stage minus answer AUROC, all unique questions and
+the adversarial split; $\Delta$ Q1 recall: recall of the smallest area fifth at the answer's false-positive rate.
+Bold would mark a stage that meets R1; none does.}
+\label{tab:r1}
+\resizebox{\linewidth}{!}{\input{tables/r1_stages}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{R5. EBR at a budget of $1.5\times$ the cheap configuration's visual tokens (selected on development
+data; test cost shown). EBR $-$ random: against escalating the same share of questions at random.}
+\label{tab:r5}
+\resizebox{\linewidth}{!}{\input{tables/r5_ebr}}
+\end{table}
+
+\section{Implementation checks}
+\label{app:checks}
+
+\paragraph{Token geometry.} For every model the coverage computation is tested against the real processor
+(\texttt{tests/test\_omission.py}). We draw a box into an image, run the HF processor, and decode which visual
+cells the box occupies. Each check reproduces the processor's output:
+\begin{itemize}
+  \item for LLaVA, the occupied cells (IoU $>0.85$) and the edge objects lost to the centre crop;
+  \item for Qwen2.5-VL, the exact $t\times h\times w$ grid;
+  \item for InternVL3, the exact tile grid (7 tiles plus a thumbnail for a $640{\times}480$ image).
+\end{itemize}
+
+\paragraph{Stages.} Qwen2.5-VL's merger permutes tokens into window order. The captured projector output, after
+undoing the permutation, equals \texttt{get\_image\_features} exactly (max.\ difference 0). Stages I$_\ell$ are
+captured once per image; with the image before the question, causal attention makes them independent of the
+question.
+
+\paragraph{Prefix cache.} Every run re-scores its first eight questions per split with full, uncached forwards
+(Table~\ref{tab:checks-cached}). For each model's earlier configuration, all cached margins are compared with our
+previous uncached feature stores (Table~\ref{tab:checks-readback}): fp16/bf16 require $\ge 99.9\%$ of items
+within one rounding unit; int8 requires decision agreement $\ge 99\%$, mean $|\Delta|\le 0.3$ and
+$|\Delta\mathrm{AUROC}|\le 0.2$, because LLM.int8 chooses its outlier columns from the whole activation matrix.
+Qwen2.5-VL receives M-RoPE positions computed on the full sequence. DASH-B has one question per image and needs no
+stage capture, so the int8 models score it with one uncached forward per question (Appendix~\ref{app:amendments}).
+
+\begin{table}[h]
+\centering\small
+\caption{Cached vs.\ full uncached forwards, per configuration (maximum over the checked questions).}
+\label{tab:checks-cached}
+\input{tables/checks_cached}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Margins of each model's earlier configuration against the earlier uncached feature stores (cached path,
+except the int8 models on DASH-B).}
+\label{tab:checks-readback}
+\resizebox{\linewidth}{!}{\input{tables/checks_readback}}
+\end{table}
+
+\section{Sensitivity of R1 to the probe's L2 grid}
+\label{app:sensitivity}
+Several probes selected the smallest $\lambda$ of the pre-registered grid. An under-regularised edge could mean
+that a weaker penalty would read more evidence, which would bias R1 toward ``no loss''. For every such probe we
+refit with the grid extended by two decades ($\lambda\in\{10^{-2},\dots,10^{-6}\}$, warm-started along the path),
+select again on development AUROC, and rerun R1 (Table~\ref{tab:sensitivity}). The pre-registered grid stays
+primary; this analysis is descriptive.
+
+\begin{table}[h]
+\centering\small
+\caption{R1 under the extended L2 grid. Selection changed: probes whose development-selected $(\tau,\lambda)$
+moved; max $|\Delta$AUROC$|$: largest change in any stage's test AUROC.}
+\label{tab:sensitivity}
+\IfFileExists{tables/sensitivity.tex}{\resizebox{\linewidth}{!}{\input{tables/sensitivity}}}{\emph{pending}}
+\end{table}
+
+\section{int8 numerics and the quantisation control}
+\label{app:int8}
+LLM.int8 splits each matrix multiplication into an fp16 part for outlier feature columns and an int8 part for the
+rest. The outlier columns are chosen from the activations of the whole call, so a prefix-cached forward (two calls)
+and an uncached forward (one call) differ slightly. On 150 development questions the mean $|\Delta|$ margin was
+about 0.2, with sign agreement $\ge 99.3\%$. We therefore (i) use the cached path for every configuration of a
+model on POPE, and one uncached forward per question on DASH-B (one question per image), so comparisons within a
+model share one numerical path, and (ii) check int8 against the earlier stores by
+decision agreement, mean difference and AUROC rather than per item (Section~\ref{sec:method}).
+
+To bound the effect of quantisation itself, we run Qwen2.5-VL-3B in int8 with the same settings as the 7B model
+and compare it with its bf16 run (Table~\ref{tab:int8}).
+
+\begin{table}[h]
+\centering\small
+\caption{Quantisation control: Qwen2.5-VL-3B, int8 (as used for the 7--8B models) vs.\ bf16, base configuration.}
+\label{tab:int8}
+\IfFileExists{tables/int8_control.tex}{\input{tables/int8_control}}{\emph{pending}}
+\end{table}
+
+\section{Caption metrics}
+\label{app:chair}
+We port the reference CHAIR implementation (\texttt{LisaAnne/Hallucination}, commit \texttt{6e4d33c4}) with its
+synonym list unchanged, replacing only the NLTK lemmatiser by a rule-based singulariser. Its rules are tested on
+COCO plurals such as \emph{knives}, \emph{stoves} and \emph{tvs}. Ground truth follows the original protocol:
+segmentation categories plus objects named in the five reference captions. Object recall is the share of
+(image, segmentation category) pairs that the caption mentions. The omission law regresses ``category never named''
+on $\log_2(1+k)$, with $k$ the category's token coverage in the configuration. Captions are greedy, 256 new tokens,
+prompt ``Please describe this image in detail.'', on the 500 POPE images, generated in batches of 8 with left
+padding. The exception is InternVL3-8B's tiled view, which did not fit on the 16\,GB GPU at that batch size: 348 of its
+500 images were captioned in batches of 4. Under LLM.int8 the batch composition can change the numerics
+slightly.
+
+\begin{table}[h]
+\centering\small
+\caption{Captions (500 POPE images, greedy). CHAIR and object recall per configuration, slope of the omission law
+on $\log_2(1+k)$, and the change from the cheaper to the richer configuration.}
+\label{tab:captions}
+\IfFileExists{tables/captions.tex}{\resizebox{\linewidth}{!}{\input{tables/captions}}}{\emph{pending}}
+\end{table}
+
+\section{Evidence-Budgeted Resolution}
+\label{app:ebr}
+Every model has a cheap and a rich configuration (LLaVA \texttt{base}$\to$\texttt{tiles}; Qwen
+\texttt{base}$\to\times 2$; InternVL one tile$\to$tiled). EBR answers from the cheap pass and escalates only the
+questions whose cheap margin lies within a band $\delta$ of the development threshold; an escalated question is
+scored by a logistic stack of the cheap and rich margins, the others by a Platt-calibrated cheap margin, so both
+live on one log-odds scale. $\delta$ maximises development AUROC subject to a mean cost of at most $1.5\times$ the
+cheap configuration's visual tokens. EBR \emph{works} for a model if it raises AUROC by $\ge 0.5$ on RePOPE and
+$\ge 1.0$ on DASH-B (CI $>0$) and beats escalating the same share of questions at random on at least one
+benchmark; we claim the method if it works for at least three of the four models.
+
+\section{EBR flip diagnostic}
+\label{app:flips}
+For each model and benchmark, the items whose decision the rich configuration flips relative to the cheap one,
+split into repaired misses and new false ``yes'' answers, and the share of each inside the escalation band EBR
+selected on development data. The diagnostic was added after R5 was evaluated (Appendix~\ref{app:amendments}).
+
+\begin{table}[h]
+\centering\small
+\caption{Post-hoc flip diagnostic: items whose decision the rich configuration flips, and the share of them
+inside EBR's escalation band.}
+\label{tab:flips}
+\resizebox{\linewidth}{!}{\input{tables/r5_flips}}
+\end{table}
+
+\section{Is R1 limited by the probes?}
+\label{app:probes}
+A probe that has not converged in data could hide a gap that a better-trained one would find. We test this in
+three ways. All three are descriptive and were added after the evaluation; none changes a verdict.
+
+\paragraph{Training data.} We refit the encoder probes on seeded random subsets of 375 and 750 of the 1{,}500
+probe-training images, and on 6{,}000 images: the original 1{,}500 plus 4{,}500 new COCO val2014 images drawn
+by the same recipe and disjoint from every other split (\texttt{scripts/om\_data\_x.py}). Every refit is selected
+on the development set exactly like the primary probes. Table~\ref{tab:lc} gives the stage-minus-answer AUROC.
+Every probe improves with data, the matched probes most. At 6{,}000 images the 80-label linear probe rises above
+LLaVA-1.5's answer (\res{llava}{xEFull}~\res{llava}{xEFullCI}, below R1's 1-point margin) and levels off at the
+answer for both Qwen2.5-VL models (\res{qwen}{xEFull}~\res{qwen}{xEFullCI},
+\res{qwen7b}{xEFull}~\res{qwen7b}{xEFullCI}). R1's verdict on the 6{,}000-image probes is
+\res{llava}{xVerdict} in all three models.
+
+\begin{table}[h]
+\centering\small
+\caption{Encoder (E) and projector (P) probe AUROC minus answer AUROC (RePOPE, all unique questions) by the number
+of probe-training images. 1{,}500 is the primary analysis. InternVL3-8B is omitted: one fit takes 2--5\,h.}
+\label{tab:lc}
+\IfFileExists{tables/learning_curve.tex}{\resizebox{\linewidth}{!}{\input{tables/learning_curve}}}{\emph{pending}}
+\end{table}
+
+\paragraph{A non-linear encoder probe.} A linear reader may miss evidence that a non-linear one finds. The MLP
+probe E\textsubscript{MLP} scores each encoder token with a shared two-layer network (hidden width 512, GELU, one
+output per category), pools the scores with the same log-mean-exp as the linear probe and adds a per-category
+bias. It is trained with all 80 labels on the 6{,}000 images (AdamW, up to 30 epochs); the epoch, the
+temperature ($\{0.25,1,4,16\}$) and the weight decay ($\{0.01,1,10\}$, widened once after an edge selection) are
+chosen on development AUROC, and every selection falls inside the grid
+(\texttt{scripts/om\_mlp\_probe.py}). Its POPE result is the last row per model in Table~\ref{tab:lc}, and its
+fresh-data test is F4--F5 (Appendix~\ref{app:fresh}).
+
+\paragraph{The object prior.} A probe that knows the asked category can score how often that category is present
+without looking at the image. Pooled AUROC rewards this prior whenever positives and negatives come from different
+categories, as they do when only small objects count as positives. The within-category AUROC counts only
+(positive, negative) pairs that ask about the same category, so the prior cannot help
+(Table~\ref{tab:prior}).
+
+\begin{table}[h]
+\centering\small
+\caption{Score AUROC minus answer AUROC, pooled and within category (RePOPE). Smallest fifth: positives in the
+smallest area fifth against all negatives.}
+\label{tab:prior}
+\IfFileExists{tables/prior_check.tex}{\resizebox{\linewidth}{!}{\input{tables/prior_check}}}{\emph{pending}}
+\end{table}
+
+\paragraph{R4 with the stronger encoder probe.} Rerunning the taxonomy with the 80-label encoder probe in place
+of the matched one moves misses from ``not encoded'' to ``encoded, lost downstream'' in three models, most in
+Qwen2.5-VL-7B, and the other way in InternVL3-8B (Table~\ref{tab:r4full}). ``Not encoded'' stays the largest
+class of misses that reach the model in every model.
+
+\begin{table}[h]
+\centering\small
+\caption{Shares of true misses under the pre-registered (matched) and the 80-label encoder probe. Out-of-view
+shares do not depend on the probe.}
+\label{tab:r4full}
+\IfFileExists{tables/r4_full.tex}{\resizebox{\linewidth}{!}{\input{tables/r4_full}}}{\emph{pending}}
+\end{table}
+
+\section{Pre-registered tests on fresh data}
+\label{app:fresh}
+The tests, their rules and their expected outcomes were committed to the repository before any fresh score was
+computed (\texttt{docs/superpowers/specs/2026-12-08-readout-fresh-test.md}; rules F1--F3, then an addendum F4--F5
+committed while the fresh features of two models already sat on disk unexamined, as the addendum records). The
+fresh set has \res{all}{freshImages} COCO val2014 images with at least three categories and
+\res{all}{freshQuestions} POPE-style questions with COCO labels, disjoint from every other split;
+\res{all}{freshSmall} positives fall in its smallest area fifth. All CIs resample images (2{,}000 resamples).
+
+\paragraph{Read-out (F1--F3; Table~\ref{tab:fresh-main}).} Q is the read-back probe exactly as trained on
+probe-train data; refitting it reproduces its saved POPE test scores exactly. Its threshold $\tau_Q$ is set on the
+development set at the answer's false-positive rate. \textbf{F1} (read-out loss): within-category AUROC of Q minus
+the answer on small objects $\ge 1.0$ with CI above 0. \textbf{F2} (probe read-out recovers small objects):
+small-object recall of $Q>\tau_Q$ minus that of the answer $\ge 3.0$ points with CI above 0, and the
+false-positive rate rises by at most 1.0 point. \textbf{F3} (no overall harm): within-category AUROC difference on
+all questions with CI lower bound above $-0.5$. A read-out loss is claimed as general only if F1 holds in at least
+three of four models; the method is claimed for each model where F2 and F3 hold.
+
+\paragraph{Encoder (F4--F5; Table~\ref{tab:fresh}).} E\textsubscript{MLP} is the non-linear encoder probe of
+Appendix~\ref{app:probes}, applied unchanged from its saved network (which reproduces its POPE test scores
+exactly) to the fresh images' encoder tokens. \textbf{F4}: within-category AUROC of E\textsubscript{MLP} minus the
+answer on small objects $\ge 1.0$ with CI above 0. \textbf{F5}: the same on all questions (the R1 margin).
+
+\begin{table}[h]
+\centering\small
+\caption{Pre-registered encoder test on the fresh set: non-linear encoder probe E\textsubscript{MLP} minus the
+answer (AUROC points), within category and pooled. Brackets: 95\% image-clustered bootstrap CIs.}
+\label{tab:fresh}
+\IfFileExists{tables/fresh_encoder.tex}{\resizebox{\linewidth}{!}{\input{tables/fresh_encoder}}}{\emph{pending}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Post hoc, fresh set: false-positive rate by negative type and recall over all positives, answer $\to$
+probe read-out Q (percent). Guessing from scene context would raise the false-positive rate on adversarial
+(co-occurring) negatives.}
+\label{tab:fresh-posthoc}
+\IfFileExists{tables/fresh_posthoc.tex}{\resizebox{\linewidth}{!}{\input{tables/fresh_posthoc}}}{\emph{pending}}
+\end{table}
+
+\section{Pre-registration and amendments}
+\label{app:amendments}
+The design, including R1--R5, their thresholds and the probe grids, was written before any test-set evaluation.
+Amendments made on development evidence only:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{MIL temperature grid.} The first development check (LLaVA, stage E) chose $\tau=0.25$, the edge of
+    the grid. We extended the grid to $\tau\in\{\text{mean}, 4, 1, 0.25, 0.1, 0.05\}$, $\lambda\in\{10^{-4},10^{-3},10^{-2}\}$,
+    with warm starts along the $\lambda$ path, so that an under-powered probe cannot bias R1 toward ``no loss''.
+  \item \textbf{Full supervision} (all 80 labels) is fitted for E and P only, as an upper estimate.
+  \item \textbf{InternVL configurations.} The HF processor tiles by default, so \texttt{base} is tiled and one
+    tile is the intervention.
+  \item \textbf{int8 cross-check} by decision agreement, mean difference and AUROC (Appendix~\ref{app:int8}).
+  \item \textbf{int8 on DASH-B is scored without caching.} On DASH-B the cached int8 margins of both 7--8B models
+    missed the cross-check: decision agreement was 98.2\% for Qwen2.5-VL-7B and 98.1\% for InternVL3-8B, with mean
+    $|\Delta|$ 0.31 for InternVL3-8B. On 151 items (the 51 largest differences and 100 random ones), our own
+    uncached forward reproduced the earlier stores exactly ($|\Delta|=0$), and the cached margins were themselves
+    exactly reproducible. The gap is therefore the int8 numerics of the cached path, not a capture error. DASH-B has
+    one question per image, so caching saves nothing there. Every DASH-B margin of an int8 model, in every
+    configuration, is computed with one uncached forward and checked by the strict rule. POPE keeps the cached
+    path; there both models pass the original int8 rule.
+  \item \textbf{Evaluation subsets.} \emph{Adversarial} keeps every RePOPE-kept question of that split. Positives
+    repeat across POPE splits, so deduplicating within it would remove them all; \emph{all} is deduplicated.
+\end{enumerate}
+After the evaluation, and without changing any rule or verdict, we added three descriptive analyses:
+(i) the position of the items whose decision the rich configuration flips relative to EBR's escalation band
+(Appendix~\ref{app:flips}); (ii) a refit of every probe whose $\lambda$ fell at the edge of the L2 grid on a grid
+extended to $10^{-6}$ (Appendix~\ref{app:sensitivity}); and (iii) a decomposition of the pre-registered
+universality test (shared slope and intercept, which is rejected) into a slope-only test and an area comparison
+(Section~\ref{sec:r2}). The pre-registered test and its rejection are reported alongside (iii).
+In response to review we added four more, again without changing a rule or verdict: (iv) probe learning curves
+and a refit on four times the probe-training data; (v) the within-category control for the object prior; (vi) R4
+with the 80-label encoder probe (all in Appendix~\ref{app:probes}); and (vii) stage-versus-answer AUROC with only
+small objects as positives, where the answer is far from its ceiling. Analysis (vii) suggested that some
+small-object evidence is lost at the final read-out. Because that was found after looking at the test set, we
+pre-registered it separately and tested it on fresh images (Appendix~\ref{app:fresh}).

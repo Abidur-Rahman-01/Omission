@@ -1,0 +1,51 @@
+\input{icml_sections/overview}
+\section{Introduction}
+\label{sec:intro}
+Vision-language models (VLMs) err about objects in two directions: they \emph{fabricate} objects that are not
+there and \emph{omit} objects that are. A growing body of work places such failures in the language model. VLMs
+score below their own vision encoders on vision-centric tasks~\citep{fu2025hidden}, probes on the vision tower
+detect changes that leave the answer unchanged~\citep{zhang2026insensitivity}, and decoder layers carry evidence
+the output does not use~\citep{zhou2026ignorance,ko2026patchgate}. Much mitigation acts on the same assumption,
+through contrastive decoding~\citep{leng2024vcd,favero2024m3id}, representation injection~\citep{li2026fcct} or
+preference tuning of the language model~\citep{yu2024rlhfv}. These methods can only help if the evidence is still
+there when the language model reads it.
+
+A probe that beats an answer is evidence of loss only if the two are trained for the same target, scored on the
+same items and compared without a threshold or prior that favours one of them. Object presence lets us impose all
+three, and it has four places where a present object can be lost: preprocessing may crop it away; it may reach
+the model but not be encoded, because it covers too few visual tokens; it may be encoded and dropped inside the
+language model; or it may reach the last prompt token and be dropped by the final read-out. Small-object
+studies~\citep{zhang2025vicrop,shi2026smallobjects,schild2026waldo} point to the first two, but none localises the
+loss for the same items across all stages.
+
+We do this in four open VLMs whose front ends differ: LLaVA-1.5's fixed square input, Qwen2.5-VL's native
+resolution and InternVL3's tiles. We read presence evidence from the object's geometry through the encoder,
+projector and language model to the last prompt token, and compare each stage with the answer's own margin under
+the answer's own supervision. Token coverage, the number of visual tokens an object occupies, is computed through
+each processor's real resize, crop and tiling. Decision rules were fixed before evaluation; where an analysis
+suggested a claim after we had seen the test set, we pre-registered it and tested it on \res{all}{freshImages}
+fresh images. Our findings:
+\begin{enumerate}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
+  \item \textbf{Token coverage decides most omission} (\cref{sec:diagnosis}). Miss probability falls log-linearly
+    with coverage in all \res{all}{nLaw} configurations, extending the token-scale account
+    of~\citet{shi2026smallobjects} to exact geometry and natural images. Removing tokens causes misses: halving
+    Qwen2.5-VL's resolution changes small-object recall by \res{qwen}{recall@half} (3B) and
+    \res{qwen7b}{recall@half} points (7B), and the Hugging Face LLaVA-1.5 centre crop alone causes
+    \res{llava}{outofview}\% of that model's misses. In every model most misses
+    (\res{all}{frontMin}--\res{all}{frontMax}\%) are cropped away or never encoded.
+  \item \textbf{The encoder--LLM gap depends on the front end} (\cref{sec:r1}). With matched supervision no stage
+    ranks presence better than the answer in \res{all}{nNoLoss} of \res{all}{nModels} models; a stronger,
+    non-linear encoder probe beats LLaVA-1.5's answer, also on fresh images, but not Qwen2.5-VL's.
+  \item \textbf{The read-out drops small objects the model has seen} (\cref{sec:readout}). On small objects the
+    last-token hidden state ranks presence better than the answer within category, on fresh images, in
+    \res{all}{nFOne} of 4 models. Answering from that state with a linear probe recovers
+    \res{internvl}{fRecall}--\res{qwen7b}{fRecall} points of small-object recall in all four models without more
+    false positives. Much of that gain also comes from recalibrating the answer per category. The probe beats this
+    recalibration in both Qwen2.5-VL models, beats VCD in all four, and survives a second template, but it does not
+    transfer to AMBER: it is a supervised, in-distribution repair.
+  \item \textbf{More tokens are not a free fix} (\cref{sec:more-tokens}). The one configuration that repairs
+    omissions under our criterion adds false positives, and a pre-registered uncertainty-gated escalation fails.
+\end{enumerate}
+The upshot is a split diagnosis. Most omission is a front-end problem that only more pixels reach, at a
+hallucination cost; a smaller, small-object share is a read-out problem that a probe on the existing hidden state
+repairs cheaply.

@@ -1,0 +1,16 @@
+\begin{abstract}
+Vision-language models (VLMs) omit objects that are in the image, and recent work attributes such failures to the
+language model discarding visual evidence. We localise omission stage by stage, from each object's token geometry
+through encoder, projector and language model to the answer, in four open VLMs with three kinds of front end,
+under matched supervision, with rules fixed in advance and post-hoc claims re-tested on
+\res{all}{freshImages} pre-registered fresh images. Most omission is decided before the language model: miss
+probability falls log-linearly with an object's token coverage in all \res{all}{nLaw} configurations, halving
+Qwen2.5-VL's resolution removes about 15 points of small-object recall, the Hugging Face LLaVA-1.5 centre crop
+alone causes \res{llava}{outofview}\% of that model's misses, and \res{all}{frontMin}--\res{all}{frontMax}\% of
+misses are cropped away or never encoded. For small objects, the yes/no read-out drops evidence that reaches the last prompt token in
+\res{all}{nFOne} of 4 models; recalibrating the answer per category repairs part of this, and in Qwen2.5-VL a
+linear probe on that hidden state recovers \res{qwen}{bOneQminusPrior}--\res{qwen7b}{bOneQminusPrior} more points
+of small-object recall at the same false-positive rate, survives a second prompt template and beats VCD, but does
+not transfer to AMBER. More visual tokens raise recall only at a hallucination cost, and uncertainty-gated escalation
+fails.
+\end{abstract}
