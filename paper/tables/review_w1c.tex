@@ -1,0 +1,12 @@
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{4}{c}{In-view misses read as present (\%)} & & \multicolumn{2}{c}{Read-out Q recovers (\%)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){7-8}
+Model & own tokens & shifted footprint & C1: own $-$ shifted & own-specific (C2) & hits, shifted & readable & unreadable \\
+\midrule
+LLaVA-1.5-7B & 63 & 3 \scriptsize[0, 8] & \textbf{+59.8 \scriptsize[+46.4, +75.9]} & 61 \scriptsize[48, 77] & 9 & 53 (62) & 34 (35) \\
+Qwen2.5-VL-3B & 55 & 1 \scriptsize[0, 4] & \textbf{+54.1 \scriptsize[+43.4, +64.6]} & 54 \scriptsize[43, 65] & 8 & 77 (60) & 42 (52) \\
+Qwen2.5-VL-7B & 47 & 3 \scriptsize[0, 7] & \textbf{+44.4 \scriptsize[+22.5, +64.4]} & 45 \scriptsize[23, 65] & 7 & 79 (56) & 37 (67) \\
+InternVL3-8B & 67 & 0 \scriptsize[0, 24] & \textbf{+66.7 \scriptsize[+30.0, +91.7]} & 67 \scriptsize[30, 92] & 19 & 75 (12) & 43 (7) \\
+\bottomrule
+\end{tabular}

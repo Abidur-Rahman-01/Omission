@@ -50,7 +50,11 @@ at the answer's FPR, recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qw
 not rise (\res{llava}{fFpr} to \res{internvl}{fFpr} points), and overall within-category AUROC is not harmed. It
 says ``yes'' to adversarial negatives, absent objects that co-occur with what is shown, less often than the answer
 in every model (e.g.\ LLaVA-1.5 \res{llava}{fAdvFprO}\% $\to$ \res{llava}{fAdvFprQ}\%; \cref{tab:fresh-posthoc}).
-It costs one dot product per question.
+It costs one dot product per question. On the POPE test it recovers the misses that the language model can read from
+their own tokens (T) more often than the others: \res{all}{kReadableMin}--\res{all}{kReadableMax}\% against
+\res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%, a pooled difference of \res{all}{kOne}~\res{all}{kOneCI} points
+over \res{all}{kOneN} misses (K1, committed before it was scored). The evidence the final state holds is, in part, the
+evidence lost in context.
 
 \subsection{What the probe read-out adds, and what it does not}
 \label{sec:baselines}

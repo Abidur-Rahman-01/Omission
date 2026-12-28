@@ -182,6 +182,29 @@ as present under the same read.}
 \resizebox{\linewidth}{!}{\input{tables/review_w1b}}
 \end{table}
 
+\subsection{Context leakage, a second null and the link to the read-out (C, N, K)}
+\label{app:leak}
+Rules in \texttt{docs/superpowers/specs/2026-12-29-leakage-link.md}, committed with the plans (SHA-256) and the scoring
+script before any forward pass of these tests. One amendment, made after building the plan and before any forward,
+replaced the other-object control by the \emph{shifted footprint} as the primary control: another object from the
+same coverage bin exists for only 35\% of targets, so that control is not size-matched. The shifted footprint is the
+target's own cell set translated to another place in the image (same count and shape, no cell overlapping the
+target; for InternVL3-8B the tiles are translated together on the tile canvas and the thumbnail separately); it is
+scored against T's threshold, unchanged. Recomputed isolation margins reproduce T's exactly in every model (C0). The
+mean-image null (N) replaces every non-kept token by the mean of the image's own visual tokens, with its own threshold
+on T's absent-object questions; the front-end share under it was computed after N1 was scored (post hoc). K uses the
+saved POPE test scores of Q and its development threshold $\tau_Q$ from F2.
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{C and K. In-view misses read as present from their own tokens, from the shifted footprint (same count and
+shape, elsewhere in the image) and their difference (C1, bold: CI above zero); own-specific: readable from their own
+tokens and not from the shifted footprint (C2); hits read from the shifted footprint. Right: share of misses the
+read-out Q recovers at $\tau_Q$, among misses readable and unreadable from their own tokens (count).}
+\label{tab:w1c}
+\resizebox{\linewidth}{!}{\input{tables/review_w1c}}
+\end{table}
+
 \subsection{The refit as a weight edit (M1, B9, B10)}
 \label{app:edit}
 Rules in \texttt{docs/superpowers/specs/2026-12-28-head-edit.md}, written after B8 and before these scores. The

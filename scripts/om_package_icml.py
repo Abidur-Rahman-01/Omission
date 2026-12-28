@@ -32,6 +32,7 @@ SUPPLEMENT_GLOBS = [
     "outputs/omission/universality.json", "outputs/omission/*/analysis*.json",
     "outputs/omission/review/*.json", "outputs/omission/smolvlm/*.json", "outputs/omission/smolvlm/margins_test.jsonl",
     "outputs/omission/review/w1/*/plan.json", "outputs/omission/review/w1/*/results.jsonl",
+    "outputs/omission/review/w1/*/plan_other.json", "outputs/omission/review/w1/*/results_b.jsonl",
     "outputs/readback/*/results.json", "outputs/readback/*/test_scores.npz", "outputs/rethink/*/scores/*.jsonl",
 ]
 EXCLUDE = re.compile(r"__pycache__|om_cor|om_woodpecker|om_complete|om_package|om_detect_vocab|amber_metric")
@@ -56,6 +57,8 @@ Label-free read-outs (L, LA):    python scripts/om_review_labelfree.py; python s
                                  --sets fresh2 (GPU), then python scripts/om_review_lookagain.py
 Token sufficiency (T0-T4, S):   python scripts/om_w1_plan.py (plan; SHA-256 in the spec), python scripts/om_w1_gpu.py
                                  --model qwen (GPU), then python scripts/om_w1_eval.py
+Leakage, second null, link (C, N, K): python scripts/om_w1b_plan.py, python scripts/om_w1b_gpu.py --model qwen
+                                 (GPU), then python scripts/om_w1b_eval.py
 Re-run the read-out controls:    python scripts/om_baselines_gpu.py --model qwen  (GPU)  then
                                  python scripts/om_baselines_eval.py
 Raw features (~650 GB of hidden states) are not included; scripts/readback_extract.py and scripts/om_run.py

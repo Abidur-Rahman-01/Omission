@@ -76,9 +76,12 @@ F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3
 R4 & Is each miss cropped, not encoded or lost later? & probe: mostly cropped or not encoded & \checkmark \\
 T1--T2 & Is the token map right; can the LM read objects this size alone? & \res{all}{nTOne}, \res{all}{nTTwo} of 4 & \checkmark \\
 T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
+C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\
+N1 & Does T's readable share hold with a mean-image null? & lower; outside T's CI in \res{all}{nNOneOutside} & \checkmark \\
 \multicolumn{4}{@{}l}{\emph{Claim 3: the read-out misses small objects the final state holds}} \\
 F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
 F2--F3 & Does answering from Q raise small-object recall at the same FPR? & yes, 4 of 4 & \checkmark \\
+K1 & Does Q recover the misses readable from their own tokens more often? & yes, pooled \res{all}{kOne} points & \checkmark \\
 B1 & \ldots beyond the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
 B2, B5 & \ldots beyond VCD and IRI? & VCD 4 of 4; IRI Qwen2.5-VL-3B & \\
 B3 & \ldots under a second prompt template? & \res{all}{nB3} of 4 & \\

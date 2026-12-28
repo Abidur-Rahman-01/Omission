@@ -4,11 +4,13 @@
 may still hold the evidence in a form our probes cannot read; the token-sufficiency test (T) shows how much this
 matters, since the model's own language model reads about half of the misses our encoder probe called not encoded.
 For R1, wider grids, four times the data and a non-linear probe left Qwen2.5-VL's verdict unchanged and found a gap
-in LLaVA-1.5; InternVL3-8B was tested with linear probes only. T has its own limits. An isolated input, one object's tokens among blank-image tokens, is not one the model was
-trained on; we control for this with a threshold set on absent objects asked about the same isolated tokens and with
-size-matched hits, which are read \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of the time, but ``readable alone''
-is a property of this input. A miss that is not readable alone may still be encoded in tokens outside the object's
-box, which T counts as front end. InternVL3-8B has 19 misses, too few for T to decide anything.
+in LLaVA-1.5; InternVL3-8B was tested with linear probes only. T has its own limits. An isolated input, one object's tokens among null tokens, is not one the model was trained
+on; we control for this with a threshold set on absent objects asked about the same isolated tokens, with
+size-matched hits, and with the same footprint moved elsewhere, which is almost never read as the target (C1). The
+readable share does depend on the null: replacing the blank-image null by the image's mean token lowers it in every
+model, beyond T's CI in \res{all}{nNOneOutside} (N1), so we report both and claim only the range. A miss that is not
+readable alone may still be encoded in tokens outside the object's box, which T counts as front end. InternVL3-8B has
+19 misses, too few for T to decide anything.
 
 \paragraph{The read-out repair is trained and task-specific.} It needs labelled presence questions from the
 target domain; neither the model's confident answers nor its look-again view can stand in for them (L, LA): about a thousand on COCO (B7); fitted on COCO it does not transfer to AMBER (B4, B9), and for
@@ -32,10 +34,11 @@ and all other analyses are labelled descriptive or post hoc.
 \label{sec:conclusion}
 Holding task, supervision and metric fixed, we find that token coverage predicts which objects a VLM omits, but not
 where they are lost. With the model's own language model as the reader, \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%
-of misses are cropped away or unreadable from their own tokens; the levers that reach them, more resolution or tiles,
-add false positives, and undoing LLaVA-1.5's centre crop is the one free fix. In roughly half of the in-view misses
-the object's own tokens suffice and the language model loses them in context; part of that evidence survives to the
-last prompt token, off the direction the yes/no answer reads, where calibrating the answer cannot recover it and a
-presence read-out fitted on in-domain labels can, though not across datasets and not as an edit of the shared
+of misses are cropped away or unreadable from their own tokens (\res{all}{nFrontMin}--\res{all}{nFrontMax}\% with a
+mean-image null); the levers that reach them, more resolution or tiles,
+add false positives, and undoing LLaVA-1.5's centre crop is the one free fix. In the rest the object's own tokens
+suffice, not its context, and the language model loses them among the image's other tokens; the read-out of the last
+prompt token recovers these misses more often than the others. That evidence lies off the direction the yes/no answer reads: calibrating the
+answer cannot recover it, and a presence read-out fitted on in-domain labels can, though not across datasets and not as an edit of the shared
 weights. For practitioners: count tokens, not pixels; check what your preprocessing crops; and before attributing
 omission to the encoder or to the language model, ask the model to read the object's tokens alone.

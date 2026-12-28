@@ -35,24 +35,28 @@ too weak a reader, we use the model's own language model as the reader. Our find
     \res{qwen7b}{recall@half} points (7B), and the Hugging Face LLaVA-1.5 centre crop alone causes
     \res{llava}{outofview}\% of that model's misses. More tokens are not a free fix: the one configuration that
     repairs omissions under our criterion adds false positives (\cref{sec:more-tokens}).
-  \item \textbf{About half of the in-view misses are lost inside the language model} (\cref{sec:tsuff}). An encoder
-    probe would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses at the front end. With
-    the model's own language model as the reader of only the object's visual tokens, size-matched hits are detected
-    \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of the time and \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\%
-    of in-view misses are too: their evidence was encoded, then lost among the image's other tokens. The measured
-    front-end share is \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%. No linear stage probe ranks presence better
-    than the answer overall, and a non-linear encoder probe does so in LLaVA-1.5 only (\cref{sec:r1}).
+  \item \textbf{Many in-view misses are lost inside the language model} (\cref{sec:tsuff}). An encoder probe would
+    place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses at the front end. With the model's own
+    language model as the reader of only the object's visual tokens, size-matched hits are detected
+    \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of the time, the same footprint moved elsewhere in the image
+    \res{all}{cShiftMin}--\res{all}{cShiftMax}\%, and \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of in-view misses
+    are detected too: their own evidence was encoded, then lost among the image's other tokens. The measured front-end
+    share is \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%, or \res{all}{nFrontMin}--\res{all}{nFrontMax}\% when the
+    other tokens are set to the image's mean. No linear stage probe ranks presence better than the answer overall, and
+    a non-linear encoder probe does so in LLaVA-1.5 only (\cref{sec:r1}).
   \item \textbf{The answer's direction misses small objects the final state holds} (\cref{sec:readout}). On small
     objects the last-token hidden state ranks presence better than the answer within category, on fresh images, in
     \res{all}{nFOne} of 4 models. Refitting only the yes/no unembedding rows recovers as much, and a probe that cannot
     see the answer's own direction still beats the answer in \res{all}{nMOneComp} of 4, while calibrations of the
-    answer cannot change its ranking within a category. The repair is narrow: it needs about a thousand labelled
+    answer cannot change its ranking within a category. The read-out recovers the misses whose own tokens suffice
+    more often than the others (\res{all}{kReadableMin}--\res{all}{kReadableMax}\% against
+    \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%). The repair is narrow: it needs about a thousand labelled
     in-domain questions, fails from COCO to AMBER, cannot be learned from the model's own answers or its own
     higher-resolution view, and as a weight edit changes answers to other yes/no questions.
 \end{enumerate}
 The upshot is a split diagnosis with measured shares. Misses that are cropped away or unreadable from their own
-tokens make up \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%; the lever that reaches them, more pixels, adds
-hallucinations. In the rest the evidence reaches the language model and is lost in context; part of it survives to
-the final state off the answer's direction, where a read-out fitted on in-domain labels recovers some of it. The view
-that the language model discards visual evidence holds for roughly half of the in-view misses, not as a general
-account.
+tokens make up \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\% (\res{all}{nFrontMin}--\res{all}{nFrontMax}\% with the
+stricter null); the lever that reaches them, more pixels, adds hallucinations. In the rest the object's own evidence
+reaches the language model and is lost in context; the read-out of the final state recovers these misses more often
+than the others, off the answer's direction, when it is fitted on in-domain labels. The view that the language model
+discards visual evidence holds for a substantial share of the in-view misses, not as a general account.

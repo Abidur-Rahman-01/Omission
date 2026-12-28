@@ -7,12 +7,14 @@ omission: miss probability falls log-linearly with the number of visual tokens a
 \res{llava}{outofview}\% of that model's misses. Coverage does not locate the misses. An encoder probe calls
 \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of them front-end losses, yet when the model's own
 language model sees only the object's tokens it detects \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the objects
-that probe calls not encoded (and \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits). Measured
-this way, \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\% of misses are cropped away or unreadable from their own
-tokens; in the rest the evidence reaches the language model and is lost in context. Part of it survives to the last
-prompt token, off the direction the answer reads: a linear read-out there ranks small objects better than the answer
-within category in 3 of 4 models (by 1.5--3.2 AUROC points), which no calibration can do, although most of its
-recall gain at the operating point is also available from recalibrating the answer per category. That repair needs
-about a thousand in-domain labels: it does not transfer from COCO to AMBER, label-free versions gain nothing, and as
-a weight edit it changes other answers. More visual tokens raise recall only at a hallucination cost.
+that probe calls not encoded, against \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits and
+\res{all}{cShiftMin}--\res{all}{cShiftMax}\% for the same footprint moved elsewhere in the image. Measured this way,
+\res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\% of misses are cropped away or unreadable from their own tokens
+(\res{all}{nFrontMin}--\res{all}{nFrontMax}\% when the other tokens are set to the image's mean instead of a blank
+image); in the rest the object's own evidence reaches the language model and is lost in context. A linear read-out
+of the last prompt token recovers \res{all}{kReadableMin}--\res{all}{kReadableMax}\% of these misses, against
+\res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the unreadable ones, and on small objects it ranks presence
+better than the answer within category in 3 of 4 models (by 1.5--3.2 AUROC points), along directions the answer does
+not read; at the operating point, recalibrating the answer per category gives most of its recall gain. The repair needs about a thousand in-domain labels and does not
+transfer from COCO to AMBER; label-free versions gain nothing, and as a weight edit it changes other answers.
 \end{abstract}

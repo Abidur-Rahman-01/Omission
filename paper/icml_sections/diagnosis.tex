@@ -93,7 +93,7 @@ misses only 19 objects, so its shares are imprecise.}
 \resizebox{\linewidth}{!}{\input{tables/r4_taxonomy}}
 \end{table}
 
-\subsection{T: the model's own language model reads half of the misses from their own tokens}
+\subsection{T: the model's own language model reads many misses from their own tokens}
 \label{sec:tsuff}
 A probe that misses an object may be a weak reader. The strongest reader of a model's visual tokens is its own
 language model, so we hold an object's visual tokens fixed, the same $k$ tokens with the same encoding at the same
@@ -115,8 +115,20 @@ away or unreadable from their own tokens is \res{llava}{wOneFront}~\res{llava}{w
 \res{qwen}{wOneProbeFront}, \res{qwen7b}{wOneProbeFront} and \res{internvl}{wOneProbeFront}\% by the probe. The probe
 taxonomy points the right way, misses it calls lost downstream are read more often
 (\res{llava}{wOneRld}, \res{qwen}{wOneRld}, \res{qwen7b}{wOneRld}\%), but it overstates the front end by
-\res{all}{wOneOverMin}--\res{all}{wOneOverMax} points. For roughly half of the in-view misses the evidence is in the object's own tokens and the language model
-loses it among the image's other tokens.
+\res{all}{wOneOverMin}--\res{all}{wOneOverMax} points. The tokens were encoded with the whole image in view, so they might carry scene gist rather than the object.
+They do not, to any measurable extent: the same footprint, same count and shape, moved elsewhere in the image is read
+as the target \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of the time for misses and
+\res{all}{cShiftHitsMin}--\res{all}{cShiftHitsMax}\% for hits (C1, committed before any of its forwards, holds in
+\res{all}{nCOneAll} of 4; \cref{tab:w1c}), and another object's tokens from the same image
+\res{all}{cOtherMin}--\res{all}{cOtherMax}\%. Misses readable from their own tokens and not from the shifted
+footprint make up \res{all}{cSpecificMin}--\res{all}{cSpecificMax}\% of in-view misses. The share depends on the null:
+with every other token set to the mean of the image's own tokens instead of a blank image's, size-matched hits are
+still read \res{all}{nMeanHitsMin}--\res{all}{nMeanHitsMax}\% of the time but not-encoded misses only
+\res{all}{nMeanNeMin}--\res{all}{nMeanNeMax}\% (N1, outside T's CI in \res{all}{nNOneOutside} models), and the
+front-end share rises to \res{llava}{nFront}, \res{qwen}{nFront}, \res{qwen7b}{nFront} and \res{internvl}{nFront}\%
+(post hoc). A mean-image background is closer to the full image, so the two nulls bracket the share: for \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\%
+of the in-view misses with the blank null and \res{all}{nRmissMin}--\res{all}{nRmissMax}\% with the mean null, the evidence is in the object's own tokens and the
+language model loses it among the image's other tokens.
 
 Encoding the object without its context does not help: with every pixel outside the object's boxes blanked, at the
 same token count, the language model reads only \res{all}{wOneEncHitMin}--\res{all}{wOneEncHitMax}\% of the hits and

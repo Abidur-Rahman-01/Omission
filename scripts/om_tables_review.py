@@ -293,6 +293,24 @@ def main():
             lo, hi = rng2(f)
             put("all", key + "Min", f"{lo:.0f}")
             put("all", key + "Max", f"{hi:.0f}")
+        fm = wb.get("front_share_meannull_posthoc")  # descriptive, post hoc (computed after N1 was scored)
+        if fm:
+            for m in MODELS:
+                put(m, "nFront", f"{fm[m]['estimate']:.0f}")
+                put(m, "nFrontCI", f"[{fm[m]['lo']:.0f}, {fm[m]['hi']:.0f}]")
+            w1n = json.loads((REV / "w1.json").read_text(encoding="utf-8"))
+            rm = {m: 100 - (fm[m]["estimate"] * w1n[m]["n"]["true_misses"] / 100 - w1n[m]["n"]["out_of_view"])
+                  / w1n[m]["n"]["inview_misses"] * 100 for m in MODELS}  # in-view misses readable under the mean null
+            put("all", "nRmissMin", f"{min(rm.values()):.0f}")
+            put("all", "nRmissMax", f"{max(rm.values()):.0f}")
+            put("all", "nFrontMin", f"{min(fm[m]['estimate'] for m in MODELS):.0f}")
+            put("all", "nFrontMax", f"{max(fm[m]['estimate'] for m in MODELS):.0f}")
+        put("all", "nCOneAll", str(sum(wb[m]["C1"]["holds"] for m in MODELS)))
+        for key, f in (("kReadable", lambda e: e["K"]["recovered_readable"]), ("kUnreadable", lambda e: e["K"]["recovered_unreadable"]),
+                       ("nMeanHits", lambda e: e["N1"]["hits_meannull"]["estimate"])):
+            lo, hi = rng2(f)
+            put("all", key + "Min", f"{lo:.0f}")
+            put("all", key + "Max", f"{hi:.0f}")
         put("all", "nCOne", str(wb["n_C1_powered"]))
         put("all", "nNOneOutside", str(wb["n_N1_outside"]))
         put("all", "kOne", sgn(wb["K1"]["pooled_readable_minus_unreadable"]["estimate"]))
