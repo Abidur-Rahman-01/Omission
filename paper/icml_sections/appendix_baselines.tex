@@ -1,3 +1,59 @@
+\section{The Read-out Repair in Detail (B2--B10, L, LA)}
+\label{app:repair}
+\label{sec:baselines}
+\Cref{sec:readout} summarises these controls; their full results follow. Rules for each are in
+\cref{app:baselines,app:review,app:edit,app:labelfree}.
+
+\paragraph{B2, B3, B5: decoding baselines and a second template.} VCD~\citep{leng2024vcd} raises small-object
+recall only by raising the FPR (\res{qwen}{bTwoVcdFpr} to \res{llava}{bTwoVcdFpr} points); at matched FPR it is no
+better than the answer, and Q beats it in all four models (\res{internvl}{bTwoQminusVcd} to
+\res{qwen7b}{bTwoQminusVcd} points; \cref{fig:readout}). On the POPE test set Q beats IRI~\citep{li2026fcct} for
+Qwen2.5-VL-3B but not LLaVA-1.5 (B5, \cref{tab:baselines-pope}). Asked ``Does the image contain a/an \ldots? Answer
+with yes or no.'', the unchanged probe still recalls \res{internvl}{bThreeGap} to \res{qwen7b}{bThreeGap} points more
+small objects than the rephrased answer at matched FPR (B3: \res{all}{nB3} of \res{all}{nB3Tested}).
+
+\paragraph{B4, B6, B7: the repair needs in-domain labels, but not many.} AMBER supplies
+\res{all}{amberQuestions} existence questions, \res{all}{amberNovelShare}\% of them about objects outside COCO's 80
+categories; it has no boxes, so all object sizes are pooled. Fitted on COCO, the probe does not beat AMBER's answer
+in any model (B4: \res{all}{nB4a} of \res{all}{nB4aTested}; \res{llava}{bFourAll} to \res{qwen7b}{bFourAll}
+points at matched FPR, \cref{tab:amber}). The evidence is there all the same: fitted on AMBER, cross-fitted by
+image, the probe recalls \res{internvl}{bSixQinMinusO} to \res{qwen}{bSixQinMinusO} points more than the answer
+at matched FPR, \res{internvl}{bSixQinMinusPin} to \res{qwen}{bSixQinMinusPin} more than the answer recalibrated
+with the same AMBER labels (B6a and B6b hold in \res{all}{nBSixa} and \res{all}{nBSixb} of 4 models), and
+\res{internvl}{bSixNovel} to \res{qwen}{bSixNovel} more on objects outside COCO's vocabulary. For categories absent
+from its training folds the gain persists in three models (\res{qwen}{bSixByObject} to \res{qwen7b}{bSixByObject})
+but not in LLaVA-1.5 (\res{llava}{bSixByObject}). On COCO, 1{,}000 labelled questions (about 170 images) give most
+of the full gain (B7: \res{llava}{bSevenQ1000}, \res{qwen}{bSevenQ1000}, \res{qwen7b}{bSevenQ1000} and
+\res{internvl}{bSevenQ1000} points against \res{llava}{bSevenQ9000}, \res{qwen}{bSevenQ9000},
+\res{qwen7b}{bSevenQ9000} and \res{internvl}{bSevenQ9000} with 9{,}000; \cref{tab:labels}).
+
+\paragraph{B9, B10: the refit is not a free weight edit.} The refit changes only the unembedding rows of the
+answer tokens, so it could be written into the weights. It should not be (\cref{tab:edit}). Fitted on COCO it fails on
+AMBER like the probe (B9 holds in \res{all}{nBNine} of 4; \res{all}{bNineMin} to \res{all}{bNineMax} points of
+recall at matched FPR), and with its COCO threshold the AMBER false-positive rate rises from
+\res{all}{bNineFprOMin}--\res{all}{bNineFprOMax}\% to \res{all}{bNineFprEditMin}--\res{all}{bNineFprEditMax}\%.
+Because ``yes'' and ``no'' answer every yes/no question, it also changes answers it was not fitted for: on AMBER's
+attribute, action, number and relation questions accuracy changes by \res{all}{bTenAccMin} to
+\res{all}{bTenAccMax} points and AUROC by \res{all}{bTenAucMin} to \res{all}{bTenAucMax}, with
+\res{all}{bTenFlipMin}--\res{all}{bTenFlipMax}\% of answers flipped; our non-inferiority rule (no more than one
+point lost) holds in \res{all}{nBTen} of 4 models (B10). The read-out loss is general, but its repair is a read-out for presence
+questions, fitted on labels from the target domain and applied only to those questions.
+
+\paragraph{L, LA: two label-free read-outs fail.} Could the repair do without labels, so that it can be fitted on any
+dataset? We tested two read-outs of the final state that use none, with rules fixed in advance
+(\cref{app:labelfree}): a fixed penalty, and a threshold set to the answer's yes-rate on unlabelled questions. SC
+learns from the model's own confident answers. It agrees with at least \res{all}{scPseudoMin}\% of them and relearns
+the answer: no within-category gain on COCO's small objects (L1: \res{all}{nLOne} of 4) and at most
+\res{all}{scMax} points of AMBER recall (L2: \res{all}{nLTwo}, L3: \res{all}{nLThree} of 4), \res{all}{scQinGapMin}
+to \res{all}{scQinGapMax} points behind the supervised AMBER probe. LA learns instead from the model's own look-again
+view (\cref{sec:r3}), which gives small objects more tokens. It holds in \res{all}{nLAOne},
+\res{all}{nLATwo} and \res{all}{nLAThree} of 4 models (LA1--LA3; \cref{tab:labelfree}). In Qwen2.5-VL-7B it does
+raise small-object recall by \res{qwen7b}{laOneRecall}~\res{qwen7b}{laOneRecallCI} points at the same FPR, but with no
+gain within category, as a label-free recalibration would; it still loses to the answer on AMBER. On AMBER even the teacher sees little that the
+answer does not (Qwen2.5-VL-3B recall \res{qwen}{laTeachRecall}\% against \res{qwen}{laAnsRecall}\%). What the answer
+misses is not in the model's own outputs, even at higher resolution; recovering it took labels.
+
+
 \section{Read-out Baselines, Template and Transfer (B1--B5)}
 \label{app:baselines}
 These analyses add controls to the pre-registered read-out test and change none of its rules or verdicts. Their

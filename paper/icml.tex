@@ -1,5 +1,6 @@
 \documentclass{article}
-% ICML 2027 submission. Build: latexmk -pdf icml.tex (needs icml2027.sty, icml2027.bst next to this file).
+% ICML 2027 submission (double-blind: the template prints "Anonymous Authors").
+% Named version with the real authors: build icml_named.tex. Build: latexmk -pdf icml.tex
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -27,14 +28,17 @@
 \begin{document}
 
 \twocolumn[
-  \icmltitle{Where Omission Is Born: Token Coverage Decides What VLMs Miss,\\
-    and the Read-out Drops Small Objects They Have Seen}
+  \icmltitle{Where Omission Is Born: Token Coverage, Lost Context\\
+    and the Read-out in Vision-Language Models}
   \icmlsetsymbol{equal}{*}
   \begin{icmlauthorlist}
-    \icmlauthor{Anonymous Authors}{anon}
+    \icmlauthor{Md Abidur Rahman}{ruet}
+    \icmlauthor{Md Nahiduzzaman}{rmit}
   \end{icmlauthorlist}
-  \icmlaffiliation{anon}{Anonymous Institution}
-  \icmlcorrespondingauthor{Anonymous Authors}{anon@anon.org}
+  \icmlaffiliation{ruet}{Rajshahi University of Engineering and Technology, Rajshahi, Bangladesh}
+  \icmlaffiliation{rmit}{School of Computing Technologies, RMIT University, Melbourne, Australia}
+  % TODO(authors): replace with the corresponding author's e-mail before a named release.
+  \icmlcorrespondingauthor{Md Abidur Rahman}{\textit{e-mail to be added}}
   \icmlkeywords{vision-language models, object omission, probing, hallucination, pre-registration}
   \vskip 0.3in
 ]
@@ -47,7 +51,6 @@
 \input{icml_sections/method}
 \input{icml_sections/diagnosis}
 \input{icml_sections/readout}
-\input{icml_sections/moretokens}
 \input{icml_sections/discussion}
 
 \input{icml_sections/statements}

@@ -17,7 +17,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STAMP = (2027, 1, 1, 0, 0, 0)
-IDENTIFYING = re.compile(rb"khaled|zinnurine|abidur|sadik|ruet|USERAS|@gmail|\.ac\.bd", re.IGNORECASE)
+IDENTIFYING = re.compile(rb"khaled|zinnurine|abidur|sadik|ruet|nahiduzzaman|rajshahi|rmit|USERAS|@gmail|\.ac\.bd", re.IGNORECASE)
+# The submission sources keep the anonymous author block that the template prints in review mode.
+ANON_AUTHORS = (b"    \\icmlauthor{Anonymous Authors}{anon}\n  \\end{icmlauthorlist}\n"
+                b"  \\icmlaffiliation{anon}{Anonymous Institution}\n"
+                b"  \\icmlcorrespondingauthor{Anonymous Authors}{anon@anon.org}\n")
 
 PAPER = ["paper/icml.tex", "paper/icml.pdf", "paper/icml.bbl", "paper/refs.bib", "paper/icml2027.sty",
          "paper/icml2027.bst", "paper/fancyhdr.sty", "paper/algorithm.sty", "paper/algorithmic.sty"]
@@ -92,7 +96,16 @@ def main():
         path = ROOT / rel
         if not path.exists():
             raise FileNotFoundError(f"{rel} is missing: build the PDF first")
-        paper["where_omission_is_born/" + rel.removeprefix("paper/")] = path.read_bytes()
+        data = path.read_bytes()
+        if rel == "paper/icml.tex":  # strip the real author block from the zipped source
+            data = data.replace(b"\r\n", b"\n")
+            a = data.index(b"    \\icmlauthor{")
+            b = data.index(b"\n", data.index(b"\\icmlcorrespondingauthor")) + 1
+            data = data[:a] + ANON_AUTHORS + data[b:]
+            data = re.sub(rb"  % TODO\(authors\)[^\n]*\n", b"", data)
+        if IDENTIFYING.search(data) and not rel.endswith(".pdf"):
+            raise SystemExit(f"identifying strings in paper source {rel}")
+        paper["where_omission_is_born/" + rel.removeprefix("paper/")] = data
     write(ROOT / "release/icml2027_paper.zip", paper)
 
     supplement = {"supplement/README.txt": README.encode("utf-8")}

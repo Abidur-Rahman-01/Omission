@@ -1,65 +1,27 @@
-\section{Why VLMs Omit Objects}
+\section{Claim 1: Token Coverage Predicts Omission}
 \label{sec:diagnosis}
+\label{sec:r2}
+We start with the simplest question: does the number of visual tokens an object gets predict whether the model
+misses it? It does, strongly and causally, and adding tokens is not a free way out.
 Numbers are on the POPE test images with RePOPE labels (\emph{all}: 4{,}779 unique questions) unless marked;
 brackets are 95\% image-clustered CIs. Every number in the paper is generated from the saved results by the
 released scripts.
 
-\subsection{R1: the encoder--LLM gap depends on the front end}
-\label{sec:r1}
-\Cref{fig:stages} compares each stage's probe with the answer (per-stage numbers in \cref{tab:r1}). In
-\res{all}{nNoLoss} of \res{all}{nModels} models no stage meets the pre-registered criterion: \textsc{no detectable
-downstream loss}. Under matched supervision the encoder output E trails the answer, by \res{llava}{EDelta} AUROC
-points in LLaVA-1.5 and \res{internvl}{EDelta} in InternVL3-8B, but that deficit belongs to the probe: it shrinks
-as probe-training images are added (\cref{tab:lc}), and with all 80 COCO labels the best token stage reaches parity
-in LLaVA-1.5 (\res{llava}{bestStageDelta}~\res{llava}{bestStageDeltaCI}) and Qwen2.5-VL-3B
-(\res{qwen}{bestStageDelta}~\res{qwen}{bestStageDeltaCI}). The last-token probe Q matches the answer to within half
-a point in every model.
-
-A null can come from a weak reader, so we strengthened the encoder reader: 80 labels, four times the training
-images and a non-linear token MLP (\cref{app:probes}). It beats LLaVA-1.5's answer by
-\res{llava}{xEmlp}~\res{llava}{xEmlpCI} points but not Qwen2.5-VL's (\res{qwen}{xEmlp}, \res{qwen7b}{xEmlp}), and a
-pre-registered test on fresh images (F5) replicates this: LLaVA-1.5's encoder beats its answer within category by
-\res{llava}{fEncAll}~\res{llava}{fEncAllCI}, neither Qwen2.5-VL model's does (\res{qwen}{fEncAll},
-\res{qwen7b}{fEncAll}). The gap thus appears with LLaVA-1.5's frozen CLIP encoder and small projector, not with
-Qwen2.5-VL's jointly trained encoder; with two designs we cannot say which difference causes it.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{stage_deltas}
-\caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage
-ranks presence worse than the answer. Token stages use matched supervision.}
-\label{fig:stages}
-\end{figure}
-
-\subsection{R2: misses follow the number of visual tokens on the object}
-\label{sec:r2}
-The probability that a model misses a RePOPE-confirmed object falls with its token coverage $k$ in every
-configuration (\res{all}{nLawHolds} of \res{all}{nLaw}; \cref{fig:law}, \cref{tab:r2}). In Qwen2.5-VL-3B
-\texttt{base}, objects covering one to four tokens are missed about half the time, objects covering more than 64
-tokens about 1\% of the time. Coverage is more than a proxy for size in two ways.
-
-\emph{Its slope is shared by the four models, not by a fifth.} The pre-registered universality test, one shared
-curve for the \uniNModels{} default configurations, is rejected ($\chi^2=\uniChi$, df~\uniDf). A post-hoc
-decomposition (\cref{app:amendments}) places the difference in the intercepts: model-specific slopes do not improve on
-one common slope ($\chi^2=\uniSlopeChi$, df~\uniSlopeDf, $p=\uniSlopeP$; common slope $\uniCommonSlope$), whereas on
-relative object area the models lie far apart ($\chi^2=\uniAreaChi$). To test this we added a fifth model with a
-different developer, encoder, language model and token compression, SmolVLM (384-px tiles, $3{\times}3$ pixel
-shuffle to 81 tokens per tile; \cref{app:smolvlm}), with the prediction fixed in advance. The law holds for it
-(slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}), but the slope is shallower than the others'
-(\res{all}{fourSlopeMin} to \res{all}{fourSlopeMax}), and a common slope is rejected for the five models
-($\chi^2=\res{all}{uniFiveSlopeChi}$, df~4, $p=\res{all}{uniFiveSlopeP}$). Token coverage still brings the five
-curves closer together than relative area does ($\chi^2=\res{all}{uniFiveTokChi}$ against
-\res{all}{uniFiveAreaChi} for one shared curve), but the number of tokens an object needs depends on how much each
-token compresses.
-
-\emph{Out of sample it gets the direction right and the size in half of the cases.} From each model's default fit
-alone, coverage predicts the sign of every intervention's change in miss rate (\res{all}{nOos} of
-\res{all}{nOos}), and its size inside the observed CI in \res{all}{nOosHolds}: halving Qwen's resolution (3B:
-predicted \res{qwen}{pred@half}\%, observed \res{qwen}{obs@half}\%; 7B: \res{qwen7b}{pred@half}\% vs.\
-\res{qwen7b}{obs@half}\%) and removing LLaVA-1.5's centre crop (\res{llava}{pred@pad}\% vs.\
-\res{llava}{obs@pad}\%). It over-predicts the benefit of doubling Qwen's resolution (3B: \res{qwen}{pred@high}\%
-vs.\ \res{qwen}{obs@high}\%) and the cost of InternVL3's single view (\res{internvl}{pred@low}\% vs.\
-\res{internvl}{obs@low}\%): extra tokens on an object help less than the law extrapolates.
+\paragraph{R2: misses follow the number of visual tokens on the object.} The probability that a model misses a
+RePOPE-confirmed object falls with its token coverage $k$ in every configuration (\res{all}{nLawHolds} of
+\res{all}{nLaw}; \cref{fig:law}, \cref{tab:r2}). In Qwen2.5-VL-3B \texttt{base}, objects covering one to four tokens
+are missed about half the time, objects covering more than 64 tokens about 1\% of the time. Coverage is more than a
+proxy for size: the pre-registered single curve for the four models is rejected ($\chi^2=\uniChi$, df~\uniDf), but
+the difference lies in the intercepts, and the four share one slope (model-specific slopes do not improve the fit, $\chi^2=\uniSlopeChi$,
+df~\uniSlopeDf, $p=\uniSlopeP$; post hoc, \cref{app:amendments}), whereas on relative object area they lie far apart
+($\chi^2=\uniAreaChi$). A fifth model with a different developer, encoder and token compression, SmolVLM
+(\cref{app:smolvlm}), obeys the law (slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}) but with a shallower slope,
+so a common slope is rejected for five models ($p=\res{all}{uniFiveSlopeP}$): how many tokens an object needs
+depends on how much each token compresses. From each model's default fit alone, coverage predicts the sign of every
+intervention's change in miss rate (\res{all}{nOos} of \res{all}{nOos}) and its size within the CI in
+\res{all}{nOosHolds}; extra tokens help less than it extrapolates. In greedy captions, too, an object is less likely
+to be left out the more tokens it covers (\res{all}{nCapLawHolds} of \res{all}{nCapLaw} configurations;
+\cref{app:chair}).
 
 \begin{figure}[t]
 \centering
@@ -69,71 +31,92 @@ lines: logistic fits on $\log_2(1+k)$).}
 \label{fig:law}
 \end{figure}
 
-\subsection{R3--R4: taking tokens away causes omission; an encoder probe overstates the front end}
+\paragraph{R3: tokens are causal, and more tokens are not a free fix.}
 \label{sec:r3}
-\label{sec:r4}
+\label{sec:more-tokens}
 Within a model only the image-to-token configuration changes (\cref{tab:r3}). At half resolution, recall of the two
 smallest area fifths drops by \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} points for Qwen2.5-VL-3B and
-\res{qwen7b}{recall@half}~\res{qwen7b}{recall@halfCI} for the 7B model while the FPR does not move
-(\res{qwen}{fpr@half} and \res{qwen7b}{fpr@half}); one tile instead of InternVL3's tiling costs
-\res{internvl}{recall@low}~\res{internvl}{recall@lowCI}.
-
-\Cref{tab:r4} classifies every miss of a RePOPE-confirmed object in the default configuration. In LLaVA-1.5,
-\res{llava}{outofview}\% of the misses are objects the HF centre crop removes from the input, which the original
-preprocessing would have kept. Of the rest, the pre-registered encoder probe calls most \emph{not encoded}. That call
-rests on the probe: across five probe families and thresholds from half to twice the answer's FPR, the share of misses
-cropped away or not encoded ranges from \res{all}{rFourFrontLo} to \res{all}{rFourFrontHi}\% (\cref{tab:r4s}), and the
-probe ranks presence no better than the answer overall (R1). The next test replaces the probe with the model itself.
+\res{qwen7b}{recall@half}~\res{qwen7b}{recall@halfCI} for the 7B model while the FPR does not move; one tile instead
+of InternVL3's tiling costs \res{internvl}{recall@low}~\res{internvl}{recall@lowCI}. Adding tokens raises recall,
+but the one configuration that repairs omissions under R3 pays for it: LLaVA-1.5 with $2{\times}2$ tiles recovers
+\res{llava}{recall@tiles}~\res{llava}{recall@tilesCI} points of small-object recall and raises the FPR by
+\res{llava}{fpr@tiles}~\res{llava}{fpr@tilesCI}; Qwen2.5-VL at $\times2$ gains less than the 5-point bar
+(\res{qwen}{recall@high}, \res{qwen7b}{recall@high}) and loses DASH-B AUROC. The one free fix is undoing a default:
+the Hugging Face LLaVA-1.5 processor centre-crops, which removes the objects behind \res{llava}{outofview}\% of that
+model's misses, and padding instead recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} points at no FPR cost.
+\label{sec:r5}
+Spending the rich view only where the cheap margin is uncertain (R5, \cref{app:ebr}) works in \res{all}{nEbrWorks} of
+\res{all}{nModels} models: near the threshold the margin does not separate a missed small object from an absent one
+that more resolution will hallucinate (\cref{app:flips}).
 
 \begin{table}[t]
 \centering\small
-\caption{R4. Misses of RePOPE-confirmed objects in each default configuration (share, 95\% CI). InternVL3-8B
-misses only 19 objects, so its shares are imprecise.}
-\label{tab:r4}
-\resizebox{\linewidth}{!}{\input{tables/r4_taxonomy}}
+\caption{R3. Interventions against each default configuration: recall of the two smallest area fifths and FPR at
+margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3.}
+\label{tab:r3}
+\resizebox{\linewidth}{!}{\input{tables/r3_resolution}}
 \end{table}
 
-\subsection{T: the model's own language model reads many misses from their own tokens}
+\section{Claim 2: Where Misses Are Lost}
+\label{sec:where}
+Coverage tells us \emph{which} objects are missed, not \emph{where} they are lost. An object with few tokens may
+never be encoded, or it may be encoded and then overlooked by the language model. Probes cannot settle this on their
+own, so we end by asking the model itself.
+
+\paragraph{R1: no general encoder--LLM gap.}
+\label{sec:r1}
+Under matched supervision, no stage's probe ranks presence better than the answer in any of the \res{all}{nModels}
+models (\cref{fig:stages}; \cref{tab:r1}). The encoder probe's deficit belongs to the probe: it shrinks with more
+training images (\cref{tab:lc}), and with all 80 COCO labels the best token stage reaches parity in LLaVA-1.5 and
+Qwen2.5-VL-3B. A stronger, non-linear encoder reader (\cref{app:probes}) beats LLaVA-1.5's answer by
+\res{llava}{xEmlp}~\res{llava}{xEmlpCI} points, also on fresh images (F5: \res{llava}{fEncAll}~\res{llava}{fEncAllCI}
+within category), but not Qwen2.5-VL's, so whether the encoder holds more than the answer uses depends on the front
+end. Ranking all questions, however, says little about the misses themselves.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{stage_deltas}
+\caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage
+ranks presence worse than the answer. Token stages use matched supervision.}
+\label{fig:stages}
+\end{figure}
+
+\paragraph{R4: an encoder probe would put most misses at the front end.}
+\label{sec:r4}
+Classifying each miss with the pre-registered encoder probe (\cref{tab:r4}), \res{llava}{outofview}\% of LLaVA-1.5's
+misses are cropped away and most of the rest in every model are \emph{not encoded}:
+\res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses in total. But the call rests on the probe:
+across five probe families and three thresholds the share ranges from \res{all}{rFourFrontLo} to
+\res{all}{rFourFrontHi}\% (\cref{tab:r4s}), and the probe ranks presence no better than the answer (R1).
+
+\paragraph{T: the model's own language model as the reader.}
 \label{sec:tsuff}
-A probe that misses an object may be a weak reader. The strongest reader of a model's visual tokens is its own
-language model, so we hold an object's visual tokens fixed, the same $k$ tokens with the same encoding at the same
-positions, and replace every other visual token by the token the model produces at that position for a blank image
-of the same size (\emph{isolation}; rules T0--T4 committed before any forward, \cref{app:tsuff}). A miss is
-\emph{readable from its own tokens} if its isolated margin exceeds a threshold set, at the answer's FPR, on absent
-objects asked about the same isolated tokens. For each miss we draw two hits with the same coverage.
+The strongest reader of a model's visual tokens is its own language model. We hold an object's visual tokens fixed,
+the same $k$ tokens with the same encoding at the same positions, and replace every other visual token by the token
+the model produces at that position for a blank image of the same size (\emph{isolation}; rules committed before any
+forward, \cref{app:tsuff}). A miss is \emph{readable from its own tokens} if its isolated margin exceeds a threshold set,
+at the answer's FPR, on absent objects asked about the same isolated tokens.
 
 The test is valid in every model (\cref{tab:w1}). Nulling an object's own tokens lowers a hit's margin by
-\res{all}{wOneToneMin}--\res{all}{wOneToneMax} logits more than nulling as many random tokens (T1), so the token map
-is right; and the language model reads \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits from
-their tokens alone, so it can read objects of this size (T2 holds in \res{all}{nTTwo} of 4; InternVL3-8B, with 19
-misses, has a CI touching zero). It also reads \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses the encoder
-probe called not encoded. Our pre-registered test of a front-end account (T3: fewer than half readable, CI below
-50\%) therefore holds in no model, and is refuted in none: the CIs span 50\%. The measured share of misses cropped
-away or unreadable from their own tokens is \res{llava}{wOneFront}~\res{llava}{wOneFrontCI} (LLaVA-1.5, crop included),
-\res{qwen}{wOneFront}~\res{qwen}{wOneFrontCI}, \res{qwen7b}{wOneFront}~\res{qwen7b}{wOneFrontCI} and
-\res{internvl}{wOneFront}~\res{internvl}{wOneFrontCI}\%, against \res{llava}{wOneProbeFront},
-\res{qwen}{wOneProbeFront}, \res{qwen7b}{wOneProbeFront} and \res{internvl}{wOneProbeFront}\% by the probe. The probe
-taxonomy points the right way, misses it calls lost downstream are read more often
-(\res{llava}{wOneRld}, \res{qwen}{wOneRld}, \res{qwen7b}{wOneRld}\%), but it overstates the front end by
-\res{all}{wOneOverMin}--\res{all}{wOneOverMax} points. The tokens were encoded with the whole image in view, so they might carry scene gist rather than the object.
-They do not, to any measurable extent: the same footprint, same count and shape, moved elsewhere in the image is read
-as the target \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of the time for misses and
-\res{all}{cShiftHitsMin}--\res{all}{cShiftHitsMax}\% for hits (C1, committed before any of its forwards, holds in
-\res{all}{nCOneAll} of 4; \cref{tab:w1c}), and another object's tokens from the same image
-\res{all}{cOtherMin}--\res{all}{cOtherMax}\%. Misses readable from their own tokens and not from the shifted
-footprint make up \res{all}{cSpecificMin}--\res{all}{cSpecificMax}\% of in-view misses. The share depends on the null:
-with every other token set to the mean of the image's own tokens instead of a blank image's, size-matched hits are
-still read \res{all}{nMeanHitsMin}--\res{all}{nMeanHitsMax}\% of the time but not-encoded misses only
-\res{all}{nMeanNeMin}--\res{all}{nMeanNeMax}\% (N1, outside T's CI in \res{all}{nNOneOutside} models), and the
-front-end share rises to \res{llava}{nFront}, \res{qwen}{nFront}, \res{qwen7b}{nFront} and \res{internvl}{nFront}\%
-(post hoc). A mean-image background is closer to the full image, so the two nulls bracket the share: for \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\%
-of the in-view misses with the blank null and \res{all}{nRmissMin}--\res{all}{nRmissMax}\% with the mean null, the evidence is in the object's own tokens and the
-language model loses it among the image's other tokens.
+\res{all}{wOneToneMin}--\res{all}{wOneToneMax} logits more than nulling as many random tokens (T1), so the token map is
+right, and the language model reads \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits from their
+tokens alone (T2). It also reads \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses the encoder probe called not
+encoded, so the pre-registered front-end account (T3: fewer than half readable) holds in no model; it is refuted in
+none either, as the CIs span 50\%. The reading comes from the object, not from scene context leaking into its tokens:
+the same footprint moved elsewhere in the image is read as the target \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of
+the time (C1 holds in \res{all}{nCOneAll} of 4; \cref{tab:w1c}).
 
-Encoding the object without its context does not help: with every pixel outside the object's boxes blanked, at the
-same token count, the language model reads only \res{all}{wOneEncHitMin}--\res{all}{wOneEncHitMax}\% of the hits and
-fewer misses than under isolation (S, \cref{app:tsuff}). The encoder's view of the scene is part of what it encodes
-about the object.
+\emph{How many misses are lost inside the language model depends on the null.} With the blank-image null, the share of
+misses cropped away or unreadable from their own tokens is \res{llava}{wOneFront}, \res{qwen}{wOneFront},
+\res{qwen7b}{wOneFront} and \res{internvl}{wOneFront}\% (LLaVA-1.5's includes the crop), against
+\res{llava}{wOneProbeFront}, \res{qwen}{wOneProbeFront}, \res{qwen7b}{wOneProbeFront} and \res{internvl}{wOneProbeFront}\%
+by the probe. With every other token set to the mean of the image's own tokens, closer to the full image, hits are
+still read \res{all}{nMeanHitsMin}--\res{all}{nMeanHitsMax}\% of the time but misses less often (N1), and the share
+rises to \res{llava}{nFront}, \res{qwen}{nFront}, \res{qwen7b}{nFront} and \res{internvl}{nFront}\% (post hoc). For
+\res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of in-view misses under the blank null, and
+\res{all}{nRmissMin}--\res{all}{nRmissMax}\% under the mean null, the object's own tokens suffice and the language model
+loses the object among the image's other tokens. Encoding the object without its surroundings does not help: hits are
+then read only \res{all}{wOneEncHitMin}--\res{all}{wOneEncHitMax}\% of the time (S, \cref{app:tsuff}).
 
 \begin{table*}[t]
 \centering\small
@@ -142,11 +125,7 @@ misses (of them, not encoded under R4). T1: margin drop from nulling the object'
 many random tokens (logits). Readable: share whose isolated margin exceeds the threshold set at the answer's FPR on
 absent objects asked about the same isolated tokens; matched hits have the same coverage bins as the not-encoded
 misses. T2: matched hits minus not-encoded misses. Front-end share: out of view plus not encoded (R4 probe) or not
-readable (measured), over all true misses. Brackets: 95\% image-clustered CIs.}
+readable (measured, blank null), over all true misses. Brackets: 95\% image-clustered CIs.}
 \label{tab:w1}
 \resizebox{\textwidth}{!}{\input{tables/review_w1}}
 \end{table*}
-
-\paragraph{The law carries over to captions.} In greedy captions an annotated object is less likely to be left
-out the more tokens it covers: the omission slope on $\log_2(1+k)$ has its CI below zero in
-\res{all}{nCapLawHolds} of \res{all}{nCapLaw} captioned configurations (\cref{app:chair}).

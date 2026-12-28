@@ -1,20 +1,17 @@
 \begin{abstract}
-Vision-language models (VLMs) omit objects that are in the image, and recent work blames the language model for
-discarding visual evidence. We trace each present object from the visual tokens it covers to the yes/no answer in
-four open VLMs, under matched supervision, with rules committed before their tests. Token coverage predicts
-omission: miss probability falls log-linearly with the number of visual tokens an object covers in all
-\res{all}{nLaw} configurations and a fifth model, and the Hugging Face LLaVA-1.5 centre crop alone causes
-\res{llava}{outofview}\% of that model's misses. Coverage does not locate the misses. An encoder probe calls
-\res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of them front-end losses, yet when the model's own
-language model sees only the object's tokens it detects \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the objects
-that probe calls not encoded, against \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits and
-\res{all}{cShiftMin}--\res{all}{cShiftMax}\% for the same footprint moved elsewhere in the image. Measured this way,
-\res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\% of misses are cropped away or unreadable from their own tokens
-(\res{all}{nFrontMin}--\res{all}{nFrontMax}\% when the other tokens are set to the image's mean instead of a blank
-image); in the rest the object's own evidence reaches the language model and is lost in context. A linear read-out
-of the last prompt token recovers \res{all}{kReadableMin}--\res{all}{kReadableMax}\% of these misses, against
-\res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the unreadable ones, and on small objects it ranks presence
-better than the answer within category in 3 of 4 models (by 1.5--3.2 AUROC points), along directions the answer does
-not read; at the operating point, recalibrating the answer per category gives most of its recall gain. The repair needs about a thousand in-domain labels and does not
-transfer from COCO to AMBER; label-free versions gain nothing, and as a weight edit it changes other answers.
+Vision-language models (VLMs) omit objects that are in the image, and recent work blames the language model. We
+trace each present object from its visual tokens to the yes/no answer in four open VLMs, under matched supervision and
+rules committed before their tests. First, token coverage predicts omission: miss probability falls log-linearly with
+the number of visual tokens an object covers, in all \res{all}{nLaw} configurations and a fifth model, and the Hugging
+Face LLaVA-1.5 centre crop alone causes \res{llava}{outofview}\% of that model's misses. Second, coverage does not locate
+the misses. Given only an object's own tokens, the model's language model detects
+\res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits, \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of the
+same footprint moved elsewhere, and \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses an encoder probe calls
+not encoded. Depending on the null token, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses are cropped away or
+unreadable from their own tokens; the rest are lost in context inside the language model. Third, a linear read-out of
+the last prompt token recovers those misses more often than the others (\res{all}{kReadableMin}--\res{all}{kReadableMax}\%
+against \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%) and ranks small objects better than the answer within
+category in 3 of 4 models, along directions the answer does not read; at the operating point, recalibrating the
+answer gives most of its recall gain. It needs about a thousand in-domain labels,
+does not transfer across datasets, and as a weight edit changes other answers.
 \end{abstract}
