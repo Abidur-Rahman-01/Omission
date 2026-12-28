@@ -266,6 +266,51 @@ def main():
                 T.append("\\midrule")
         T += ["\\bottomrule", "\\end{tabular}"]
         (TAB / "review_w1b.tex").write_text("\n".join(T) + "\n", encoding="utf-8")
+    w1b_path = REV / "w1b.json"
+    if w1b_path.exists() and "K1" in json.loads(w1b_path.read_text(encoding="utf-8")):  # C, N, K (spec 2026-12-29-leakage-link.md)
+        wb = json.loads(w1b_path.read_text(encoding="utf-8"))
+        pct = lambda e: f"{e['estimate']:.0f}"
+        pci = lambda e: f"[{e['lo']:.0f}, {e['hi']:.0f}]"
+        for m in MODELS:
+            e = wb[m]
+            put(m, "cOneGap", sgn(e["C1"]["own_minus_shift_misses"]["estimate"]))
+            put(m, "cOneGapCI", ci(e["C1"]["own_minus_shift_misses"]))
+            put(m, "cOwn", pct(e["C1"]["R_own"]))
+            put(m, "cShift", pct(e["C1"]["R_shift"]))
+            put(m, "cShiftHits", pct(e["C1"]["R_shift_hits"]))
+            put(m, "cSpecific", pct(e["C2"]["own_specific_misses"]))
+            put(m, "cSpecificCI", pci(e["C2"]["own_specific_misses"]))
+            put(m, "cOther", pct(e["C1b"]["R_other"]))
+            put(m, "nMeanNe", pct(e["N1"]["R_ne_meannull"]))
+            put(m, "kReadable", f"{e['K']['recovered_readable']:.0f}")
+            put(m, "kUnreadable", f"{e['K']['recovered_unreadable']:.0f}")
+        rng2 = lambda f: (min(f(wb[m]) for m in MODELS), max(f(wb[m]) for m in MODELS))
+        for key, f in (("cShift", lambda e: e["C1"]["R_shift"]["estimate"]),
+                       ("cShiftHits", lambda e: e["C1"]["R_shift_hits"]["estimate"]),
+                       ("cSpecific", lambda e: e["C2"]["own_specific_misses"]["estimate"]),
+                       ("cOther", lambda e: e["C1b"]["R_other"]["estimate"]),
+                       ("nMeanNe", lambda e: e["N1"]["R_ne_meannull"]["estimate"])):
+            lo, hi = rng2(f)
+            put("all", key + "Min", f"{lo:.0f}")
+            put("all", key + "Max", f"{hi:.0f}")
+        put("all", "nCOne", str(wb["n_C1_powered"]))
+        put("all", "nNOneOutside", str(wb["n_N1_outside"]))
+        put("all", "kOne", sgn(wb["K1"]["pooled_readable_minus_unreadable"]["estimate"]))
+        put("all", "kOneCI", ci(wb["K1"]["pooled_readable_minus_unreadable"]))
+        put("all", "kOneN", str(wb["K1"]["n_misses"]))
+        T = ["\\begin{tabular}{lccccccc}", "\\toprule",
+             " & \\multicolumn{4}{c}{In-view misses read as present (\\%)} & & \\multicolumn{2}{c}{Read-out Q recovers (\\%)} \\\\",
+             "\\cmidrule(lr){2-5}\\cmidrule(lr){7-8}",
+             "Model & own tokens & shifted footprint & C1: own $-$ shifted & own-specific (C2) & hits, shifted & readable & unreadable \\\\",
+             "\\midrule"]
+        for m in MODELS:
+            e = wb[m]
+            T.append(f"{NAMES[m]} & {pct(e['C1']['R_own'])} & {pct(e['C1']['R_shift'])} \\scriptsize{pci(e['C1']['R_shift'])} & "
+                     f"{cell(e['C1']['own_minus_shift_misses'])} & {pct(e['C2']['own_specific_misses'])} "
+                     f"\\scriptsize{pci(e['C2']['own_specific_misses'])} & {pct(e['C1']['R_shift_hits'])} & "
+                     f"{e['K']['recovered_readable']:.0f} ({e['K']['n_readable']}) & {e['K']['recovered_unreadable']:.0f} ({e['K']['n_unreadable']}) \\\\")
+        T += ["\\bottomrule", "\\end{tabular}"]
+        (TAB / "review_w1c.tex").write_text("\n".join(T) + "\n", encoding="utf-8")
     for m in MODELS:  # layer of the last-token probe Q (selected on development AUROC), and the LLM depth
         sel = json.loads((ROOT / "outputs/readback" / m / "results.json").read_text(encoding="utf-8"))["selection"]
         put(m, "qLayer", str(sel["probe_best_layer"]))

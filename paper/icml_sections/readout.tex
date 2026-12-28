@@ -31,8 +31,7 @@ construction cannot see the answer's own score, still ranks small objects better
 \res{all}{nMOneComp} of 4 models (\res{internvl}{mOneComp} to \res{llava}{mOneComp} AUROC points). The refit turns
 $d$ toward the final-layer probe (cosine of the change with that probe's weights \res{qwen}{mOneAlign} to
 \res{llava}{mOneAlign}), and its gain is concentrated in the smallest fifth of objects (\res{llava}{mOneFifthOne} in
-LLaVA-1.5, against \res{llava}{mOneFifthFive} in the largest). The language model does not discard this evidence;
-the answer's direction does not read it, consistent with the LM-head bias of~\citet{li2026trainingbias}.
+LLaVA-1.5, against \res{llava}{mOneFifthFive} in the largest). The evidence that reaches the last prompt token is not discarded by the late layers; the answer's direction does not read it, consistent with the LM-head bias of~\citet{li2026trainingbias}.
 
 \begin{table*}[t]
 \centering\small
