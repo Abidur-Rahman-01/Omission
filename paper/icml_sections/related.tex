@@ -14,15 +14,20 @@ carry object information~\citep{li2026fcct,hegde2026vq}. Unsupervised probes can
 knows but does not say~\citep{burns2023discovering}; our label-free read-outs test whether that holds for omitted
 objects. These studies differ in
 task, probe and metric, and a probe and an answer can disagree because they were trained for different targets or
-scored at different thresholds. We hold task, supervision and metric fixed and add a within-category comparison
-that a category prior cannot win. Where earlier probes \emph{detect} errors, we use the probe \emph{as the answer}
-and test whether it recovers omitted objects without adding false positives.
+scored at different thresholds. We add three things. First, we hold task, supervision and metric fixed and compare
+within category, where a category prior cannot win; under these controls the general encoder--LLM gap reported for
+other tasks does not appear for object presence (R1). Second, where probe-based splits into ``not encoded'' and
+``encoded but answered wrongly'' depend on the probe, ours included (R4), we let the model's own language model read
+the object's tokens alone (T), which moves \res{all}{wOneOverMin}--\res{all}{wOneOverMax}\% of all misses from the first group to the second. Third, where
+earlier probes \emph{detect} errors and \citet{li2026trainingbias} diagnose the LM head, we use the read-out \emph{as
+the answer}, show that the missed evidence lies off the answer's direction (M1), and test the repair where it is
+claimed to work and where it is not: other datasets, no labels, and the shared weights.
 
 \paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with object size and
 that cropping fixes it, and \citet{zhang2026perceptual} show by controlled intervention that object size, quality and
 location each reduce small-object accuracy. We replace size with the exact number of visual tokens an object
-receives through each processor's real resize, crop and tiling, measured on natural images, read the evidence at every stage (most misses are never
-encoded), and measure the hallucination cost of extra resolution on the same items. The Hugging Face port of
+receives through each processor's real resize, crop and tiling, measured on natural images, read the evidence at every stage, test whether each miss is
+readable from its own tokens, and measure the hallucination cost of extra resolution on the same items. The Hugging Face port of
 LLaVA-1.5 centre-crops where the original pads;\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}}
 we measure what this costs. Visual-search and zoom methods spend more tokens where they are
 needed~\citep{wu2024vstar,shen2025zoomeye}, some triggered by the model's own confidence or

@@ -69,16 +69,7 @@ lines: logistic fits on $\log_2(1+k)$).}
 \label{fig:law}
 \end{figure}
 
-\begin{table*}[t]
-\centering\small
-\caption{R2. Coverage law per configuration: miss rate of RePOPE-confirmed objects, slope of $\log_2(1+k)$ with
-95\% CI, log-likelihood gain of coverage over relative area, and the miss rate predicted for each intervention
-from the default configuration's fit against the observed rate (with its CI).}
-\label{tab:r2}
-\input{tables/r2_law}
-\end{table*}
-
-\subsection{R3--R4: taking tokens away causes omission, and most misses are never encoded}
+\subsection{R3--R4: taking tokens away causes omission; an encoder probe overstates the front end}
 \label{sec:r3}
 \label{sec:r4}
 Within a model only the image-to-token configuration changes (\cref{tab:r3}). At half resolution, recall of the two
@@ -89,14 +80,10 @@ smallest area fifths drops by \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} 
 
 \Cref{tab:r4} classifies every miss of a RePOPE-confirmed object in the default configuration. In LLaVA-1.5,
 \res{llava}{outofview}\% of the misses are objects the HF centre crop removes from the input, which the original
-preprocessing would have kept. Of the rest, \emph{not encoded} dominates in every model. These shares depend on the encoder probe: across five
-probe families and thresholds from half to twice the answer's FPR, the share of misses cropped away or not encoded
-ranges from \res{all}{rFourFrontLo} to \res{all}{rFourFrontHi}\% (\cref{tab:r4s}). It is above half for every
-probe and model at the pre-registered threshold (\res{all}{rFourOneLo}--\res{all}{rFourOneHi}\%) and at the stricter
-one, and falls below half for some probes only when the encoder may fire at twice the answer's FPR. The \emph{lost
-downstream} share counts misses where the encoder probe fires and the answer does not; since that probe ranks
-presence no better than the answer overall (R1), these shares do not by themselves show that the language model
-discards information. \Cref{sec:readout} tests where such losses occur.
+preprocessing would have kept. Of the rest, the pre-registered encoder probe calls most \emph{not encoded}. That call
+rests on the probe: across five probe families and thresholds from half to twice the answer's FPR, the share of misses
+cropped away or not encoded ranges from \res{all}{rFourFrontLo} to \res{all}{rFourFrontHi}\% (\cref{tab:r4s}), and the
+probe ranks presence no better than the answer overall (R1). The next test replaces the probe with the model itself.
 
 \begin{table}[t]
 \centering\small
@@ -105,6 +92,48 @@ misses only 19 objects, so its shares are imprecise.}
 \label{tab:r4}
 \resizebox{\linewidth}{!}{\input{tables/r4_taxonomy}}
 \end{table}
+
+\subsection{T: the model's own language model reads half of the misses from their own tokens}
+\label{sec:tsuff}
+A probe that misses an object may be a weak reader. The strongest reader of a model's visual tokens is its own
+language model, so we hold an object's visual tokens fixed, the same $k$ tokens with the same encoding at the same
+positions, and replace every other visual token by the token the model produces at that position for a blank image
+of the same size (\emph{isolation}; rules T0--T4 committed before any forward, \cref{app:tsuff}). A miss is
+\emph{readable from its own tokens} if its isolated margin exceeds a threshold set, at the answer's FPR, on absent
+objects asked about the same isolated tokens. For each miss we draw two hits with the same coverage.
+
+The test is valid in every model (\cref{tab:w1}). Nulling an object's own tokens lowers a hit's margin by
+\res{all}{wOneToneMin}--\res{all}{wOneToneMax} logits more than nulling as many random tokens (T1), so the token map
+is right; and the language model reads \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits from
+their tokens alone, so it can read objects of this size (T2 holds in \res{all}{nTTwo} of 4; InternVL3-8B, with 19
+misses, has a CI touching zero). It also reads \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses the encoder
+probe called not encoded. Our pre-registered test of a front-end account (T3: fewer than half readable, CI below
+50\%) therefore holds in no model, and is refuted in none: the CIs span 50\%. The measured share of misses cropped
+away or unreadable from their own tokens is \res{llava}{wOneFront}~\res{llava}{wOneFrontCI} (LLaVA-1.5, crop included),
+\res{qwen}{wOneFront}~\res{qwen}{wOneFrontCI}, \res{qwen7b}{wOneFront}~\res{qwen7b}{wOneFrontCI} and
+\res{internvl}{wOneFront}~\res{internvl}{wOneFrontCI}\%, against \res{llava}{wOneProbeFront},
+\res{qwen}{wOneProbeFront}, \res{qwen7b}{wOneProbeFront} and \res{internvl}{wOneProbeFront}\% by the probe. The probe
+taxonomy points the right way, misses it calls lost downstream are read more often
+(\res{llava}{wOneRld}, \res{qwen}{wOneRld}, \res{qwen7b}{wOneRld}\%), but it overstates the front end by
+\res{all}{wOneOverMin}--\res{all}{wOneOverMax} points. For roughly half of the in-view misses the evidence is in the object's own tokens and the language model
+loses it among the image's other tokens.
+
+Encoding the object without its context does not help: with every pixel outside the object's boxes blanked, at the
+same token count, the language model reads only \res{all}{wOneEncHitMin}--\res{all}{wOneEncHitMax}\% of the hits and
+fewer misses than under isolation (S, \cref{app:tsuff}). The encoder's view of the scene is part of what it encodes
+about the object.
+
+\begin{table*}[t]
+\centering\small
+\caption{T: is each object readable from its own visual tokens, with the model's own language model as reader? In-view
+misses (of them, not encoded under R4). T1: margin drop from nulling the object's tokens minus that from nulling as
+many random tokens (logits). Readable: share whose isolated margin exceeds the threshold set at the answer's FPR on
+absent objects asked about the same isolated tokens; matched hits have the same coverage bins as the not-encoded
+misses. T2: matched hits minus not-encoded misses. Front-end share: out of view plus not encoded (R4 probe) or not
+readable (measured), over all true misses. Brackets: 95\% image-clustered CIs.}
+\label{tab:w1}
+\resizebox{\textwidth}{!}{\input{tables/review_w1}}
+\end{table*}
 
 \paragraph{The law carries over to captions.} In greedy captions an annotated object is less likely to be left
 out the more tokens it covers: the omission slope on $\log_2(1+k)$ has its CI below zero in

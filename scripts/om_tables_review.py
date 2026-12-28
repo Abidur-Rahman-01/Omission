@@ -196,6 +196,79 @@ def main():
                      f"{cell(b6[m]['by_image']['all']['Qin_minus_O'])} \\\\")
         T += ["\\bottomrule", "\\end{tabular}"]
         (TAB / "review_labelfree.tex").write_text("\n".join(T) + "\n", encoding="utf-8")
+    w1_path = REV / "w1.json"
+    if w1_path.exists():  # token-sufficiency test T0-T4 (spec 2026-12-29-token-sufficiency.md)
+        w1 = json.loads(w1_path.read_text(encoding="utf-8"))
+        pct = lambda e: f"{e['estimate']:.0f}"
+        pci = lambda e: f"[{e['lo']:.0f}, {e['hi']:.0f}]"
+        for m in MODELS:
+            e = w1[m]
+            put(m, "wOneRne", pct(e["rates"]["iso"]["not_encoded"]))
+            put(m, "wOneRneCI", pci(e["rates"]["iso"]["not_encoded"]))
+            put(m, "wOneRld", pct(e["rates"]["iso"]["lost_downstream"]))
+            put(m, "wOneRhit", pct(e["rates"]["iso"]["hits_for_not_encoded"]))
+            put(m, "wOneRmiss", pct(e["rates"]["iso"]["inview_misses"]))
+            put(m, "wOneFront", pct(e["T4"]["measured_front_share"]))
+            put(m, "wOneFrontCI", pci(e["T4"]["measured_front_share"]))
+            put(m, "wOneProbeFront", f"{e['T4']['probe_front_share']:.0f}")
+            put(m, "wOneTone", sgn(e["T1"]["ablation_drop_minus_random"]["estimate"], 2))
+            put(m, "wOneTtwo", sgn(e["T2"]["hits_minus_not_encoded"]["estimate"]))
+            put(m, "wOneEncMiss", pct(e["rates"]["iso_enc"]["inview_misses"]))
+            put(m, "wOneEncHit", pct(e["rates"]["iso_enc"]["hits"]))
+            put(m, "wOneNegYes", f"{e['rates']['iso']['neg_yes_rate']:.1f}")
+            put(m, "wOneTzero", f"{e['T0_max_abs_diff']:.2f}")
+        rng_of = lambda f: (min(f(w1[m]) for m in MODELS), max(f(w1[m]) for m in MODELS))
+        for key, f in (("wOneRne", lambda e: e["rates"]["iso"]["not_encoded"]["estimate"]),
+                       ("wOneRmiss", lambda e: e["rates"]["iso"]["inview_misses"]["estimate"]),
+                       ("wOneRhit", lambda e: e["rates"]["iso"]["hits_for_not_encoded"]["estimate"]),
+                       ("wOneFront", lambda e: e["T4"]["measured_front_share"]["estimate"]),
+                       ("wOneProbeFront", lambda e: e["T4"]["probe_front_share"]),
+                       ("wOneEncHit", lambda e: e["rates"]["iso_enc"]["hits"]["estimate"]),
+                       ("wOneTone", lambda e: e["T1"]["ablation_drop_minus_random"]["estimate"]),
+                       ("wOneOver", lambda e: e["T4"]["probe_front_share"] - e["T4"]["measured_front_share"]["estimate"])):
+            lo, hi = rng_of(f)
+            d = 2 if key == "wOneTone" else 0
+            put("all", key + "Min", f"{lo:.{d}f}")
+            put("all", key + "Max", f"{hi:.{d}f}")
+        put("all", "wOnePmin", f"{min(w1[m]['T3']['p_R_ne_lt_50'] for m in MODELS):.2f}")
+        put("all", "wOnePholmMin", f"{min(w1[m]['T3']['p_holm'] for m in MODELS):.1f}")
+        put("all", "nTOne", str(sum(w1[m]["T1"]["holds"] for m in MODELS)))
+        put("all", "nTTwo", str(sum(w1[m]["T2"]["holds"] for m in MODELS)))
+        put("all", "nTThree", str(w1["n_T3_holds"]))
+        put("all", "nTThreeRefuted", str(w1["n_T3_refuted"]))
+        T = ["\\begin{tabular}{lcccccccc}", "\\toprule",
+             " & & & \\multicolumn{3}{c}{Readable from its own tokens (\\%)} & & \\multicolumn{2}{c}{Front-end share (\\%)} \\\\",
+             "\\cmidrule(lr){4-6}\\cmidrule(lr){8-9}",
+             "Model & In-view misses & T1 & not encoded & lost downstream & matched hits & T2 & probe (R4) & measured \\\\",
+             "\\midrule"]
+        for m in MODELS:
+            e = w1[m]
+            r = e["rates"]["iso"]
+            T.append(f"{NAMES[m]} & {e['n']['inview_misses']} ({e['n']['not_encoded']}) & "
+                     f"{cell(e['T1']['ablation_drop_minus_random'], 2)} & {pct(r['not_encoded'])} \\scriptsize{pci(r['not_encoded'])} & "
+                     f"{pct(r['lost_downstream'])} \\scriptsize{pci(r['lost_downstream'])} & "
+                     f"{pct(r['hits_for_not_encoded'])} \\scriptsize{pci(r['hits_for_not_encoded'])} & "
+                     f"{cell(e['T2']['hits_minus_not_encoded'])} & {e['T4']['probe_front_share']:.0f} & "
+                     f"{pct(e['T4']['measured_front_share'])} \\scriptsize{pci(e['T4']['measured_front_share'])} \\\\")
+        T += ["\\bottomrule", "\\end{tabular}"]
+        (TAB / "review_w1.tex").write_text("\n".join(T) + "\n", encoding="utf-8")
+        T = ["\\begin{tabular}{llccccc}", "\\toprule",
+             "Model & Read & not encoded & lost downstream & in-view misses & matched hits & absent (yes rate) \\\\", "\\midrule"]
+        reads = (("iso", "isolation, FPR-matched"), ("iso@0", "isolation, margin $>0$"), ("iso_enc", "context-free encoding"))
+        for m in MODELS:
+            for i, (key, lab) in enumerate(reads):
+                r = w1[m]["rates"][key]
+                name = NAMES[m] if i == 0 else ""
+                T.append(f"{name} & {lab} & " + " & ".join(f"{pct(r[c])} \\scriptsize{pci(r[c])}" for c in
+                         ("not_encoded", "lost_downstream", "inview_misses", "hits_for_not_encoded"))
+                         + f" & {r['neg_yes_rate']:.1f} \\\\")
+            if m != MODELS[-1]:
+                T.append("\\midrule")
+        T += ["\\bottomrule", "\\end{tabular}"]
+        (TAB / "review_w1b.tex").write_text("\n".join(T) + "\n", encoding="utf-8")
+    for m in MODELS:  # layer of the last-token probe Q (selected on development AUROC), and the LLM depth
+        sel = json.loads((ROOT / "outputs/readback" / m / "results.json").read_text(encoding="utf-8"))["selection"]
+        put(m, "qLayer", str(sel["probe_best_layer"]))
     M.append("\\makeatother")
     (TAB / "macros_review.tex").write_text("\n".join(M) + "\n", encoding="utf-8")
 

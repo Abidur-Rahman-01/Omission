@@ -22,32 +22,37 @@ We do this in four open VLMs whose front ends differ: LLaVA-1.5's fixed square i
 resolution and InternVL3's tiles. We read presence evidence from the object's geometry through the encoder,
 projector and language model to the last prompt token, and compare each stage with the answer's own margin under
 the answer's own supervision. Token coverage, the number of visual tokens an object occupies, is computed through
-each processor's real resize, crop and tiling. Decision rules were fixed before evaluation; where an analysis
-suggested a claim after we had seen the test set, we pre-registered it and tested it on \res{all}{freshImages}
-fresh images. Our findings:
+each processor's real resize, crop and tiling. Decision rules were committed before their tests; where an analysis suggested a claim after we had seen the test
+set, we pre-registered it and tested it on \res{all}{freshImages} fresh images; and where a stage's probe may simply be
+too weak a reader, we use the model's own language model as the reader. Our findings, grouped in three claims
+(\cref{tab:rules}):
 \begin{enumerate}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Token coverage decides most omission} (\cref{sec:diagnosis}). Miss probability falls log-linearly
-    with coverage in all \res{all}{nLaw} configurations, turning the size effect
-    of~\citet{zhang2025vicrop,zhang2026perceptual} into a law in exact token coverage on natural images. Removing tokens causes misses: halving
+  \item \textbf{Token coverage predicts omission} (\cref{sec:diagnosis}). Miss probability falls log-linearly
+    with coverage in all \res{all}{nLaw} configurations, which puts the size effect
+    of~\citet{zhang2025vicrop,zhang2026perceptual} in exact token units on natural images; the slope is shared by
+    four models but not by a fifth whose tokens compress more. Removing tokens causes misses: halving
     Qwen2.5-VL's resolution changes small-object recall by \res{qwen}{recall@half} (3B) and
     \res{qwen7b}{recall@half} points (7B), and the Hugging Face LLaVA-1.5 centre crop alone causes
-    \res{llava}{outofview}\% of that model's misses. In every model most misses
-    (\res{all}{frontMin}--\res{all}{frontMax}\%) are cropped away or never encoded.
-  \item \textbf{The encoder--LLM gap depends on the front end} (\cref{sec:r1}). With matched supervision, none of the
-    pre-registered linear stage probes ranks presence better than the answer, in any of the \res{all}{nModels}
-    models. A stronger non-linear encoder probe does beat LLaVA-1.5's answer, also on fresh images, but not
-    Qwen2.5-VL's, so whether the encoder holds more than the answer uses depends on the front end.
-  \item \textbf{The answer's direction misses small objects the model has seen} (\cref{sec:readout}). On small
+    \res{llava}{outofview}\% of that model's misses. More tokens are not a free fix: the one configuration that
+    repairs omissions under our criterion adds false positives (\cref{sec:more-tokens}).
+  \item \textbf{About half of the in-view misses are lost inside the language model} (\cref{sec:tsuff}). An encoder
+    probe would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses at the front end. With
+    the model's own language model as the reader of only the object's visual tokens, size-matched hits are detected
+    \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of the time and \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\%
+    of in-view misses are too: their evidence was encoded, then lost among the image's other tokens. The measured
+    front-end share is \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%. No linear stage probe ranks presence better
+    than the answer overall, and a non-linear encoder probe does so in LLaVA-1.5 only (\cref{sec:r1}).
+  \item \textbf{The answer's direction misses small objects the final state holds} (\cref{sec:readout}). On small
     objects the last-token hidden state ranks presence better than the answer within category, on fresh images, in
-    \res{all}{nFOne} of 4 models. The evidence survives every layer: a refit of only the yes/no unembedding rows
-    recovers as much as a mid-layer probe, and a probe that cannot see the answer's own direction still beats the
-    answer in \res{all}{nMOneComp} of 4, while calibrations of the answer cannot change its ranking within a
-    category. The repair is narrow: fitted on COCO it fails on AMBER, two label-free versions taught by the model's own
-    answers fail everywhere, written into the weights it changes answers to other yes/no questions, and fitted on
-    labelled AMBER questions it beats AMBER's answer in every model.
-  \item \textbf{More tokens are not a free fix} (\cref{sec:more-tokens}). The one configuration that repairs
-    omissions under our criterion adds false positives, and a pre-registered uncertainty-gated escalation fails.
+    \res{all}{nFOne} of 4 models. Refitting only the yes/no unembedding rows recovers as much, and a probe that cannot
+    see the answer's own direction still beats the answer in \res{all}{nMOneComp} of 4, while calibrations of the
+    answer cannot change its ranking within a category. The repair is narrow: it needs about a thousand labelled
+    in-domain questions, fails from COCO to AMBER, cannot be learned from the model's own answers or its own
+    higher-resolution view, and as a weight edit changes answers to other yes/no questions.
 \end{enumerate}
-The upshot is a split diagnosis. Most omission is a front-end problem that only more pixels reach, at a
-hallucination cost; a smaller, small-object share reaches the final state but not the answer, and a presence read-out
-fitted on about a thousand in-domain questions recovers it.
+The upshot is a split diagnosis with measured shares. Misses that are cropped away or unreadable from their own
+tokens make up \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%; the lever that reaches them, more pixels, adds
+hallucinations. In the rest the evidence reaches the language model and is lost in context; part of it survives to
+the final state off the answer's direction, where a read-out fitted on in-domain labels recovers some of it. The view
+that the language model discards visual evidence holds for roughly half of the in-view misses, not as a general
+account.

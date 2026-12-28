@@ -53,15 +53,6 @@ says ``yes'' to adversarial negatives, absent objects that co-occur with what is
 in every model (e.g.\ LLaVA-1.5 \res{llava}{fAdvFprO}\% $\to$ \res{llava}{fAdvFprQ}\%; \cref{tab:fresh-posthoc}).
 It costs one dot product per question.
 
-\begin{table*}[t]
-\centering\small
-\caption{Pre-registered read-out test on fresh images: probe Q minus the answer. F1: within-category AUROC on the
-smallest fifth of objects; F2: small-object recall at the answer's development FPR (FPR: change); F3:
-within-category AUROC on all questions. Brackets: 95\% image-clustered CIs.}
-\label{tab:fresh-main}
-\input{tables/fresh_readout}
-\end{table*}
-
 \subsection{What the probe read-out adds, and what it does not}
 \label{sec:baselines}
 F2 compares Q with the raw answer. We added controls with rules written before their scores were computed
@@ -128,21 +119,3 @@ gain within category, as a label-free recalibration would; it still loses to the
 answer does not (Qwen2.5-VL-3B recall \res{qwen}{laTeachRecall}\% against \res{qwen}{laAnsRecall}\%). What the answer
 misses is not in the model's own outputs, even at higher resolution; recovering it took labels.
 
-\begin{table*}[t]
-\centering\small
-\caption{Transfer to AMBER (recall of present objects at the answer's AMBER FPR, percentage points; brackets: 95\%
-image-clustered CIs; bold: CI above zero). B4: the COCO-fitted probe. B6: a probe fitted on AMBER with 5-fold
-cross-fitting by image, against the answer and against the answer recalibrated with the same labels (O+prior);
-non-COCO objects; and folds by object category, so that every test category is unseen in training.}
-\label{tab:amber}
-\resizebox{\textwidth}{!}{\input{tables/review_amber}}
-\end{table*}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/readout_recall}
-\caption{Small-object recall on fresh images, every score thresholded at the answer's false-positive rate on those
-images. Answer + category prior is O+prior (B1). At matched FPR, VCD's recall is no higher than the answer's. The probe beats the
-recalibrated answer clearly only in the two Qwen2.5-VL models.}
-\label{fig:readout}
-\end{figure}

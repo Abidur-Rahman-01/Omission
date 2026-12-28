@@ -1,0 +1,21 @@
+\begin{tabular}{llccccc}
+\toprule
+Model & Read & not encoded & lost downstream & in-view misses & matched hits & absent (yes rate) \\
+\midrule
+LLaVA-1.5-7B & isolation, FPR-matched & 59 \scriptsize[47, 76] & 75 \scriptsize[53, 96] & 64 \scriptsize[51, 80] & 96 \scriptsize[92, 99] & 4.6 \\
+ & isolation, margin $>0$ & 32 \scriptsize[22, 42] & 39 \scriptsize[21, 59] & 34 \scriptsize[24, 44] & 90 \scriptsize[85, 95] & 1.1 \\
+ & context-free encoding & 23 \scriptsize[14, 36] & 21 \scriptsize[5, 39] & 23 \scriptsize[14, 35] & 43 \scriptsize[34, 57] & 4.6 \\
+\midrule
+Qwen2.5-VL-3B & isolation, FPR-matched & 47 \scriptsize[34, 59] & 67 \scriptsize[50, 83] & 54 \scriptsize[43, 65] & 95 \scriptsize[91, 99] & 3.3 \\
+ & isolation, margin $>0$ & 47 \scriptsize[35, 58] & 67 \scriptsize[52, 81] & 54 \scriptsize[45, 63] & 95 \scriptsize[91, 98] & 3.3 \\
+ & context-free encoding & 27 \scriptsize[17, 41] & 28 \scriptsize[14, 44] & 28 \scriptsize[19, 39] & 58 \scriptsize[47, 70] & 3.3 \\
+\midrule
+Qwen2.5-VL-7B & isolation, FPR-matched & 42 \scriptsize[17, 63] & 59 \scriptsize[33, 87] & 46 \scriptsize[22, 66] & 96 \scriptsize[88, 99] & 2.1 \\
+ & isolation, margin $>0$ & 46 \scriptsize[36, 56] & 63 \scriptsize[43, 81] & 50 \scriptsize[41, 58] & 96 \scriptsize[93, 99] & 2.4 \\
+ & context-free encoding & 32 \scriptsize[17, 53] & 37 \scriptsize[12, 55] & 33 \scriptsize[18, 51] & 68 \scriptsize[57, 78] & 2.1 \\
+\midrule
+InternVL3-8B & isolation, FPR-matched & 64 \scriptsize[27, 100] & 60 \scriptsize[0, 100] & 63 \scriptsize[29, 95] & 100 \scriptsize[82, 100] & 7.0 \\
+ & isolation, margin $>0$ & 86 \scriptsize[64, 100] & 100 \scriptsize[100, 100] & 89 \scriptsize[73, 100] & 100 \scriptsize[100, 100] & 15.8 \\
+ & context-free encoding & 43 \scriptsize[0, 72] & 20 \scriptsize[0, 67] & 37 \scriptsize[5, 64] & 68 \scriptsize[33, 88] & 7.0 \\
+\bottomrule
+\end{tabular}

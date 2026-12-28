@@ -1,6 +1,6 @@
 \section{More Tokens Are Not a Free Fix}
 \label{sec:more-tokens}
-The diagnosis says most omission is decided by coverage, so the obvious lever is more tokens. It raises recall, but
+Coverage predicts omission and \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\% of misses are unreadable from the object's own tokens or cropped away, so the obvious lever is more tokens. It raises recall, but
 the one configuration that repairs omissions under R3 pays for it (\cref{tab:r3}). LLaVA-1.5 with $2{\times}2$ tiles
 recovers \res{llava}{recall@tiles}~\res{llava}{recall@tilesCI} points of small-object recall but raises the FPR by
 \res{llava}{fpr@tiles}~\res{llava}{fpr@tilesCI} points and lowers DASH-B AUROC by \res{llava}{aurocDashb@tiles}.

@@ -29,6 +29,15 @@ data; test cost shown). EBR $-$ random: against escalating the same share of que
 \resizebox{\linewidth}{!}{\input{tables/r5_ebr}}
 \end{table}
 
+\begin{table*}[h]
+\centering\small
+\caption{R2. Coverage law per configuration: miss rate of RePOPE-confirmed objects, slope of $\log_2(1+k)$ with
+95\% CI, log-likelihood gain of coverage over relative area, and the miss rate predicted for each intervention
+from the default configuration's fit against the observed rate (with its CI).}
+\label{tab:r2}
+\input{tables/r2_law}
+\end{table*}
+
 \section{Implementation checks}
 \label{app:checks}
 
@@ -218,6 +227,15 @@ committed while the fresh features of two models already sat on disk unexamined,
 fresh set has \res{all}{freshImages} COCO val2014 images with at least three categories and
 \res{all}{freshQuestions} POPE-style questions with COCO labels, disjoint from every other split;
 \res{all}{freshSmall} positives fall in its smallest area fifth. All CIs resample images (2{,}000 resamples).
+
+\begin{table*}[h]
+\centering\small
+\caption{Pre-registered read-out test on fresh images: probe Q minus the answer. F1: within-category AUROC on the
+smallest fifth of objects; F2: small-object recall at the answer's development FPR (FPR: change); F3:
+within-category AUROC on all questions. Brackets: 95\% image-clustered CIs.}
+\label{tab:fresh-main}
+\input{tables/fresh_readout}
+\end{table*}
 
 \paragraph{Read-out (F1--F3; Table~\ref{tab:fresh-main}).} Q is the read-back probe exactly as trained on
 probe-train data; refitting it reproduces its saved POPE test scores exactly. Its threshold $\tau_Q$ is set on the

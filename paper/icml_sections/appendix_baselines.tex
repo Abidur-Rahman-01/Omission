@@ -77,6 +77,26 @@ questions, Q minus the answer at matched FPR, all objects and objects outside CO
 
 \section{Locus, Transfer, Label Cost, Taxonomy Sensitivity and a Fifth Model (B6--B8, R4s, R2b)}
 \label{app:review}
+
+\begin{table*}[h]
+\centering\small
+\caption{Transfer to AMBER (recall of present objects at the answer's AMBER FPR, percentage points; brackets: 95\%
+image-clustered CIs; bold: CI above zero). B4: the COCO-fitted probe. B6: a probe fitted on AMBER with 5-fold
+cross-fitting by image, against the answer and against the answer recalibrated with the same labels (O+prior);
+non-COCO objects; and folds by object category, so that every test category is unseen in training.}
+\label{tab:amber}
+\resizebox{\textwidth}{!}{\input{tables/review_amber}}
+\end{table*}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{figures/readout_recall}
+\caption{Small-object recall on fresh images, every score thresholded at the answer's false-positive rate on those
+images. Answer + category prior is O+prior (B1). At matched FPR, VCD's recall is no higher than the answer's. The probe beats the
+recalibrated answer clearly only in the two Qwen2.5-VL models.}
+\label{fig:readout}
+\end{figure}
+
 These analyses answer questions about the read-out and the taxonomy; their rules were written before their scores
 were computed (\texttt{docs/superpowers/specs/2026-12-28-review-response.md}) and change no earlier rule or verdict.
 They reuse the fresh-test probe Q, its layer, $\ell_2$ weight and development threshold, and the bootstrap of
@@ -124,6 +144,42 @@ encoder probe and the encoder threshold at $0.5\times$, $1\times$ (pre-registere
 answer's FPR); InternVL3-8B has the matched and 80-label linear probes only.}
 \label{tab:r4s}
 \resizebox{\linewidth}{!}{\input{tables/review_r4s}}
+\end{table}
+
+\subsection{Token sufficiency (T0--T4, S)}
+\label{app:tsuff}
+Rules in \texttt{docs/superpowers/specs/2026-12-29-token-sufficiency.md}, written before any forward pass of this test
+and committed, with the question plan pinned by SHA-256 and the scoring script, to the released repository before
+any score was computed (the GPU pass was running at the time; its margins were not read). One amendment, made after
+plumbing runs only, sets T0's tolerance for the two LLM.int8 models to 1.0, the tolerance the default capture used
+for its own int8 cross-check (that capture recorded cached-prefix vs.\ full-forward differences of 0.38 and 0.52).
+
+\paragraph{Inputs.} Replacement acts on the output of each model's \texttt{get\_image\_features}, the projector
+output that is scattered into the image-token positions, row by row in the order of the geometry code (LLaVA-1.5: one
+$24{\times}24$ grid; Qwen2.5-VL: one merged grid; InternVL3: tiles row-major, then the thumbnail). An object's cells are
+exactly those counted in its coverage $k$. The null token at a position is the model's own token there for a constant
+image of the same size in the colour its processor normalises to zero. Conditions: \emph{iso} keeps the object's
+tokens from the real image and nulls the rest; \emph{abl} nulls the object's tokens; \emph{abl\_rand} nulls $k$
+random non-object tokens (hits covering more than half the image have no such draw and are left out of T1 only);
+\emph{iso\_enc} blanks every pixel outside the object's boxes, encodes that image, and keeps its object tokens.
+T0: unmodified forwards reproduce the saved default margins (largest differences \res{llava}{wOneTzero},
+\res{qwen}{wOneTzero}, \res{qwen7b}{wOneTzero}, \res{internvl}{wOneTzero}).
+
+\paragraph{Plan and threshold.} Every in-view true miss of R4, two hits per miss from the same coverage bin
+($\{1\}$, $\{2,3\}$, $\{4..7\}$, \ldots, $\ge64$; seed 17), and for every selected positive one RePOPE-confirmed absent
+object of the same image, asked about with that positive's isolated tokens. The threshold is set on these absent
+questions at the answer's FPR and re-estimated in every bootstrap resample. \Cref{tab:w1b} adds the read at the
+model's own threshold (margin $>0$), where isolation makes LLaVA-1.5 more conservative (absent objects get ``yes''
+1.1\% of the time) and InternVL3-8B less, and the context-free encoding (S), under which hits are read far less often
+than under isolation in every model: the encoder's context is part of what it encodes about an object. T3's one-sided bootstrap $p$ for ``fewer than
+half of the not-encoded misses readable'' is at least \res{all}{wOnePmin} in every model (Holm-adjusted: at least \res{all}{wOnePholmMin}).
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{T, secondary reads: share of each group read as present (\%, 95\% CI), and the share of absent objects read
+as present under the same read.}
+\label{tab:w1b}
+\resizebox{\linewidth}{!}{\input{tables/review_w1b}}
 \end{table}
 
 \subsection{The refit as a weight edit (M1, B9, B10)}

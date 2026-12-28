@@ -1,9 +1,14 @@
 \section{Limitations}
 \label{sec:limitations}
-\paragraph{Probes bound evidence from below.} A stage that does not beat the answer may still hold the evidence in a
-form our probes cannot read. Wider grids, four times the data and a non-linear probe left Qwen2.5-VL's verdict
-unchanged and found a gap in LLaVA-1.5; other probe families could find gaps we miss, so ``no gap'' is a statement
-about these readers. InternVL3-8B was tested with linear probes only.
+\paragraph{Probes bound evidence from below; isolation is an unnatural input.} A stage that does not beat the answer
+may still hold the evidence in a form our probes cannot read; the token-sufficiency test (T) shows how much this
+matters, since the model's own language model reads about half of the misses our encoder probe called not encoded.
+For R1, wider grids, four times the data and a non-linear probe left Qwen2.5-VL's verdict unchanged and found a gap
+in LLaVA-1.5; InternVL3-8B was tested with linear probes only. T has its own limits. An isolated input, one object's tokens among blank-image tokens, is not one the model was
+trained on; we control for this with a threshold set on absent objects asked about the same isolated tokens and with
+size-matched hits, which are read \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of the time, but ``readable alone''
+is a property of this input. A miss that is not readable alone may still be encoded in tokens outside the object's
+box, which T counts as front end. InternVL3-8B has 19 misses, too few for T to decide anything.
 
 \paragraph{The read-out repair is trained and task-specific.} It needs labelled presence questions from the
 target domain; neither the model's confident answers nor its look-again view can stand in for them (L, LA): about a thousand on COCO (B7); fitted on COCO it does not transfer to AMBER (B4, B9), and for
@@ -14,20 +19,23 @@ questions. Its threshold is set at the answer's FPR on development data; at that
 ``yes'' answers on random negatives for fewer on adversarial ones (\cref{tab:fresh-posthoc}). M1 says where the
 evidence is, not why training put the answer's direction elsewhere.
 
-\paragraph{Scope.} Coverage needs boxes, so the law and the taxonomy are measured on COCO, and boxes over-cover thin
-and occluded objects. Margins come from one template except in B3, the fifth model (SmolVLM) is tested for the coverage law only, captions are greedy, the 7--8B models run in
-LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint.
-Closed models, models above 8B parameters and tokenisers without a spatial grid are out of scope. Many comparisons
-are reported; the pre-registered and specified rules are Holm-corrected over models (\cref{tab:holm}), and all
-other analyses are labelled descriptive or post hoc.
+\paragraph{Scope.} Coverage needs boxes, so the law, the taxonomy and T are measured on COCO, and boxes over-cover
+thin and occluded objects. T, the read-out and its repair concern yes/no presence questions; whether the same split
+holds for open-ended generation is untested (captions are tested for the coverage law only, greedily). Margins come
+from one template except in B3, the fifth model (SmolVLM) is tested for the coverage law only, the 7--8B models run in
+LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint. Closed models,
+models above 8B parameters (beyond our 16\,GB GPU) and tokenisers without a spatial grid are out of scope. Many
+comparisons are reported; the pre-registered and specified rules are Holm-corrected over models (\cref{tab:holm}),
+and all other analyses are labelled descriptive or post hoc.
 
 \section{Conclusion}
 \label{sec:conclusion}
-Holding task, supervision and metric fixed, we find no general encoder--LLM gap for object presence: whether a VLM
-``encodes more than it uses'' depends on its front end. Most omission is decided before the language model, by how
-many visual tokens an object receives, and the levers that reach it, more resolution or tiles, add false
-positives; undoing LLaVA-1.5's centre crop is the one free fix. A smaller share of small-object misses reaches the last prompt token, survives every layer, and lies off the
-direction the yes/no answer reads: calibrating the answer does not recover it, a presence read-out fitted on
-in-domain labels does, but not across datasets and not as an edit of the shared weights. For
-practitioners: count tokens, not pixels; check what your preprocessing crops; and before attributing omission to the language model, check
-whether the final state already holds what the answer misses.
+Holding task, supervision and metric fixed, we find that token coverage predicts which objects a VLM omits, but not
+where they are lost. With the model's own language model as the reader, \res{all}{wOneFrontMin}--\res{all}{wOneFrontMax}\%
+of misses are cropped away or unreadable from their own tokens; the levers that reach them, more resolution or tiles,
+add false positives, and undoing LLaVA-1.5's centre crop is the one free fix. In roughly half of the in-view misses
+the object's own tokens suffice and the language model loses them in context; part of that evidence survives to the
+last prompt token, off the direction the yes/no answer reads, where calibrating the answer cannot recover it and a
+presence read-out fitted on in-domain labels can, though not across datasets and not as an edit of the shared
+weights. For practitioners: count tokens, not pixels; check what your preprocessing crops; and before attributing
+omission to the encoder or to the language model, ask the model to read the object's tokens alone.
