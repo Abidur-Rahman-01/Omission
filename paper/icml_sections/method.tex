@@ -3,8 +3,9 @@
 
 \paragraph{Models and configurations.}
 We study LLaVA-1.5-7B~\citep{liu2024llava15} (fixed $336{\times}336$ input, 576 tokens), Qwen2.5-VL-3B and
--7B~\citep{bai2025qwen25vl} (native resolution, one LLM token per $28{\times}28$ pixels) and
-InternVL3-8B~\citep{zhu2025internvl3} (dynamic $448{\times}448$ tiles plus a thumbnail, 256 tokens per tile). The
+-7B\footnote{\url{https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct}, \url{https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct}}
+(native resolution, one LLM token per $28{\times}28$ pixels) and
+InternVL3-8B~\citep{chen2024internvl,chen2026revisiting} (dynamic $448{\times}448$ tiles plus a thumbnail, 256 tokens per tile). The
 7--8B models run in LLM.int8~\citep{dettmers2022llmint8} with vision tower, projector and unembedding in bf16
 (a control on Qwen2.5-VL-3B is in \cref{app:int8}). A \emph{configuration} fixes how an image becomes tokens
 (\cref{tab:configs}); \texttt{base} is each model's Hugging Face default. The HF LLaVA-1.5 processor resizes the
@@ -13,8 +14,8 @@ short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of
 
 \paragraph{Data and labels.}
 Presence questions follow POPE~\citep{li2023pope}. Probes are fitted on 9{,}000 POPE-style questions about 1{,}500
-COCO val2014 images disjoint from POPE; hyperparameters are selected on a 2{,}252-question development set (500
-further images); the test set is POPE (500 images), scored with RePOPE labels~\citep{neuhaus2025repope} with
+COCO~\citep{lin2014coco} val2014 images disjoint from POPE; hyperparameters are selected on a 2{,}252-question development set (500
+further images); the test set is POPE (500 images), scored with the RePOPE re-annotation of its labels\footnote{\url{https://github.com/YanNeu/RePOPE}} with
 ambiguous questions dropped and each repeated positive counted once (\emph{all}). DASH-B~\citep{augustin2025dash}
 (2{,}682 verified questions, 70 mostly non-COCO objects) receives the COCO-fitted parameters unchanged. The fresh
 set (\cref{sec:readout}) has \res{all}{freshImages} further COCO images and \res{all}{freshQuestions} questions.

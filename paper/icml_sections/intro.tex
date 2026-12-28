@@ -3,9 +3,9 @@
 \label{sec:intro}
 Vision-language models (VLMs) err about objects in two directions: they \emph{fabricate} objects that are not
 there and \emph{omit} objects that are. A growing body of work places such failures in the language model. VLMs
-score below their own vision encoders on vision-centric tasks~\citep{fu2025hidden}, probes on the vision tower
-detect changes that leave the answer unchanged~\citep{zhang2026insensitivity}, and decoder layers carry evidence
-the output does not use~\citep{zhou2026ignorance,ko2026patchgate}. Much mitigation acts on the same assumption,
+score below their own vision encoders on vision-centric tasks~\citep{fu2025hidden}, the language model holds
+perception information that the output does not surface~\citep{liu2025visualreps}, and the LM head can fail to turn
+accurate visual representations into the right answer~\citep{li2026trainingbias}. Much mitigation acts on the same assumption,
 through contrastive decoding~\citep{leng2024vcd,favero2024m3id}, representation injection~\citep{li2026fcct} or
 preference tuning of the language model~\citep{yu2024rlhfv}. These methods can only help if the evidence is still
 there when the language model reads it.
@@ -15,7 +15,7 @@ same items and compared without a threshold or prior that favours one of them. O
 three, and it has four places where a present object can be lost: preprocessing may crop it away; it may reach
 the model but not be encoded, because it covers too few visual tokens; it may be encoded and dropped inside the
 language model; or it may reach the last prompt token and be dropped by the final read-out. Small-object
-studies~\citep{zhang2025vicrop,shi2026smallobjects,schild2026waldo} point to the first two, but none localises the
+studies~\citep{zhang2025vicrop,zhang2026perceptual} point to the first two, but none localises the
 loss for the same items across all stages.
 
 We do this in four open VLMs whose front ends differ: LLaVA-1.5's fixed square input, Qwen2.5-VL's native
@@ -27,8 +27,8 @@ suggested a claim after we had seen the test set, we pre-registered it and teste
 fresh images. Our findings:
 \begin{enumerate}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
   \item \textbf{Token coverage decides most omission} (\cref{sec:diagnosis}). Miss probability falls log-linearly
-    with coverage in all \res{all}{nLaw} configurations, extending the token-scale account
-    of~\citet{shi2026smallobjects} to exact geometry and natural images. Removing tokens causes misses: halving
+    with coverage in all \res{all}{nLaw} configurations, turning the size effect
+    of~\citet{zhang2025vicrop,zhang2026perceptual} into a law in exact token coverage on natural images. Removing tokens causes misses: halving
     Qwen2.5-VL's resolution changes small-object recall by \res{qwen}{recall@half} (3B) and
     \res{qwen7b}{recall@half} points (7B), and the Hugging Face LLaVA-1.5 centre crop alone causes
     \res{llava}{outofview}\% of that model's misses. In every model most misses

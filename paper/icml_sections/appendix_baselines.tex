@@ -15,7 +15,8 @@ $(1+\alpha)z(v)-\alpha z(v')$ with $\alpha=1$ and the adaptive plausibility cons
 the original paper; its clean margins reproduce the saved fresh margins to within the numerical tolerance of each
 model's dtype. \textbf{Template 2} rephrases every fresh question as ``Does the image contain a/an \{object\}? Answer
 with yes or no.''; Q$_2$ is the \emph{unchanged} probe applied to the hidden state under this template, O$_2$ the
-answer under it. \textbf{AMBER existence} questions are built from AMBER's generative annotations: for each of its
+answer under it. \textbf{AMBER existence} questions are built from the generative annotations of the AMBER
+benchmark\footnote{\url{https://github.com/junyangwang0410/AMBER}}: for each of its
 \res{all}{amberImages} images, up to three annotated present objects and up to three annotated absent hallucination
 targets, \res{all}{amberQuestions} questions in total, \res{all}{amberNovelShare}\% of them about objects outside
 COCO's 80 categories (and therefore outside the probe's training vocabulary). AMBER has no boxes, so it has no
