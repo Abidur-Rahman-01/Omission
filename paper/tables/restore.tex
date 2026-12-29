@@ -1,0 +1,12 @@
+\begin{tabular}{lcccccccc}
+\toprule
+ & & \multicolumn{4}{c}{Boost the object's tokens (A1)} & \multicolumn{2}{c}{Isolate, no null (A4)} & \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-8}
+Model & Misses & recovered (\%) & $-$ unedited & $-$ shifted & $\Delta$AUROC & $-$ unedited & $-$ shifted & A3: read $-$ mix \\
+\midrule
+LLaVA-1.5-7B & 460 & 42 & \textbf{+42.0 \scriptsize[+36.8, +47.3]} & \textbf{+39.1 \scriptsize[+30.6, +44.2]} & \textbf{+6.2 \scriptsize[+4.9, +7.5]} & \textbf{+28.3 \scriptsize[+22.9, +33.7]} & \textbf{+22.6 \scriptsize[+17.1, +27.5]} & \textbf{+30.0 \scriptsize[+23.6, +35.4]} \\
+Qwen2.5-VL-3B & 485 & 44 & \textbf{+42.7 \scriptsize[+31.5, +49.3]} & \textbf{+38.8 \scriptsize[+28.1, +45.3]} & \textbf{+6.5 \scriptsize[+5.2, +7.7]} & \textbf{+41.4 \scriptsize[+32.0, +47.0]} & \textbf{+37.1 \scriptsize[+27.9, +42.2]} & \textbf{+28.9 \scriptsize[+20.7, +34.3]} \\
+Qwen2.5-VL-7B & 483 & 43 & \textbf{+41.6 \scriptsize[+32.5, +55.4]} & \textbf{+40.4 \scriptsize[+31.4, +53.8]} & \textbf{+5.7 \scriptsize[+4.5, +7.0]} & \textbf{+41.4 \scriptsize[+27.2, +50.9]} & \textbf{+39.8 \scriptsize[+26.2, +48.2]} & \textbf{+44.1 \scriptsize[+32.8, +52.9]} \\
+InternVL3-8B & 209 & 57 & \textbf{+54.5 \scriptsize[+40.9, +66.8]} & \textbf{+46.4 \scriptsize[+31.5, +59.3]} & \textbf{+9.4 \scriptsize[+7.0, +11.8]} & \textbf{+64.6 \scriptsize[+55.9, +73.6]} & \textbf{+46.4 \scriptsize[+37.3, +56.7]} & \textbf{+55.5 \scriptsize[+43.8, +64.3]} \\
+\bottomrule
+\end{tabular}

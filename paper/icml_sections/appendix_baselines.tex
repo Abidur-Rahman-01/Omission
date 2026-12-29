@@ -229,11 +229,61 @@ than under isolation in every model: the encoder's context is part of what it en
 half of the not-encoded misses readable'' is at least \res{all}{wOnePmin} in every model (Holm-adjusted: at least \res{all}{wOnePholmMin}).
 
 \begin{table}[h]
+\centering\small
+\caption{T: is each object readable from its own visual tokens, with the model's own language model as reader? In-view
+misses (of them, not encoded under R4). T1: margin drop from nulling the object's tokens minus that from nulling as
+many random tokens (logits). Readable: share whose isolated margin exceeds the threshold set at the answer's FPR on
+absent objects asked about the same isolated tokens; matched hits have the same coverage bins as the not-encoded
+misses. T2: matched hits minus not-encoded misses. Front-end share: out of view plus not encoded (R4 probe) or not
+readable (measured, blank null), over all true misses. Brackets: 95\% image-clustered CIs.}
+\label{tab:w1}
+\resizebox{\textwidth}{!}{\input{tables/review_w1}}
+\end{table}
+
+\begin{table}[h]
 \centering\scriptsize
 \caption{T, secondary reads: share of each group read as present (\%, 95\% CI), and the share of absent objects read
 as present under the same read.}
 \label{tab:w1b}
 \resizebox{\linewidth}{!}{\input{tables/review_w1b}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{T against the unmodified image (post hoc). Share of in-view misses read as present (\%). Left: threshold at the answer's
+overall FPR, as pre-registered. Right: threshold at the original image's own yes-rate on the same absent questions, where the
+original image is read at margin $>0$. $\Delta$AUROC: misses against absent objects, isolated minus original. Brackets: 95\%
+image-clustered CIs. InternVL3-8B has 19 misses.}
+\label{tab:tbase}
+\input{tables/t_baseline}
+\end{table}
+
+\subsection{In-context restoration (V0, A1--A6)}
+\label{app:restore}
+The rules, the conditions and the hashes of the question plans were committed before any forward on the test images.
+\textbf{Data.} In-view misses on the two fresh image sets (2{,}000 COCO val2014 images disjoint from POPE and from probe
+training and development), at most 500 per model before dropping objects whose footprint cannot be moved; one hit
+per miss from the same coverage bin; and, for every such object, one absent object of the same image, asked with that
+object's cells. \textbf{Edits.} We add $\log\alpha$ to the attention logits from every text token after the image to the
+chosen cells, in all layers (or in one third of them), or $-\infty$ to block a connection. $\alpha\in\{2,4,\ldots,64\}$
+maximises own minus shifted recovery on POPE images (\res{llava}{rAlpha}, \res{qwen}{rAlpha}, \res{qwen7b}{rAlpha} and \res{internvl}{rAlpha} in the usual model order); InternVL3-8B, with 18 development misses, takes the median of the
+others. Qwen2.5-VL-7B's choice, 64, is the edge of the grid. \textbf{Amendment}, made on development scores and before any test forward: the threshold is
+matched to the unedited model's yes-rate on the same absent questions, and A1 and A4 must also beat the unedited model.
+\textbf{V0}: the unedited pass reproduces the saved margins within 0.05 (fp16), 0.30 (bf16) or 1.0 (int8), and the saved
+decision, for at least 99\% of questions. Margins: \res{llava}{rVzero}, \res{qwen}{rVzero}, \res{qwen7b}{rVzero} and
+\res{internvl}{rVzero}\%; decisions: \res{llava}{rAgree}, \res{qwen}{rAgree}, \res{qwen7b}{rAgree} and
+\res{internvl}{rAgree}\%, so InternVL3-8B fails. \textbf{A1}: recovery under the boost exceeds the unedited model and the
+shifted footprint by at least 10 points each and random cells, all with CI above zero. \textbf{A3}: sign of the
+difference between the question reading only the object and the object not reading the rest. \textbf{A4}: A1's rule
+for both masks together, without random cells. \textbf{A6}: on hits, margin drop from blocking the object minus blocking
+random cells, CI above zero. A2 (harm to hits) and A5 (depth) are descriptive. A finding is general if it holds in at least three
+models. A second implementation that shares no scoring code reproduces every A1 and A4 estimate within 0.5 points.
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{Every edit of the restoration test: misses recovered (\%, 95\% CI) and hits kept (\%) at the matched false-positive rate.}
+\label{tab:restore-full}
+\resizebox{\linewidth}{!}{\input{tables/restore_full}}
 \end{table}
 
 \subsection{Context leakage, a second null and the link to the read-out (C, N, K)}

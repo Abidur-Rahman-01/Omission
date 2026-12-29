@@ -1,0 +1,12 @@
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Threshold as in T} & \multicolumn{3}{c}{Matched to the original image} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}
+Model & original & isolated & original & isolated & gain & $\Delta$AUROC \\
+\midrule
+LLaVA-1.5-7B & 0 & 64 & 0 & 74 & \textbf{+74.2 \scriptsize[+54.7, +83.2]} & \textbf{+8.2 \scriptsize[+4.4, +12.2]} \\
+Qwen2.5-VL-3B & 20 & 54 & 3 & 52 & \textbf{+49.1 \scriptsize[+37.3, +61.2]} & $-$4.6 \scriptsize[$-$9.1, $-$0.0] \\
+Qwen2.5-VL-7B & 20 & 46 & 2 & 24 & \textbf{+22.0 \scriptsize[+0.8, +48.0]} & +0.9 \scriptsize[$-$1.8, +3.6] \\
+InternVL3-8B & 0 & 63 & 10 & 90 & \textbf{+78.9 \scriptsize[+33.3, +94.7]} & +6.4 \scriptsize[$-$7.0, +18.7] \\
+\bottomrule
+\end{tabular}

@@ -7,7 +7,10 @@ model's visual key--value tokens that the output does not surface; \citet{li2026
 in the LM head, which fails to turn accurate visual representations into the right answer, a diagnosis our head
 refit tests for object omission at the level of the two answer tokens (B8);
 \citet{theodoridis2026probing} separate concepts that are not encoded from concepts encoded but answered wrongly;
-information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. The encoder has blind spots of
+information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. \citet{liu2026seeing} report that deeper layers often attend to the
+right region while the answer is wrong, and that highlighting that region in the image improves accuracy. They infer
+perception from attention maps; we edit attention, leave the image unchanged, and control for location and for a ``yes'' bias
+with absent objects under the same edit. The encoder has blind spots of
 its own: \citet{tong2024eyes} trace VLM errors to visual patterns that CLIP represents poorly. Yet
 \citet{zhang2024classification} find that VLMs classify images far worse than their own CLIP encoders although the
 information needed is still present in their latent space. These studies differ in
@@ -26,8 +29,9 @@ that carry object information~\citep{basu2024storage,li2026fcct,hegde2026vq}. \c
 object information sits at the image tokens of the object itself. It then travels through the question tokens to the
 last position~\citep{zhang2025crossmodal}, mostly in the middle layers~\citep{kaduri2025image}, while some image tokens attract
 attention without carrying relevant content~\citep{kang2025sink} and many can be dropped after the early
-layers~\citep{chen2024fastv}. Ablation shows that an object's tokens are necessary for a hit. Our isolation test asks the
-converse question about misses: it keeps only the object's tokens and tests whether they suffice.
+layers~\citep{chen2024fastv}. Ablation shows that an object's tokens are necessary for a hit. We ask the
+converse question about misses: do the object's tokens suffice, in isolation (T) and within the full image once the
+question attends to them (A1)?
 
 \paragraph{Reading hidden states.} The hidden states of a language model can reveal that its own statement is
 false~\citep{azaria2023lying,orgad2025know}, unsupervised probes can recover what it knows but does not

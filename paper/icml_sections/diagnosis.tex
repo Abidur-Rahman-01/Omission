@@ -1,8 +1,8 @@
 \section{Missed Objects Are Often Still Readable}
 \label{sec:where}
 A missed object may never have been encoded, or it may have been encoded and then lost in the language model. We first
-show what an encoder probe says about this question, and then ask the model itself.
-Numbers are on the POPE test images with RePOPE labels (\emph{all}: 4{,}779 unique questions) unless marked;
+show what an encoder probe says about this question, then intervene on the model itself.
+Unless marked, numbers are on the POPE test images with RePOPE labels (\emph{all}: 4{,}779 unique questions);
 brackets are 95\% image-clustered CIs. Every number in the paper is generated from the saved results by the
 released scripts.
 
@@ -14,16 +14,59 @@ misses are cropped away and most of the rest in every model are \emph{not encode
 across five probe families and three thresholds the share ranges from \res{all}{rFourFrontLo} to
 \res{all}{rFourFrontHi}\% (\cref{tab:r4s}), and the probe ranks presence no better than the answer (R1, below).
 
+\paragraph{Restoring the object inside the original image.}
+\label{sec:restore}
+If a missed object is encoded but not used, making the question attend to it should bring it back. We test this on
+\res{all}{rNTotal} in-view misses (summed over models) from 2{,}000 COCO images on which no token-level intervention had been run. In
+every decoder layer we multiply the attention weight from the text tokens to the object's visual tokens by $\alpha$, before
+normalisation, and change nothing else. Because the image precedes the question, the visual tokens keep exactly their
+original states. $\alpha$ (\res{all}{rAlphaMin}--\res{all}{rAlphaMax}) was fixed on separate images. A miss is \emph{recovered} if its margin exceeds a threshold set on absent objects of the same
+image \emph{under the same edit}, at the unedited model's own false-positive rate. The object's cells come from COCO boxes:
+this is a causal test, not a method.
+
+The boost recovers \res{llava}{rBoost}, \res{qwen}{rBoost}, \res{qwen7b}{rBoost} and \res{internvl}{rBoost}\% of misses in
+LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B and InternVL3-8B, a gain of \res{all}{rGainMin}--\res{all}{rGainMax} points over
+the unedited model (A1 holds in \res{all}{nAOne} of 4, Holm-adjusted $p<0.001$; \cref{tab:restore}). It is specific:
+the same boost recovers \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% on the footprint moved elsewhere,
+\res{all}{rBoostRandMin}--\res{all}{rBoostRandMax}\% on as many random tokens and
+\res{all}{rBoostOtherMin}--\res{all}{rBoostOtherMax}\% on another object. It is not a bias towards ``yes'': at the model's own
+threshold (margin $>0$) it turns \res{all}{rZeroMissMin}--\res{all}{rZeroMissMax}\% of misses into ``yes'' while absent
+objects get ``yes'' \res{all}{rZeroNegMin}--\res{all}{rZeroNegMax}\% of the time, against
+\res{all}{rZeroShamMin}--\res{all}{rZeroShamMax}\% unedited, and it ranks misses above absent objects better in every model.
+One caveat concerns InternVL3-8B: its unedited rerun repeats the saved decision for \res{internvl}{rAgree}\% of questions,
+below our 99\% fidelity rule (V0), so its result is supportive only. The other three pass, which still meets
+our bar for a general finding.
+
+\paragraph{The evidence loses a competition when the question reads the image.} Two edits separate the ways in which
+context could hide an object. If the question may read no visual token but the object's, \res{all}{rReadMin}--\res{all}{rReadMax}\% of
+misses are recovered. If instead the object's tokens may not read the other visual tokens, only
+\res{all}{rMixMin}--\res{all}{rMixMax}\% are (A3 favours competition at reading in \res{all}{nAThreeRead} of 4). Blocking the
+question from the object's tokens lowers a hit's margin by \res{all}{rKnockMin}--\res{all}{rKnockMax} logits more than
+blocking random tokens (A6, \res{all}{nASix} of 4). Boosting only the middle third of the layers recovers most of the full
+effect (\cref{tab:restore-full}; descriptive).
+
+\begin{table*}[t]
+\centering\small
+\caption{In-context restoration. Share of in-view misses recovered when attention from the question to the object's tokens
+is boosted (A1), and gains in points over the unedited model and over the same edit on the footprint moved elsewhere.
+$\Delta$AUROC: misses against absent objects, minus the unedited model. A4: isolation by masking attention, with no null
+token. A3: question reads only the object, minus object shielded from the rest. Thresholds: matched false-positive
+rate under the same edit. Brackets: 95\% image-clustered CIs; bold: CI above zero. InternVL3-8B misses the fidelity rule
+(V0) by \res{internvl}{rVShort} points.}
+\label{tab:restore}
+\resizebox{\textwidth}{!}{\input{tables/restore}}
+\end{table*}
+
 \paragraph{Asking the model to read the object's own tokens.}
 \label{sec:tsuff}
-The strongest reader of a model's visual tokens is its own language model, and our token-sufficiency test (T) uses it.
-We hold an object's visual tokens fixed,
+Do the object's tokens suffice without the rest of the image? Our token-sufficiency test (T) asks the model's own language
+model. We hold an object's visual tokens fixed,
 the same $k$ tokens with the same encoding at the same positions, and replace every other visual token by the token
 the model produces at that position for a blank image of the same size (\emph{isolation}; rules committed before any
 forward, \cref{app:tsuff}). A miss is \emph{readable from its own tokens} if its isolated margin exceeds a threshold set,
 at the answer's FPR, on absent objects asked about the same isolated tokens.
 
-\paragraph{Many missed objects are readable.} The model detects
+\paragraph{Many missed objects are readable, but the share is fragile.} The model detects
 \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed once it sees only their own tokens.
 The test is valid in every model (\cref{tab:w1}). Nulling an object's own tokens lowers a hit's margin by
 \res{all}{wOneToneMin}--\res{all}{wOneToneMax} logits more than nulling as many random tokens (T1), so the token map is
@@ -34,6 +77,14 @@ none either, as the CIs span 50\%. The reading comes from the object, not from s
 the same footprint moved elsewhere in the image is read as the target \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of
 the time (C1 holds in \res{all}{nCOneAll} of 4; \cref{tab:w1c}).
 
+Two checks limit what these shares mean. First, T's pre-registered threshold was never applied to the unmodified image; there
+it already passes \res{all}{tFixBaseMin}--\res{all}{tFixBaseMax}\% of misses. Scored as in A1, isolation reads
+\res{all}{tOpIsoMin}--\res{all}{tOpIsoMax}\% of misses against \res{all}{tOpBaseMin}--\res{all}{tOpBaseMax}\% for the
+original image, a gain in every model, but it ranks misses above absent objects better than the original image only in
+LLaVA-1.5 (post hoc, \cref{tab:tbase}). Second, isolating by masking attention, with no null token at all, recovers
+\res{all}{rIsoMin}--\res{all}{rIsoMax}\% of misses (A4 holds in \res{all}{nAFour} of 4; LLaVA-1.5 \res{llava}{rIso}\%,
+where it also lowers the AUROC by \res{llava}{rIsoAucDrop} points).
+
 \paragraph{The share depends on the null.} With the blank-image null, the share of
 misses cropped away or unreadable from their own tokens is \res{llava}{wOneFront}, \res{qwen}{wOneFront},
 \res{qwen7b}{wOneFront} and \res{internvl}{wOneFront}\% (LLaVA-1.5's includes the crop), against
@@ -42,21 +93,8 @@ by the probe. With every other token set to the mean of the image's own tokens, 
 still read \res{all}{nMeanHitsMin}--\res{all}{nMeanHitsMax}\% of the time but misses less often (N1), and the share
 rises to \res{llava}{nFront}, \res{qwen}{nFront}, \res{qwen7b}{nFront} and \res{internvl}{nFront}\% (post hoc). For
 \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of in-view misses under the blank null, and
-\res{all}{nRmissMin}--\res{all}{nRmissMax}\% under the mean null, the object's own tokens suffice and the language model
-loses the object among the image's other tokens. Encoding the object without its surroundings does not help: hits are
+\res{all}{nRmissMin}--\res{all}{nRmissMax}\% under the mean null, the object's own tokens suffice at T's threshold. Encoding the object without its surroundings does not help: hits are
 then read only \res{all}{wOneEncHitMin}--\res{all}{wOneEncHitMax}\% of the time (S, \cref{app:tsuff}).
-
-\begin{table*}[t]
-\centering\small
-\caption{T: is each object readable from its own visual tokens, with the model's own language model as reader? In-view
-misses (of them, not encoded under R4). T1: margin drop from nulling the object's tokens minus that from nulling as
-many random tokens (logits). Readable: share whose isolated margin exceeds the threshold set at the answer's FPR on
-absent objects asked about the same isolated tokens; matched hits have the same coverage bins as the not-encoded
-misses. T2: matched hits minus not-encoded misses. Front-end share: out of view plus not encoded (R4 probe) or not
-readable (measured, blank null), over all true misses. Brackets: 95\% image-clustered CIs.}
-\label{tab:w1}
-\resizebox{\textwidth}{!}{\input{tables/review_w1}}
-\end{table*}
 
 \paragraph{No general gap between encoder and language model.}
 \label{sec:r1}
@@ -67,14 +105,6 @@ Qwen2.5-VL-3B. A stronger, non-linear encoder reader (\cref{app:probes}) beats L
 \res{llava}{xEmlp}~\res{llava}{xEmlpCI} points, also on fresh images (F5: \res{llava}{fEncAll}~\res{llava}{fEncAllCI}
 within category), but not Qwen2.5-VL's, so whether the encoder holds more than the answer uses depends on the front
 end. Ranking all questions says little about the misses themselves, which is why we test them directly.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{stage_deltas.pdf}
-\caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage
-ranks presence worse than the answer. Token stages use matched supervision.}
-\label{fig:stages}
-\end{figure*}
 
 \section{Token Coverage Predicts Which Objects Are Missed}
 \label{sec:diagnosis}
@@ -124,11 +154,3 @@ Spending the rich view only where the cheap margin is uncertain (R5, \cref{app:e
 \res{all}{nModels} models: near the threshold the margin does not separate a missed small object from an absent one
 that more resolution will hallucinate (\cref{app:flips}).
 
-\begin{table*}[t]
-\centering\small
-\caption{R3. Interventions against each default configuration: recall of the two smallest area fifths and FPR at
-margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3.}
-\label{tab:r3}
-\setlength{\tabcolsep}{9pt}
-\input{tables/r3_resolution}
-\end{table*}

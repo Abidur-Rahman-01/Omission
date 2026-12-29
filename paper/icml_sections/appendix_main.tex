@@ -12,6 +12,14 @@ those objects with less than 10\% of their area inside the model input.}
 \resizebox{\linewidth}{!}{\input{tables/configs}}
 \end{table}
 
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{stage_deltas.pdf}
+\caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage
+ranks presence worse than the answer. Token stages use matched supervision.}
+\label{fig:stages}
+\end{figure}
+
 \begin{table}[h]
 \centering\small
 \caption{R1. Stage probes against the answer (RePOPE). $\Delta$: stage minus answer AUROC, all unique questions and
@@ -19,6 +27,15 @@ the adversarial split; $\Delta$ Q1 recall: recall of the smallest area fifth at 
 Bold would mark a stage that meets R1; none does.}
 \label{tab:r1}
 \resizebox{\linewidth}{!}{\input{tables/r1_stages}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{R3. Interventions against each default configuration: recall of the two smallest area fifths and FPR at
+margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3.}
+\label{tab:r3}
+\setlength{\tabcolsep}{9pt}
+\input{tables/r3_resolution}
 \end{table}
 
 \begin{table}[h]

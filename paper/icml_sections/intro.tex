@@ -15,23 +15,24 @@ injection~\citep{li2026fcct} or preference tuning~\citep{yu2024rlhfv}. Small-obj
 studies~\citep{zhang2025vicrop,zhang2026perceptual}, by contrast, point to the front end. The usual way to decide is to train
 a probe on the encoder's features, but a probe that fails to find an object may simply be a weak reader.
 
-We therefore let the model read for itself. For each object it misses, we keep only the object's own visual tokens,
-replace all the others, and ask the same model the same question (\cref{fig:overview}). Our main finding is that
-\emph{a missed object is often still readable from its own visual tokens: the model encoded it, then lost it among the
-rest of the image} (\cref{sec:where}). Read this way, the model detects
-\res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed, and
-\res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of comparable objects it had found. When the same token footprint is moved
-elsewhere in the image, it detects the missed objects in only \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of cases, so the
-evidence comes from the object itself. The share is a range and not a single number: with the image's mean token in place of a blank one it is
-\res{all}{nRmissMin}--\res{all}{nRmissMax}\%. An encoder probe tells a different story and would place
-\res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of all misses at the front end. To our knowledge, this is the
-first test of whether the visual tokens of missed objects suffice for the model to detect them.
+We therefore intervene on the model itself (\cref{fig:overview}). For each object it misses, we leave the image, every
+visual token and the question unchanged, and raise only the attention weight that the question's tokens give to the
+object's own visual tokens. Our main finding is that \emph{a missed object is often encoded and usable, but not used
+among the rest of the image} (\cref{sec:where}). The boost recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of
+in-view misses (\res{all}{rBoostPassMin}--\res{all}{rBoostPassMax}\% in the three models that pass our fidelity check), against \res{all}{rShamMin}--\res{all}{rShamMax}\% without it and
+\res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% when it goes to the same footprint elsewhere in the image. Every
+threshold is set on absent objects that receive the same boost, so an edit that only made the model say ``yes'' would
+recover nothing. A second test keeps the object's tokens and replaces all others. It agrees, but its share depends on
+the replacement and on the scoring, so we do not rest the claim on it. An
+encoder probe tells a different story and would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of
+all misses at the front end. \citet{liu2026seeing} argue from attention maps that VLMs often perceive evidence that they
+fail to use; we test this by intervention, for objects the model denies, with controls for location and for a ``yes'' bias.
 
 Two further results explain which objects are at risk and what remains of them. First, token coverage, the number of visual
 tokens an object occupies after the model's real resize, crop and tiling, predicts which objects are missed
 (\cref{sec:diagnosis}). The probability of a miss falls log-linearly with coverage in all \res{all}{nLaw} configurations
 and in a fifth model. Preprocessing alone can remove an object: the centre crop of the Hugging Face LLaVA-1.5 processor
-causes \res{llava}{outofview}\% of that model's misses. Second, part of the lost evidence reaches the last prompt token, off
+causes \res{llava}{outofview}\% of that model's misses. Second, part of the unused evidence reaches the last prompt token, off
 the direction the answer reads (\cref{sec:readout}). A linear read-out there recovers
 \res{all}{kReadableMin}--\res{all}{kReadableMax}\% of the misses that are readable from their own tokens, against
 \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the others. This repair is narrow: it needs about a thousand
@@ -41,4 +42,4 @@ We study four open VLMs whose front ends differ: LLaVA-1.5's fixed square input,
 sizes, and InternVL3's tiles. Probes and answers are compared under matched supervision and within category, so that a
 category prior cannot win, and every decision rule was written before its test (\cref{tab:rules}). For practitioners,
 the results suggest three checks: count tokens and not pixels, inspect what preprocessing crops, and before blaming the encoder for
-a miss, ask the model to read the object's tokens on their own.
+a miss, test whether the model can use the object's tokens when it attends to them.

@@ -1,5 +1,12 @@
 \section{Limitations}
 \label{sec:limitations}
+\paragraph{Restoration is an oracle test.} The boost is told where the object is by ground-truth boxes, so its recovery is
+evidence about cause and not a deployable gain. Large boosts ($\alpha$ of \res{all}{rAlphaMin}--\res{all}{rAlphaMax}) push
+attention outside its usual range; the shifted, random and other-object boosts show that this alone recovers few misses, and
+\res{all}{rBoostHitMin}--\res{all}{rBoostHitMax}\% of hits survive the boost. The misses that it does not recover may be
+unencoded, or encoded in a form the boost cannot reach. Labels are COCO's, without re-annotation: an annotated object nobody
+can see counts as an unrecovered miss. InternVL3-8B misses our fidelity rule narrowly (\cref{sec:restore}).
+
 \paragraph{Probes bound evidence from below; isolation is an unnatural input.} A stage that does not beat the answer
 may still hold the evidence in a form our probes cannot read; the token-sufficiency test (T) shows how much this
 matters, since the model's own language model reads about half of the misses our encoder probe called not encoded.
@@ -8,7 +15,7 @@ in LLaVA-1.5; InternVL3-8B was tested with linear probes only. T has its own lim
 on; we control for this with a threshold set on absent objects asked about the same isolated tokens, with
 size-matched hits, and with the same footprint moved elsewhere, which is almost never read as the target (C1). The
 readable share does depend on the null: replacing the blank-image null by the image's mean token lowers it in every
-model, beyond T's CI in \res{all}{nNOneOutside} (N1), so we report the range over both nulls. A miss that is not
+model, beyond T's CI in \res{all}{nNOneOutside} (N1), and it depends on how the threshold is set (\cref{tab:tbase}). A miss that is not
 readable alone may still be encoded in tokens outside the object's box, which T counts as front end. InternVL3-8B has
 19 misses, too few for T to decide anything.
 
@@ -21,8 +28,8 @@ questions. Its threshold is set at the answer's FPR on development data; at that
 reads another direction is open.
 
 \paragraph{Scope.} Coverage needs boxes, so the law, the taxonomy and T are measured on COCO, and boxes over-cover
-thin and occluded objects. T, the read-out and its repair concern yes/no presence questions; whether the same split
-holds for open-ended generation is untested (captions are tested for the coverage law only, greedily). Margins come
+thin and occluded objects. Restoration, T, the read-out and its repair concern yes/no presence questions; whether they
+hold for open-ended generation is untested (captions are tested for the coverage law only, greedily). Margins come
 from one template except in B3, the fifth model (SmolVLM) is tested for the coverage law only, the 7--8B models run in
 LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint. Closed models,
 models above 8B parameters (beyond our 16\,GB GPU) and tokenisers without a spatial grid are out of scope. Many
@@ -31,16 +38,14 @@ and all other analyses are labelled descriptive or post hoc.
 
 \section{Conclusion}
 \label{sec:conclusion}
-When a VLM misses an object, the object is often still readable from its own visual tokens. Given only those tokens, the
-four models detect \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects they had missed, or
-\res{all}{nRmissMin}--\res{all}{nRmissMax}\% when the other tokens are set to the image's mean. For these objects the
-evidence was encoded, and the language model lost it among the rest of the image. The other misses are cropped away or
-unreadable from their own tokens, so the front end and the language model share the responsibility, and an encoder probe
-alone cannot divide it between them.
+When a VLM misses an object, the evidence is often encoded and usable. Raising the attention paid to the object's tokens,
+with the rest of the image in place, recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects that four
+models had missed, and the same boost elsewhere recovers few. For these objects the evidence loses a competition when
+the question reads the image. The other misses may be cropped away
+or never encoded, and an encoder probe alone cannot tell the two groups apart.
 
 Token coverage tells which objects are at risk. More resolution reaches some of them at the price of false positives, while
-undoing LLaVA-1.5's centre crop helps at no such cost. Part of the lost evidence also survives to the last prompt token,
+undoing LLaVA-1.5's centre crop helps at no such cost. Part of the unused evidence also survives to the last prompt token,
 off the direction the yes/no answer reads. A read-out fitted on in-domain labels recovers some of it, but it does not
 transfer across datasets or work as an edit of the shared weights. The remaining problem is to make the language model
-use, within the full image, the evidence it can already read in isolation. Until then, a miss should not be blamed on
-the encoder before the model has been asked to read the object's tokens alone.
+attend, without being told where to look, to evidence it can already use.

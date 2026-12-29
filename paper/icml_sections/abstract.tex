@@ -1,14 +1,16 @@
 \begin{abstract}
 When a vision-language model (VLM) denies that a visible object is present, was the object never encoded, or was it
-encoded and then lost? We show that a substantial share of missed objects can still be read from their own visual tokens. We keep
-only the tokens of the missed object, replace all others, and ask the same model again. Across four open VLMs, the model
-now detects \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed. It detects them in only
-\res{all}{cShiftMin}--\res{all}{cShiftMax}\% of cases when the same token footprint is moved elsewhere in the image, so the
-evidence comes from the object and not from leaked context. The share depends on what replaces the other tokens: with
-the image's mean token it is \res{all}{nRmissMin}--\res{all}{nRmissMax}\%. An encoder probe would have attributed most of
-these misses to the vision encoder. Two further results place the finding. The number of visual tokens an object covers
-predicts which objects are missed, in all \res{all}{nLaw} image configurations. And part of the lost evidence reaches the
-last prompt token: a linear read-out recovers \res{all}{kReadableMin}--\res{all}{kReadableMax}\% of the misses that are
-readable from their own tokens, against \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the others, although it
-needs in-domain labels. Omission is therefore often a failure to use visual evidence that the model already has.
+encoded and then not used? We test this inside the model's own computation. The image, its tokens and the question stay
+as they are; we only raise the attention that the question pays to the missed object's visual tokens. Across four open
+VLMs this recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects the model had missed, against
+\res{all}{rShamMin}--\res{all}{rShamMax}\% without the edit and \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\%
+when the same boost goes to a footprint of the same shape elsewhere in the image, at a matched false-positive rate on
+absent objects that receive the same boost. The evidence is lost mainly in competition when the question reads the
+image: letting it read only the object's tokens recovers \res{all}{rReadMin}--\res{all}{rReadMax}\% of misses, while
+shielding those tokens from the rest of the image recovers \res{all}{rMixMin}--\res{all}{rMixMax}\%. The object's
+location comes from ground-truth boxes, so this is a causal test and not a repair. An encoder probe would have
+attributed most misses to the vision encoder. Two further results place the finding. The number of visual tokens an
+object covers predicts which objects are missed, in all \res{all}{nLaw} image configurations. And part of the unused
+evidence reaches the last prompt token, where a linear read-out recovers some of it but needs in-domain labels.
+Omission is therefore often a failure to use visual evidence that the model already has.
 \end{abstract}
