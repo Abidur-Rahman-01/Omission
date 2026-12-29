@@ -5,8 +5,8 @@ Order follows the mission's priorities. A negative result at one step is analyse
 
 | # | Experiment | Weakness | Hypothesis | GPU cost | State |
 |---|---|---|---|---|---|
-| 1 | In-context restoration, null-free isolation, read/mix factorial | B, E, F, G | Boosting an object's tokens in context recovers misses; the same boost elsewhere does not | ~20 min for Qwen-3B; others to be measured on dev; ~12 GB; <100 MB | running |
-| 2 | Other tasks | C, J | Restoration corrects wrong answers to questions about a localised object | set after 1 | next |
+| 1 | In-context restoration, null-free isolation, read/mix factorial | B, E, F, G | Boosting an object's tokens in context recovers misses; the same boost elsewhere does not | ~20 min for Qwen-3B; others to be measured on dev; ~12 GB; <100 MB | **done**: holds in 4 of 4 (InternVL3-8B fails V0) |
+| 2 | Other tasks | C, J | Restoration corrects wrong answers to questions about a localised object | set after 1 | running |
 | 3 | Other architectures | D | 1 and T replicate | download + as 1 | next |
 | 4 | Synthetic token coverage | A | Fewer tokens cause misses with the object's pixels fixed | small (short prompts) | planned |
 | 5 | Matched-distribution nulls | F | T's range is explained by the null's distribution | small (T's plan) | planned; reduced if A4 holds |

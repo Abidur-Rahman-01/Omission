@@ -11,7 +11,7 @@ Numbers come from saved results in `outputs/omission/`, not from the manuscript 
 | T0–T4, S; C, N, K | complete, pre-registered | 46–64% of in-view misses readable alone (blank null); 0–3% from the shifted footprint; lower with a mean null |
 | SmolVLM (R2b) | complete | Coverage slope only; no sufficiency test |
 | Caption editor (COR) | unfinished | Cut from this paper; Woodpecker never run |
-| In-context restoration (A1–A6) | **new, running** | — |
+| In-context restoration (A1–A6) | **complete** | A1, A3, A4, A6 hold in 4 of 4; InternVL3-8B fails V0 |
 
 ## Confirmed strengths
 
