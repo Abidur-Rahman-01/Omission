@@ -124,6 +124,38 @@ class RestoreTest(unittest.TestCase):
         self.assertNotAlmostEqual(before["read_only:own"][0], after["read_only:own"][0], places=5)
 
 
+class GenerationTest(unittest.TestCase):
+    def test_vqa_scoring(self):
+        from fcct.om_restore_gen import normalise, vqa_accuracy
+        self.assertEqual(normalise("The Red."), "red")
+        self.assertEqual(normalise("Two"), "2")
+        self.assertEqual(normalise("11:10"), "11:10")
+        self.assertEqual(vqa_accuracy("2", ["two"] * 10), 1.0)
+        self.assertAlmostEqual(vqa_accuracy("red", ["red"] * 3 + ["blue"] * 7), 0.9)
+        self.assertEqual(vqa_accuracy("green", ["red"] * 10), 0.0)
+
+    def test_sham_generation_is_plain_greedy_decoding(self):
+        from fcct.om_restore_gen import Generator
+        backend = tiny()
+        backend.model.generation_config = types.SimpleNamespace(eos_token_id=31)
+        backend.processor = types.SimpleNamespace(tokenizer=types.SimpleNamespace(
+            decode=lambda ids, skip_special_tokens: " ".join(map(str, ids))))
+        lm = backend.model.model.language_model
+        lm.get_input_embeddings = lambda: lm.embed_tokens
+        ids, want = IDS.clone(), []
+        with torch.no_grad():
+            for _ in range(4):
+                token = int(backend.model(ids).logits[0, -1].argmax())
+                if token == 31:
+                    break
+                want.append(token)
+                ids = torch.cat([ids, torch.tensor([[token]])], 1)
+        self.assertNotIn(IMAGE, want)
+        got = Generator(backend).generate({"input_ids": IDS}, Q, ["sham", "boost:own:x1", "isolate:own"], max_new=4)
+        self.assertEqual(got["sham"], " ".join(map(str, want)))
+        self.assertEqual(got["boost:own:x1"], got["sham"])
+
+
 class ScoringTest(unittest.TestCase):
     def data(self):
         import numpy as np
