@@ -45,3 +45,13 @@ Paired image-clustered bootstrap, 2,000 resamples, seed 17; Holm over models wit
 - G1 in 1–2: reported per model, with no general claim.
 - G1 in none: "the effect is specific to presence questions as far as we tested", in the abstract's scope sentence and
   in the limitations. A gain confined to initially wrong questions and cancelled by new errors counts as no gain.
+## Plans (recorded 2026-12-29 14:21, after dev forwards began, before any test forward)
+
+- llava dev `4087fba1569e47fa324bbfd2a86a9fee82d8c47f97d08b386aa69cf487f98429`, dropped {'no_shift': 81, 'out_of_view': 3}
+- llava test `5c768be4e1e0b56bd047415b8ca5600865616c7e922b5e2fab6f93acbcb9b4ea`, dropped {'no_shift': 325, 'out_of_view': 22}
+- qwen dev `46027271c55506549c3c313c57931acdc7f769a03e7683003ddfa044b1d342ca`, dropped {'no_shift': 79}
+- qwen test `f8e955a10967a86e406a88b3192e232b2323f835a43414c2e07df757daab76c2`, dropped {'no_shift': 319}
+- qwen7b dev `405e8d958c64f5961534dd778176d777e664b0e2ccf6c934aae3df729f6218b0`, dropped {'no_shift': 79}
+- qwen7b test `bc1bd3a5a3923ae7f85ed2e0060e02bb6814b8690eb8c9a6ad70fe7ea0485ae1`, dropped {'no_shift': 319}
+- internvl dev `1df6fb7c4618389d78da703be35e7b4fece4ffa34a24c84834e37975dd56e580`, dropped {'no_shift': 82}
+- internvl test `02a9818b490eb41407904f7729e47b9c3676bdf64822333793449219e1dcf111`, dropped {'no_shift': 313}

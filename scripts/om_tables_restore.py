@@ -47,8 +47,15 @@ spread("rVzero", lambda m: R[m]["V0"]["within"], 1)
 spread("rAgree", lambda m: R[m]["V0"]["agreement"], 1)
 spread("rN", lambda m: R[m]["n"]["miss"])
 spread("rKnock", lambda m: R[m]["A6"]["knockout_own_minus_rand"]["estimate"], 2)
-for m in MODELS:
-    put(m, "rAlpha", R[m]["alpha"])
+spread("rAlpha", lambda m: R[m]["alpha"])
+spread("rZeroMiss", lambda m: R[m]["at_zero"][b(m, "own")]["miss"])
+spread("rZeroNeg", lambda m: R[m]["at_zero"][b(m, "own")]["negative"])
+spread("rZeroSham", lambda m: R[m]["at_zero"]["sham"]["negative"])
+put("llava", "rIsoAucDrop", f"{-R['llava']['auroc_minus_sham']['isolate:own']['estimate']:.1f}")
+pass_v0 = [rec(m, b(m, "own")) for m in MODELS if min(R[m]["V0"]["within"], R[m]["V0"]["agreement"]) >= 99]
+put("all", "rBoostPassMin", f"{min(pass_v0):.0f}")
+put("all", "rBoostPassMax", f"{max(pass_v0):.0f}")
+put("internvl", "rVShort", f"{99 - R['internvl']['V0']['agreement']:.1f}")
 for a in ("A1", "A4", "A6"):
     put("all", "n" + {"A1": "AOne", "A4": "AFour", "A6": "ASix"}[a], sum(R[m][a]["holds"] for m in MODELS))
 put("all", "nAThreeRead", sum(R[m]["A3"]["verdict"] == "reading" for m in MODELS))
