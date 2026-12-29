@@ -4,12 +4,10 @@
 """
 from __future__ import annotations
 
-import contextlib
 import math
 
 import torch
-from torch.nn.attention import SDPBackend, sdpa_kernel
-from torch.utils.checkpoint import checkpoint
+from transformers import DynamicCache
 
 from .om_restore import Restorer, build_mask, token_positions
 
@@ -30,45 +28,41 @@ class SelfLocator(Restorer):
         visual, text = token_positions(ids, self.image_token, int((ids == self.image_token).sum()))
         return embeds, positions, visual, text
 
-    @contextlib.contextmanager
-    def _checkpointed(self):
-        """Recompute each decoder layer in the backward pass, so that 8B models fit."""
-        saved = [l.forward for l in self.layers]
-        for layer, forward in zip(self.layers, saved):
-            layer.forward = lambda *a, _f=forward, **k: checkpoint(_f, *a, use_reentrant=False, **k)
-        try:
-            yield
-        finally:
-            for layer in self.layers:
-                del layer.forward  # restores the class method (or accelerate's wrapper, reinstated below)
-            for layer, forward in zip(self.layers, saved):
-                if getattr(layer.forward, "__func__", layer.forward) is not getattr(forward, "__func__", forward):
-                    layer.forward = forward
-
     def locate(self, state, word_ids) -> dict:
-        """{"margin", "grad": [V], "lens": [V]} from one forward and one backward pass."""
+        """{"margin", "grad": [V], "lens": [V]}. The image precedes the question, so the bias changes no state before the text: that part
+        runs once without a graph into a cache, and only the text tokens are differentiated."""
         embeds, positions, visual, text = state
-        length, store = embeds.shape[1], {}
-        plain = build_mask(length, [], embeds.dtype, embeds.device)
-        # The memory-efficient kernel cannot backpropagate into a mask whose length is not a multiple of 16; the math kernel can.
-        # Only this pass uses it: every scored margin comes from ``boost`` with the usual kernel.
-        with torch.enable_grad(), self._checkpointed(), sdpa_kernel(SDPBackend.MATH):
+        length, k, store = embeds.shape[1], int(text[0]), {}
+        cache = DynamicCache()
+
+        def capture(layer):
+            def hook(module, args, output):
+                store[layer] = (output[0] if isinstance(output, tuple) else output)[0, visual]
+            return hook
+
+        handles = [self.layers[j].register_forward_hook(capture(j)) for j in self.lens_layers]
+        try:
+            with torch.no_grad():
+                self.lm(inputs_embeds=embeds[:, :k], position_ids=positions[..., :k], past_key_values=cache, use_cache=True,
+                        cache_position=torch.arange(k, device=embeds.device))
+        finally:
+            for h in handles:
+                h.remove()
+        with torch.enable_grad():
             bias = torch.zeros(len(visual), dtype=torch.float32, device=embeds.device, requires_grad=True)
-            mask = plain.index_put((text[:, None], visual[None, :]), bias.to(plain.dtype).expand(len(text), -1), accumulate=True)[None, None]
+            plain = build_mask(length, [], embeds.dtype, embeds.device)[k:]
+            mask = plain.index_put((text[:, None] - k, visual[None, :]), bias.to(plain.dtype).expand(len(text), -1), accumulate=True)[None, None]
 
             def mask_hook(module, args, kwargs):
                 kwargs["attention_mask"] = mask
                 return args, kwargs
 
-            def capture(layer):
-                def hook(module, args, output):
-                    store[layer] = (output[0] if isinstance(output, tuple) else output)[0, visual].detach()
-                return hook
-
             handles = [l.register_forward_pre_hook(mask_hook, with_kwargs=True) for l in self.layers]
-            handles += [self.layers[j].register_forward_hook(capture(j)) for j in self.lens_layers]
             try:
-                last = self.lm(inputs_embeds=embeds, position_ids=positions, use_cache=False).last_hidden_state[:, -1]
+                # torch 2.7's memory-efficient kernel fails ("LSE is not correctly aligned") if the mask needs a gradient and the queries
+                # do not, as in the first layer; letting the embeddings require one avoids it and changes no value.
+                last = self.lm(inputs_embeds=embeds[:, k:].detach().requires_grad_(), position_ids=positions[..., k:], past_key_values=cache,
+                               use_cache=True, cache_position=torch.arange(k, length, device=embeds.device)).last_hidden_state[:, -1]
                 logits = self.model.lm_head(last)[0].float()
                 margin = torch.logsumexp(logits[self.backend.yes_ids], 0) - torch.logsumexp(logits[self.backend.no_ids], 0)
                 grad, = torch.autograd.grad(margin, bias)

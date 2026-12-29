@@ -72,7 +72,14 @@ sham; self (own map); **swap** (same boost on the tokens chosen for the next que
 
 ## Implementation note (2026-12-30, before any development score)
 
-The first 3-image trial stopped in the backward pass: the memory-efficient attention kernel cannot differentiate a mask whose length is
-not a multiple of 16. The locate pass now uses the math kernel. Every scored margin still comes from the usual kernel. Rules, data, settings
-and plans are unchanged; no margin had been written. On three dev images the gradient predicts the effect of a small uniform boost
-(+0.29, +0.22, +0.16 against +0.25, +0.13, +0.13; one bf16 step is about 0.125).
+The first 3-image trial stopped in the backward pass ("LSE is not correctly aligned"). In torch 2.7 the memory-efficient attention kernel
+fails when the mask needs a gradient and the queries do not, which is the case in the first decoder layer. The locate pass now lets the
+input embeddings require a gradient too, which changes no value. (A first fix used the math kernel, for a wrongly diagnosed cause; its
+memory use stalled InternVL3-8B on the trial images, and it was dropped.) Rules, data, settings and plans are unchanged, and only the
+3 trial images per model had been run.
+
+InternVL3-8B's larger pictures (3,355 tokens) did not fit in memory with a backward pass over the whole sequence. The bias acts only on what
+the text reads, so the prefix and image are now run once without a graph into a cache and only the text tokens are differentiated; the maps
+are the same in exact arithmetic. Against the full version on dev images: cosine of the gradient maps 1.000 (LLaVA-1.5, 5 questions) and at
+least 0.999 (Qwen2.5-VL-3B, 5); InternVL3-8B 0.97 and 0.78 (2 questions; LLM.int8 rounds the shorter input differently), with 82-85% of the
+top 4% of tokens shared. Scored margins come from `boost`, which is unchanged.
