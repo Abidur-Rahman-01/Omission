@@ -30,10 +30,27 @@ false-positive rate isolation reads 24-90% against 0-10%. It improves AUROC only
 | Existence | Many missed objects are encoded in usable form | A1, A4 | A lower bound; the rest may be unencoded or out of reach |
 | Localization | Mainly where the question reads the image; mid layers suffice for most of it | A3; A5 (descriptive) | Mixing inside the vision encoder is not tested |
 | Causality | Raising attention to the object's tokens changes the answer; elsewhere it does not | A1, A6 | Oracle boxes; large alpha |
-| Generality | Four VLMs, 3-8B, presence questions | A1 | InternVL3-8B fails V0; other tasks and designs pending |
+| Generality | Four VLMs, 3-8B, presence questions | A1 | InternVL3-8B fails V0; does not extend to open or counting questions; other designs pending |
 
-## 4. Not done
+## 4. Open and counting questions (`outputs/omission/vqa.json`; spec `2026-12-29-restoration-vqa.md`): negative
+
+VQA v2 accuracy, boost minus unedited, points. G0 (fidelity) 20 of 20 in every model.
+
+| Model | alpha | open n | open: unedited | open: gain | counting n | counting: gain |
+|---|---|---|---|---|---|---|
+| LLaVA-1.5-7B | 4 | 403 | 89.4 | +0.3 [-1.3, +1.9] | 250 | +0.9 [-2.0, +3.8] |
+| Qwen2.5-VL-3B | 2 | 421 | 92.3 | -0.7 [-1.9, +0.4] | 260 | +1.2 [-1.8, +4.3] |
+| Qwen2.5-VL-7B | 2 | 421 | 92.7 | +0.4 [-0.3, +1.2] | 260 | -0.8 [-3.6, +1.8] |
+| InternVL3-8B | 4 | 422 | 94.1 | -0.2 [-0.8, +0.5] | 265 | **-4.8 [-8.0, -1.7]** |
+
+- **G1 (open) and G2 (counting) hold in 0 of 4.** The effect is specific to presence questions as far as we tested.
+- Weak spot of the test: only 16-33 open questions per model are entirely wrong, so it excludes a large average gain, not a gain on
+  the questions a model gets wrong. A harder question set would need a new spec.
+- 313-347 of 1,000 questions per model were dropped, nearly all because the footprint could not be moved (large objects).
+- A second scorer, written separately, reproduces all eight gains; test plans match the recorded hashes; dev and test share no image.
+
+## 5. Not done
 
 - **GPT-6 Luna label audit**: rules and code committed, zero answers obtained (no API credits). Nothing may cite it.
-- Free-form VQA (G0-G3): running. New architectures, synthetic token coverage, matched nulls, label-free correction: not run.
+- New architectures: running. Synthetic token coverage, matched nulls, label-free correction: not run.
 - `tests/test_readback.py::test_registry_keys_and_windows` fails: its expected model list predates `qwen3b_int8`. No result depends on it.
