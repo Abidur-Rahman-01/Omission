@@ -52,3 +52,19 @@ Numbers come from saved results in `outputs/omission/`, not from the manuscript 
 5. **"Omission is … a failure to use visual evidence that the model already has"** (abstract) is a causal reading of a
    sufficiency test. A1 tests it directly.
 6. The `icml.tex` in the repo is a *named preprint* build with author e-mails. Only the packaged source is anonymous.
+7. **T was never scored against the unmodified image** (found 2026-12-29; `scripts/om_w1_baseline.py`, post hoc). With
+   T's own threshold, the original forward already passes 20.5% (Qwen2.5-VL-3B) and 19.5% (Qwen2.5-VL-7B) of misses, and
+   0% in the other two. With the FPR matched to the answer's own yes-rate on the same absent questions, the gain of
+   isolation over the original image (blank null) is:
+
+   | Model | Gain in misses read, points | Change in AUROC, misses against absent |
+   |---|---|---|
+   | LLaVA-1.5 | +74.2 [54.7, 83.2] | +8.2 [4.4, 12.2] |
+   | Qwen2.5-VL-3B | +49.1 [37.3, 61.2] | -4.6 [-9.1, -0.0] |
+   | Qwen2.5-VL-7B | +22.0 [0.8, 48.0] | +0.9 [-1.8, 3.6] |
+   | InternVL3-8B (19 misses) | +78.9 [33.3, 94.7] | +6.4 [-7.0, 18.7] |
+
+   The gain is above zero in every model, but the abstract's 46-64% does not hold under this scoring (23.6-89.5%), and
+   isolation ranks misses above absent objects better than the original image only in LLaVA-1.5. Misses are selected
+   for low original margins, which holds the original AUROC down, so the Qwen2.5-VL result is a real caution. The abstract, Claim 1,
+   Table 2 and the front-end shares need revising with the restoration results.
