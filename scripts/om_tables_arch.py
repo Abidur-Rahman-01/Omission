@@ -15,10 +15,6 @@ def put(model, key, value):
     M.append(f"\\expandafter\\def\\csname res@{model}@{key}\\endcsname{{{value}}}")
 
 
-T = ["\\begin{tabular}{lccccccccc}", "\\toprule",
-     " & & \\multicolumn{5}{c}{Boost the object's tokens (A1)} & \\multicolumn{2}{c}{Isolate (A4, descriptive)} & \\\\",
-     "\\cmidrule(lr){3-7}\\cmidrule(lr){8-9}",
-     "Model & Misses & recovered (\\%) & $-$ unedited & $-$ shifted & $-$ random & $\\Delta$AUROC & $-$ unedited & $-$ shifted & read $-$ mix \\\\", "\\midrule"]
 for m, name in NAMES.items():
     e = R[m]
     boost = lambda c: f"boost:{c}:x{e['alpha']}"
@@ -29,9 +25,18 @@ for m, name in NAMES.items():
     put(m, "rVzero", f"{e['V0']['within']:.1f}")
     put(m, "rAgree", f"{e['V0']['agreement']:.1f}")
     put(m, "rKnock", f"{e['A6']['knockout_own_minus_rand']['estimate']:.2f}")
-    T.append(f"{name} & {e['n']['miss']} & {e['recovery'][boost('own')]['estimate']:.0f} & " + " & ".join(cell(x) for x in (
-        e["A1"]["own_minus_sham"], e["A1"]["own_minus_shift"], e["A1"]["own_minus_rand"], e["auroc_minus_sham"][boost("own")],
-        e["A4"]["own_minus_sham"], e["A4"]["own_minus_shift"], e["A3"]["read_only_minus_no_mix"])) + " \\\\")
+
+ROWS = [("A1: boost object $-$ unedited", lambda e: e["A1"]["own_minus_sham"]),
+        ("A1: boost object $-$ boost shifted", lambda e: e["A1"]["own_minus_shift"]),
+        ("A1: boost object $-$ boost random", lambda e: e["A1"]["own_minus_rand"]),
+        ("$\\Delta$AUROC: boost object $-$ unedited", lambda e: e["auroc_minus_sham"][f"boost:own:x{e['alpha']}"]),
+        ("A4 (descriptive): isolate $-$ unedited", lambda e: e["A4"]["own_minus_sham"]),
+        ("A4 (descriptive): isolate $-$ isolate shifted", lambda e: e["A4"]["own_minus_shift"]),
+        ("A3 (descriptive): read only object $-$ no mixing", lambda e: e["A3"]["read_only_minus_no_mix"])]
+T = ["\\begin{tabular}{lcc}", "\\toprule", " & " + " & ".join(NAMES.values()) + " \\\\", "\\midrule",
+     "In-view misses & " + " & ".join(str(R[m]["n"]["miss"]) for m in NAMES) + " \\\\",
+     "Recovered by the boost (\\%) & " + " & ".join(format(R[m]["recovery"][f"boost:own:x{R[m]['alpha']}"]["estimate"], ".0f") for m in NAMES) + " \\\\"]
+T += [f"{label} & " + " & ".join(cell(f(R[m])) for m in NAMES) + " \\\\" for label, f in ROWS]
 put("all", "nArchAOne", sum(R[m]["A1"]["holds"] for m in NAMES))
 put("all", "nArchASix", sum(R[m]["A6"]["holds"] for m in NAMES))
 (TAB / "restore_arch.tex").write_text("\n".join(T + ["\\bottomrule", "\\end{tabular}"]) + "\n", encoding="utf-8")
