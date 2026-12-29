@@ -38,6 +38,10 @@ def test_conditions(alpha):
     return ["sham"] + boosts + windows + FACTORIAL + KNOCKOUT
 
 
+# Rows x sequence length per language-model call; larger batches spill out of 16 GB (LLaVA at 9,000: 15 s/question).
+MAX_TOKENS = {"qwen": 9000, "llava": 2600, "qwen7b": 5000, "internvl": 5000}
+
+
 def key_of(q):
     return q["sample_id"], q["role"], q.get("paired_with")
 
@@ -48,7 +52,7 @@ def main():
     parser.add_argument("--split", required=True, choices=["dev", "test"])
     parser.add_argument("--alpha", type=float)
     parser.add_argument("--limit", type=int)
-    parser.add_argument("--max-tokens", type=int, default=9000)
+    parser.add_argument("--max-tokens", type=int)
     args = parser.parse_args()
     if args.split == "test" and not args.alpha:
         parser.error("the test split needs the alpha fixed on dev")
@@ -70,7 +74,7 @@ def main():
     done = {key_of(json.loads(l)) for l in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
     backend = load_backend(args.model, ROOT)
     tol = tolerance(backend.dtype, MODELS[args.model]["precision"] == "int8")
-    runner = Restorer(backend, args.max_tokens)
+    runner = Restorer(backend, args.max_tokens or MAX_TOKENS[args.model])
     start, worst, over, count = time.time(), 0.0, 0, 0
     print(f"[{args.model} {args.split}] {len(questions)} questions ({len(done)} done), {len(names)} conditions, "
           f"V0 tolerance {tol}", flush=True)
@@ -87,9 +91,10 @@ def main():
                                    "margins": {k: round(v[0], 4) for k, v in res.items()},
                                    "lens": {k: [round(x, 2) for x in v[1]] for k, v in res.items()}}) + "\n")
             sink.flush()
-            if (n + 1) % 100 == 0:
-                print(f"[{args.model} {args.split}] {n + 1}/{len(questions)} ({time.time() - start:.0f}s; V0 worst "
-                      f"{worst:.3f}, {over}/{count} over)", flush=True)
+            if count in (5, 20) or (n + 1) % 100 == 0:
+                print(f"[{args.model} {args.split}] {n + 1}/{len(questions)} ({time.time() - start:.0f}s for {count}; V0 "
+                      f"worst {worst:.3f}, {over}/{count} over; peak {torch.cuda.max_memory_reserved() / 2 ** 30:.1f} GiB)",
+                      flush=True)
     print(f"[{args.model} {args.split}] V0 worst {worst:.4f}, {over}/{count} over tolerance; "
           f"{time.time() - start:.0f}s", flush=True)
     print("OM_RESTORE_GPU_COMPLETE", flush=True)

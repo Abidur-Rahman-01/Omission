@@ -124,6 +124,27 @@ class RestoreTest(unittest.TestCase):
         self.assertNotAlmostEqual(before["read_only:own"][0], after["read_only:own"][0], places=5)
 
 
+class ScoringTest(unittest.TestCase):
+    def data(self):
+        import numpy as np
+        rng = np.random.default_rng(0)
+        role = np.array(["miss"] * 100 + ["negative"] * 400)
+        sham = np.concatenate([-rng.random(100) - 0.01, rng.normal(-3, 1.5, 400)])
+        return {"f": 0.10, "role": role, "m": {"sham": sham, "shifted": sham + 5.0, "useful": sham + 5.0 * (role == "miss")}}
+
+    def test_only_a_specific_gain_counts(self):
+        """The unedited model recovers nothing; a bias toward "yes" recovers (almost) nothing; a real gain does."""
+        import numpy as np
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import om_restore_eval as E
+        d, every = self.data(), np.arange(500)
+        self.assertEqual(E.share(d, "sham", "miss", every), 0.0)
+        self.assertLess(E.share(d, "shifted", "miss", every), 25.0)
+        self.assertEqual(E.share(d, "useful", "miss", every), 100.0)
+        self.assertAlmostEqual(E.ranking(d, "shifted", every), E.ranking(d, "sham", every), places=9)
+        self.assertGreater(E.share(d, "sham", "miss", every, overall=True), 0.0)  # the flaw amendment 1 removes
+
+
 class PlanTest(unittest.TestCase):
     def test_plans_are_consistent_and_disjoint(self):
         images = {}

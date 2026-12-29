@@ -86,3 +86,27 @@ Holm over the four models for A1, A3, A4, A6. General claim: at least 3 of 4 mod
 - qwen `34f9e84ae135f3cb5f8ff4d4847ffa9abcc88dbb6f11d1df5e58ce2b391d4afd`
 - qwen7b `b1d37e6d9fe62609f578d7ae33aaf6f60ce664c6be2f3e7366b3d0d6cc9a40b9`
 - internvl `984d25e020e6f43710f08726baccb4b865454667ecc6e967611c365db23325cf`
+
+## Amendment 1 (2026-12-29, after reading Qwen2.5-VL-3B's dev scores, before any test forward)
+
+**What was seen.** On dev the *sham* row "recovers" 28.4% of Qwen2.5-VL-3B's misses. The misses are selected by
+margin <= 0, but the threshold at the answer's overall FPR f, set on the paired absent questions, fell below 0, so some
+misses pass with no edit. Boosting the shifted footprint falls below the sham (1.8% at alpha = 32). So own - shift adds the
+harm of a misplaced boost to the gain of the right one. The rules as first written could pass without any gain
+over the unedited model.
+
+**Changes, both stricter or neutral.**
+1. The FPR is matched to the sham's own yes-rate (margin > 0) on the same absent questions, re-estimated in every
+   resample, and no condition's comparison uses f. The sham threshold is then the answer's own operating point and is set
+   to 0 for the sham, so R(sham) counts only misses that the mask path itself flips. Scores at f are kept as a sensitivity.
+2. A1 also requires R(boost:own) - R(sham) >= 10 points with CI > 0. A4 also requires R(isolate:own) - R(sham) >= 10
+   with CI > 0. **The headline number for each is the gain over the sham**, not the gap to the shifted footprint.
+3. Threshold-free check, reported for every condition: AUROC of misses against absent questions, minus the sham's.
+
+The alpha rule is unchanged. The sham is the same for every alpha, so for Qwen2.5-VL-3B it picks the same alpha (32) as
+the largest gain over the sham would.
+
+**Consequence for T (already in the paper).** T used f on paired absent questions and never scored the unmodified
+image by the same procedure. `scripts/om_w1_baseline.py` does (post hoc): the unmodified forward passes 0.0, 20.5, 19.5
+and 0.0% of misses (LLaVA-1.5, Qwen2.5-VL-3B, -7B, InternVL3-8B). T's readable shares must be reported with this
+baseline.

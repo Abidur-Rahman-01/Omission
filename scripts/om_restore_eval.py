@@ -47,15 +47,34 @@ def load(model, split):
     return data
 
 
-def share(d, name, role, i):
-    """Percent of ``role`` read as present under a condition, threshold at the answer's FPR on absent questions."""
+def threshold(d, name, i, overall=False):
+    """Amendment 1: threshold of a condition at the sham's yes-rate on the same absent questions; 0 for the sham.
+    ``overall`` gives the original rule, the answer's FPR over all absent questions of the split."""
     from fcct.om_analysis import threshold_at_fpr
-    s, r = d["m"][name][i], d["role"][i]
-    ok = np.isfinite(s)
-    neg, pos = ok & (r == "negative"), ok & (r == role)
-    if not neg.any() or not pos.any():
+    if name == "sham" and not overall:
+        return 0.0
+    s = d["m"][name][i]
+    neg = np.isfinite(s) & (d["role"][i] == "negative")
+    if not neg.any():
         raise ValueError("empty")
-    return 100 * float((s[pos] > threshold_at_fpr(s, neg, d["f"])).mean())
+    return threshold_at_fpr(s, neg, d["f"] if overall else float((d["m"]["sham"][i][neg] > 0).mean()))
+
+
+def share(d, name, role, i, overall=False):
+    """Percent of ``role`` read as present under a condition at its matched-FPR threshold."""
+    s = d["m"][name][i]
+    pos = np.isfinite(s) & (d["role"][i] == role)
+    if not pos.any():
+        raise ValueError("empty")
+    return 100 * float((s[pos] > threshold(d, name, i, overall)).mean())
+
+
+def ranking(d, name, i):
+    """AUROC (percent) of misses against absent questions under a condition: no threshold involved."""
+    from fcct.rb_metrics import auroc
+    s, r = d["m"][name][i], d["role"][i]
+    j = np.isfinite(s) & (r != "hit")
+    return 100 * auroc(s[j], r[j] == "miss")
 
 
 def main():
@@ -63,7 +82,6 @@ def main():
     parser.add_argument("--split", required=True, choices=["dev", "test"])
     args = parser.parse_args()
     from fcct.io import write_json
-    from fcct.om_analysis import threshold_at_fpr
     from fcct.rb_metrics import cluster_bootstrap
     from om_w1_eval import holm
 
@@ -120,14 +138,14 @@ def main():
 
         def overlap(i):
             b, s = d["m"][own][i], d["m"]["isolate:own"][i]
-            n, m = neg[i], miss[i]
-            rb = b > threshold_at_fpr(b, n, d["f"])
-            rs = s > threshold_at_fpr(s, n, d["f"])
+            m = miss[i]
+            rb, rs = b > threshold(d, own, i), s > threshold(d, "isolate:own", i)
             if not (m & rs).any() or not (m & ~rs).any():
                 raise ValueError("empty")
             return 100 * float(rb[m & rs].mean() - rb[m & ~rs].mean())
 
         a1, a1r = gap(own, shift), gap(own, rand)
+        a1s, a4s = gap(own, "sham"), gap("isolate:own", "sham")
         a3, a4, a6 = gap("read_only:own", "no_mix:own"), gap("isolate:own", "isolate:shift"), boot(drop)
         lens = {n: {r: np.mean([x["lens"][n] for x, q in zip(d["R"], role) if q == r], 0).round(3).tolist()
                     for r in ("miss", "hit", "negative")} for n in ("sham", own, shift, "read_only:own", "isolate:own")}
@@ -136,23 +154,27 @@ def main():
             "images": len(set(d["group"])), "answer_fpr": 100 * d["f"], "V0": v0,
             "recovery": {n: boot(lambda i, n=n: share(d, n, "miss", i)) for n in d["m"]},
             "retention": {n: boot(lambda i, n=n: share(d, n, "hit", i)) for n in d["m"]},
+            "recovery_overall_fpr": {n: share(d, n, "miss", np.arange(len(role)), True) for n in d["m"]},
+            "auroc_minus_sham": {n: boot(lambda i, n=n: ranking(d, n, i) - ranking(d, "sham", i)) for n in d["m"] if n != "sham"},
             "at_zero": {n: {r: 100 * float((s[(role == r) & np.isfinite(s)] > 0).mean()) for r in ("miss", "hit", "negative")}
                         for n, s in d["m"].items()},
-            "A1": {"own_minus_shift": a1, "own_minus_rand": a1r, "own_minus_other": gap(own, other),
-                   "holds": bool(a1["estimate"] >= 10 and a1["lo"] > 0 and a1r["lo"] > 0)},
+            "A1": {"own_minus_sham": a1s, "own_minus_shift": a1, "own_minus_rand": a1r, "own_minus_other": gap(own, other),
+                   "holds": bool(a1["estimate"] >= 10 and a1["lo"] > 0 and a1r["lo"] > 0
+                                 and a1s["estimate"] >= 10 and a1s["lo"] > 0)},
             "A3": {"read_only_minus_no_mix": a3,
                    "verdict": "reading" if a3["lo"] > 0 else "mixing" if a3["hi"] < 0 else "unresolved"},
-            "A4": {"own_minus_shift": a4, "holds": bool(a4["estimate"] >= 10 and a4["lo"] > 0)},
+            "A4": {"own_minus_sham": a4s, "own_minus_shift": a4,
+                   "holds": bool(a4["estimate"] >= 10 and a4["lo"] > 0 and a4s["estimate"] >= 10 and a4s["lo"] > 0)},
             "A5": {"mid_minus_early": gap(window["mid"], window["early"]), "mid_minus_late": gap(window["mid"], window["late"])},
             "A6": {"knockout_own_minus_rand": a6, "holds": bool(a6["lo"] > 0)},
             "overlap": boot(overlap), "lens": lens}
-        pvals[model] = {"A1": pvalue(lambda i: share(d, own, "miss", i) - share(d, shift, "miss", i)),
+        pvals[model] = {"A1": max(pvalue(lambda i, c=c: share(d, own, "miss", i) - share(d, c, "miss", i)) for c in ("sham", shift, rand)),
                         "A3": pvalue(lambda i: share(d, "read_only:own", "miss", i) - share(d, "no_mix:own", "miss", i)),
-                        "A4": pvalue(lambda i: share(d, "isolate:own", "miss", i) - share(d, "isolate:shift", "miss", i)),
+                        "A4": max(pvalue(lambda i, c=c: share(d, "isolate:own", "miss", i) - share(d, c, "miss", i)) for c in ("sham", "isolate:shift")),
                         "A6": pvalue(drop)}
         e, show = result[model], lambda s: f"{s['estimate']:.1f} [{s['lo']:.1f}, {s['hi']:.1f}]"
-        print(f"{model} a={a} n={e['n']} V0 {v0}\n   A1 {e['A1']['holds']} own-shift {show(a1)}, own-rand {show(a1r)}, own-other "
-              f"{show(e['A1']['own_minus_other'])}\n   A3 {e['A3']['verdict']} {show(a3)}; A4 {e['A4']['holds']} {show(a4)}; "
+        print(f"{model} a={a} n={e['n']} V0 {v0}\n   A1 {e['A1']['holds']} own-sham {show(a1s)}, own-shift {show(a1)}, own-rand {show(a1r)}, own-other "
+              f"{show(e['A1']['own_minus_other'])}\n   A3 {e['A3']['verdict']} {show(a3)}; A4 {e['A4']['holds']} own-sham {show(a4s)}, own-shift {show(a4)}; "
               f"A6 {e['A6']['holds']} {show(a6)}; overlap {show(e['overlap'])}", flush=True)
         for n in sorted(d["m"]):
             z = e["at_zero"][n]
