@@ -1,12 +1,19 @@
 \documentclass{article}
-% ICML 2027 submission (double-blind: the template prints "Anonymous Authors").
-% Named version with the real authors: build icml_named.tex. Build: latexmk -pdf icml.tex
+% ICML 2027 format, named preprint: real authors, no line numbers. Build: latexmk -pdf icml.tex
+% For double-blind review, remove the [preprint] option below.
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{hyperref}
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
-\usepackage{icml2027}
+\usepackage[preprint]{icml2027}
+% Tectonic/XeTeX has no ptm text font: load Times by name. pdfLaTeX skips this branch.
+\usepackage{iftex}
+\ifXeTeX
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\fi
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{enumitem}
 \usepackage{xcolor}
@@ -18,18 +25,26 @@
 \newtheorem{proposition}{Proposition}
 
 \graphicspath{{figures/}}
+\hypersetup{pdftitle={Missed but Still Readable},pdfsubject={Preprint}}
 \IfFileExists{tables/r2_universality.tex}{\input{tables/r2_universality}}{}
 \IfFileExists{tables/macros.tex}{\input{tables/macros}}{\newcommand{\res}[2]{\textbf{??}}}
 \IfFileExists{tables/macros_baselines.tex}{\input{tables/macros_baselines}}{}
 \IfFileExists{tables/macros_review.tex}{\input{tables/macros_review}}{}
 
-\icmltitlerunning{Where Omission Is Born}
+\icmltitlerunning{Missed but Still Readable}
+% Named version only: no running title, no header rule, no "Preprint" line. Page numbers stay.
+\ifdefined\ispreprint
+  \makeatletter\renewcommand{\Notice@String}{}\makeatother
+  \fancyhead{}
+  \renewcommand{\headrulewidth}{0pt}
+  \AtBeginDocument{\raggedbottom} % no stretched gaps between paragraphs
+\fi
 
 \begin{document}
 
 \twocolumn[
-  \icmltitle{Where Omission Is Born: Token Coverage, Lost Context\\
-    and the Read-out in Vision-Language Models}
+  \icmltitle{Missed but Still Readable: Vision-Language Models\\
+    Lose Encoded Objects in Context}
   \icmlsetsymbol{equal}{*}
   \begin{icmlauthorlist}
     \icmlauthor{Md Abidur Rahman}{ruet}
@@ -37,8 +52,8 @@
   \end{icmlauthorlist}
   \icmlaffiliation{ruet}{Rajshahi University of Engineering and Technology, Rajshahi, Bangladesh}
   \icmlaffiliation{rmit}{School of Computing Technologies, RMIT University, Melbourne, Australia}
-  % TODO(authors): replace with the corresponding author's e-mail before a named release.
-  \icmlcorrespondingauthor{Md Abidur Rahman}{\textit{e-mail to be added}}
+  \icmlcorrespondingauthor{Md Abidur Rahman}{abidurrahman14004@gmail.com}
+  \icmlcorrespondingauthor{Md Nahiduzzaman}{s4045807@student.rmit.edu.au}
   \icmlkeywords{vision-language models, object omission, probing, hallucination, pre-registration}
   \vskip 0.3in
 ]
@@ -61,6 +76,7 @@
 \newpage
 \appendix
 \onecolumn
+\begin{center}\Large\bfseries Appendix\end{center}
 \input{icml_sections/appendix_baselines}
 \input{icml_sections/appendix_main}
 

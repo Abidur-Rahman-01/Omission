@@ -3,7 +3,7 @@
     .venv/Scripts/python.exe scripts/om_package_icml.py
 
 Build the PDF first (paper/: pdflatex icml, bibtex icml, pdflatex icml x2). Writes
-  release/icml2027_paper.zip       icml.tex, icml.pdf, icml.bbl, refs.bib, ICML style files, sections, tables, figures
+  release/icml2027_paper.zip       icml.tex (anonymous review mode), icml.bbl, refs.bib, ICML style files, sections, tables, figures
   release/icml2027_supplement.zip  code (src/, scripts/, configs/, tests/), pre-registration specs, question files and
                                    the derived results every table is generated from
 The supplement is scanned for identifying strings (names, institution, e-mail, user paths); any hit aborts packaging.
@@ -23,7 +23,8 @@ ANON_AUTHORS = (b"    \\icmlauthor{Anonymous Authors}{anon}\n  \\end{icmlauthorl
                 b"  \\icmlaffiliation{anon}{Anonymous Institution}\n"
                 b"  \\icmlcorrespondingauthor{Anonymous Authors}{anon@anon.org}\n")
 
-PAPER = ["paper/icml.tex", "paper/icml.pdf", "paper/icml.bbl", "paper/refs.bib", "paper/icml2027.sty",
+# paper/icml.pdf shows the real authors, so it is left out: compile the zipped source for the anonymous PDF.
+PAPER = ["paper/icml.tex", "paper/icml.bbl", "paper/refs.bib", "paper/icml2027.sty",
          "paper/icml2027.bst", "paper/fancyhdr.sty", "paper/algorithm.sty", "paper/algorithmic.sty"]
 PAPER_GLOBS = ["paper/icml_sections/*.tex", "paper/tables/*.tex", "paper/figures/*.png", "paper/figures/*.pdf"]
 
@@ -41,7 +42,7 @@ SUPPLEMENT_GLOBS = [
 ]
 EXCLUDE = re.compile(r"__pycache__|om_cor|om_woodpecker|om_complete|om_package|om_detect_vocab|amber_metric")
 
-README = """Where Omission Is Born -- anonymized supplement (ICML 2027 submission)
+README = """Missed but Still Readable -- anonymized supplement (ICML 2027 submission)
 
 code/        src/fcct (models, capture, probes, metrics), scripts/ (every experiment and every table generator),
              configs/, tests/
@@ -100,9 +101,11 @@ def main():
         if rel == "paper/icml.tex":  # strip the real author block from the zipped source
             data = data.replace(b"\r\n", b"\n")
             a = data.index(b"    \\icmlauthor{")
-            b = data.index(b"\n", data.index(b"\\icmlcorrespondingauthor")) + 1
+            b = data.index(b"\n", data.rindex(b"\\icmlcorrespondingauthor")) + 1
             data = data[:a] + ANON_AUTHORS + data[b:]
-            data = re.sub(rb"  % TODO\(authors\)[^\n]*\n", b"", data)
+            if data.count(b"\\usepackage[preprint]{icml2027}") != 1:
+                raise SystemExit("icml.tex: expected one [preprint] option to switch to review mode")
+            data = data.replace(b"\\usepackage[preprint]{icml2027}", b"\\usepackage{icml2027}")
         if IDENTIFYING.search(data) and not rel.endswith(".pdf"):
             raise SystemExit(f"identifying strings in paper source {rel}")
         paper["where_omission_is_born/" + rel.removeprefix("paper/")] = data

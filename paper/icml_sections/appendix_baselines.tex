@@ -57,10 +57,9 @@ misses is not in the model's own outputs, even at higher resolution; recovering 
 \section{Read-out Baselines, Template and Transfer (B1--B5)}
 \label{app:baselines}
 These analyses add controls to the pre-registered read-out test and change none of its rules or verdicts. Their
-rules were written in a specification before any of their scores were computed
-(\texttt{docs/superpowers/specs/2026-12-28-readout-baselines-transfer.md}, released with the code). The probe Q, its
-layer, $\ell_2$ weight and development threshold $\tau_Q$ are those of the fresh test, unchanged; the evaluation
-script verifies that it reproduces $\tau_Q$ and every F1/F2 estimate and CI of the fresh test exactly.
+rules were written before any of their scores were computed, but they are not pre-registered (\cref{tab:rules}). The
+probe Q, its layer, $\ell_2$ weight and development threshold $\tau_Q$ are those of the fresh test, unchanged; the
+evaluation reproduces $\tau_Q$ and every F1/F2 estimate and CI of the fresh test exactly.
 
 \paragraph{Scores.} \textbf{O+prior} is a logistic stacker on the answer margin and an out-of-fold object-identity
 prior, both fitted on the probe-training questions: a per-category recalibration of the answer with the probe's
@@ -146,7 +145,7 @@ non-COCO objects; and folds by object category, so that every test category is u
 
 \begin{figure}[h]
 \centering
-\includegraphics[width=\linewidth]{figures/readout_recall}
+\includegraphics[width=0.62\linewidth]{readout_recall.pdf}
 \caption{Small-object recall on fresh images, every score thresholded at the answer's false-positive rate on those
 images. Answer + category prior is O+prior (B1). At matched FPR, VCD's recall is no higher than the answer's. The probe beats the
 recalibrated answer clearly only in the two Qwen2.5-VL models.}
@@ -154,7 +153,7 @@ recalibrated answer clearly only in the two Qwen2.5-VL models.}
 \end{figure}
 
 These analyses answer questions about the read-out and the taxonomy; their rules were written before their scores
-were computed (\texttt{docs/superpowers/specs/2026-12-28-review-response.md}) and change no earlier rule or verdict.
+were computed, and they change no earlier rule or verdict.
 They reuse the fresh-test probe Q, its layer, $\ell_2$ weight and development threshold, and the bootstrap of
 \cref{app:baselines}.
 
@@ -204,14 +203,13 @@ answer's FPR); InternVL3-8B has the matched and 80-label linear probes only.}
 
 \subsection{Token sufficiency (T0--T4, S)}
 \label{app:tsuff}
-Rules in \texttt{docs/superpowers/specs/2026-12-29-token-sufficiency.md}, written before any forward pass of this test
-and committed, with the question plan pinned by SHA-256 and the scoring script, to the released repository before
-any score was computed (the GPU pass was running at the time; its margins were not read). One amendment, made after
-plumbing runs only, sets T0's tolerance for the two LLM.int8 models to 1.0, the tolerance the default capture used
+The rules were written before any forward pass of this test. They were fixed and time-stamped, together with the question plan and
+the scoring procedure, before any score was computed; the forward passes were already running at that time, but their
+margins had not been read. One amendment, made after pipeline checks only, sets T0's tolerance for the two LLM.int8 models to 1.0, the tolerance the default capture used
 for its own int8 cross-check (that capture recorded cached-prefix vs.\ full-forward differences of 0.38 and 0.52).
 
-\paragraph{Inputs.} Replacement acts on the output of each model's \texttt{get\_image\_features}, the projector
-output that is scattered into the image-token positions, row by row in the order of the geometry code (LLaVA-1.5: one
+\paragraph{Inputs.} Replacement acts on each model's projector output, the visual tokens
+that are scattered into the image-token positions, row by row (LLaVA-1.5: one
 $24{\times}24$ grid; Qwen2.5-VL: one merged grid; InternVL3: tiles row-major, then the thumbnail). An object's cells are
 exactly those counted in its coverage $k$. The null token at a position is the model's own token there for a constant
 image of the same size in the colour its processor normalises to zero. Conditions: \emph{iso} keeps the object's
@@ -240,8 +238,7 @@ as present under the same read.}
 
 \subsection{Context leakage, a second null and the link to the read-out (C, N, K)}
 \label{app:leak}
-Rules in \texttt{docs/superpowers/specs/2026-12-29-leakage-link.md}, committed with the plans (SHA-256) and the scoring
-script before any forward pass of these tests. One amendment, made after building the plan and before any forward,
+The rules, the question plans and the scoring procedure were fixed and time-stamped before any forward pass of these tests. One amendment, made after building the plan and before any forward,
 replaced the other-object control by the \emph{shifted footprint} as the primary control: another object from the
 same coverage bin exists for only 35\% of targets, so that control is not size-matched. The shifted footprint is the
 target's own cell set translated to another place in the image (same count and shape, no cell overlapping the
@@ -254,7 +251,7 @@ saved POPE test scores of Q and its development threshold $\tau_Q$ from F2.
 \begin{table}[h]
 \centering\scriptsize
 \caption{C and K. In-view misses read as present from their own tokens, from the shifted footprint (same count and
-shape, elsewhere in the image) and their difference (C1, bold: CI above zero); own-specific: readable from their own
+shape, elsewhere in the image) and their difference (C1, bold: CI above zero), over the misses that admit a shifted footprint, so own-token shares differ slightly from \cref{tab:w1}; own-specific: readable from their own
 tokens and not from the shifted footprint (C2); hits read from the shifted footprint. Right: share of misses the
 read-out Q recovers at $\tau_Q$, among misses readable and unreadable from their own tokens (count).}
 \label{tab:w1c}
@@ -263,10 +260,10 @@ read-out Q recovers at $\tau_Q$, among misses readable and unreadable from their
 
 \subsection{The refit as a weight edit (M1, B9, B10)}
 \label{app:edit}
-Rules in \texttt{docs/superpowers/specs/2026-12-28-head-edit.md}, written after B8 and before these scores. The
+These rules were written after B8 and before the scores reported here. The
 refit is B8's, recomputed (it reproduces B8's recall exactly), with its development threshold $\tau_f$; nothing is
-fitted or thresholded on AMBER. A second GPU pass stores the last decoder layer's output at the last prompt token for
-AMBER's existence questions (its margins reproduce the B4 pass) and for 3{,}000 of AMBER's other yes/no questions:
+fitted or thresholded on AMBER. We extract the last decoder layer's output at the last prompt token for
+AMBER's existence questions (the margins reproduce those of B4) and for 3{,}000 of AMBER's other yes/no questions:
 600 each about object states, actions and numbers, and 1{,}200 about relations (AMBER labels every
 \emph{discriminative-relation} question ``yes'' and every \emph{relation} question ``no'', so we pool the two).
 \textbf{M1} (descriptive): $d$ is the mean yes row minus the mean no row and $d'$ the same after the refit; the
@@ -288,21 +285,21 @@ of answers that flip. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
 
 \subsection{Label-free read-outs (L1--L3, LA1--LA3)}
 \label{app:labelfree}
-Rules in \texttt{docs/superpowers/specs/2026-12-28-label-free.md}, written before the scores; LA was added after SC
-failed, before any LA score, and the spec states that no third label-free method would be tried. Both read-outs are
+The rules were written before the scores. LA was added after SC failed and before any LA score, and we fixed at that
+point that no third label-free method would be tried. Both read-outs are
 $\ell_2$ logistic probes ($\ell_2=10^{-2}$, fixed) on the final post-RMSNorm state; neither the state, the penalty, the
 training targets nor the threshold uses a label. The threshold makes the read-out's yes-rate on unlabelled questions
 equal to the answer's. \textbf{SC}'s targets are the answer's own decisions on the confident half of each decision
 class (by $|\text{margin}|$). \textbf{LA}'s targets are the model's decisions under its look-again view (LLaVA-1.5 tiles,
 Qwen2.5-VL higher resolution, InternVL3 upsampled tiles, routed without labels to the categories the caption mentions
 and the 16 others with the highest margins; elsewhere the default view's decision). L1/LA1 fit on unlabelled COCO
-questions (SC: the probe-training set; LA: 6{,}000 fresh2 questions on images disjoint from the test images) and test
+questions (SC: the probe-training set; LA: 6{,}000 further questions on images disjoint from the test images) and test
 on fresh small objects (within-category AUROC CI $>0$, recall gain CI $>0$ at the label-free threshold, FPR rise
 $\le1$ point); L2/LA2 apply that read-out to AMBER (B4's rule); L3/LA3 fit on unlabelled AMBER questions with 5-fold
 cross-fitting by image (B4's rule). The question pools were sampled from their annotations, as for every test here, so
-their class balance is label-informed although no label enters the fit. For the LLM.int8 models the batched
-inventory's default-view margins differ from single-question passes by up to 1.5 logits, which affects only LA's
-fallback targets (spec amendment).
+their class balance is label-informed although no label enters the fit. For the LLM.int8 models the default-view
+margins behind LA's targets were computed in batches and differ from single-question passes by up to 1.5 logits; this
+affects only the targets that fall back to the default view, and was recorded as an amendment.
 
 \begin{table*}[h]
 \centering\small
@@ -317,7 +314,7 @@ comparison. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
 \label{app:smolvlm}
 SmolVLM-Instruct (bf16) under its Hugging Face default processor resizes the longest edge to 1{,}536 pixels, rounds
 both sides up to multiples of 384, splits the canvas into $384{\times}384$ tiles and appends a $384{\times}384$
-global view; each view gives $27{\times}27$ SigLIP patches of 14 pixels, shuffled $3{\times}3$ into 81 LLM tokens of
+global view; each view gives $27{\times}27$ SigLIP~\citep{zhai2023siglip} patches of 14 pixels, shuffled $3{\times}3$ into 81 LLM tokens of
 42 pixels. Our geometry reproduces the processor's tile grid on all 500 POPE test images and the number of image
 tokens in every prompt. On the RePOPE-scored POPE test it reaches \res{all}{smolAuroc} AUROC at
 \res{all}{smolFpr}\% FPR and misses \res{all}{smolMiss}\% of the confirmed objects with boxes (median coverage

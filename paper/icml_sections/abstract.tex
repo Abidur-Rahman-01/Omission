@@ -1,17 +1,14 @@
 \begin{abstract}
-Vision-language models (VLMs) omit objects that are in the image, and recent work blames the language model. We
-trace each present object from its visual tokens to the yes/no answer in four open VLMs, under matched supervision and
-rules committed before their tests. First, token coverage predicts omission: miss probability falls log-linearly with
-the number of visual tokens an object covers, in all \res{all}{nLaw} configurations and a fifth model, and the Hugging
-Face LLaVA-1.5 centre crop alone causes \res{llava}{outofview}\% of that model's misses. Second, coverage does not locate
-the misses. Given only an object's own tokens, the model's language model detects
-\res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits, \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of the
-same footprint moved elsewhere, and \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses an encoder probe calls
-not encoded. Depending on the null token, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses are cropped away or
-unreadable from their own tokens; the rest are lost in context inside the language model. Third, a linear read-out of
-the last prompt token recovers those misses more often than the others (\res{all}{kReadableMin}--\res{all}{kReadableMax}\%
-against \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%) and ranks small objects better than the answer within
-category in 3 of 4 models, along directions the answer does not read; at the operating point, recalibrating the
-answer gives most of its recall gain. It needs about a thousand in-domain labels,
-does not transfer across datasets, and as a weight edit changes other answers.
+When a vision-language model (VLM) denies that a visible object is present, was the object never encoded, or was it
+encoded and then lost? We show that a substantial share of missed objects can still be read from their own visual tokens. We keep
+only the tokens of the missed object, replace all others, and ask the same model again. Across four open VLMs, the model
+now detects \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed. It detects them in only
+\res{all}{cShiftMin}--\res{all}{cShiftMax}\% of cases when the same token footprint is moved elsewhere in the image, so the
+evidence comes from the object and not from leaked context. The share depends on what replaces the other tokens: with
+the image's mean token it is \res{all}{nRmissMin}--\res{all}{nRmissMax}\%. An encoder probe would have attributed most of
+these misses to the vision encoder. Two further results place the finding. The number of visual tokens an object covers
+predicts which objects are missed, in all \res{all}{nLaw} image configurations. And part of the lost evidence reaches the
+last prompt token: a linear read-out recovers \res{all}{kReadableMin}--\res{all}{kReadableMax}\% of the misses that are
+readable from their own tokens, against \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the others, although it
+needs in-domain labels. Omission is therefore often a failure to use visual evidence that the model already has.
 \end{abstract}

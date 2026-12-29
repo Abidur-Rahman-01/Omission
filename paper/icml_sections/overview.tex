@@ -1,5 +1,7 @@
 \begin{figure*}[t]
 \centering
+% To use your own diagram, save it as figures/overview.pdf (full text width); it then replaces the drawing below.
+\IfFileExists{figures/overview.pdf}{\includegraphics[width=\textwidth]{overview.pdf}}{%
 \begin{tikzpicture}[
   stage/.style={draw, rounded corners=2pt, fill=blue!6, minimum height=0.95cm, align=center, font=\footnotesize, inner sep=3pt},
   note/.style={align=center, font=\scriptsize, text width=2.55cm},
@@ -17,11 +19,12 @@
   \node[note, below=0.25cm of llm, xshift=-0.2cm] (n3) {\textbf{Lost in context}: \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of in-view misses are read by the LM from their own tokens alone};
   \node[note, below=0.25cm of q, xshift=0.75cm, text width=3.0cm] (n4) {\textbf{Read-out drops small objects} (\res{all}{nFOne}/4); a probe on Q recovers part, beyond recalibration in Qwen2.5-VL};
   \foreach \n/\s in {n1/pre, n2/enc, n3/llm, n4/q} \draw[densely dotted] (\n.north) -- (\s.south);
-\end{tikzpicture}
+\end{tikzpicture}}
 \caption{Where present objects are lost. We read object-presence evidence at every stage for the same questions in
 four VLMs, and test with the model's own language model whether each miss is readable from the object's own visual
-tokens. Misses follow token coverage (\cref{sec:diagnosis}); with the crop, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\%
-are lost at the front end (range over models and two nulls), the rest inside the language model (\cref{sec:tsuff}), and a small-object share is dropped
-at the read-out from the last prompt token to the yes/no answer (\cref{sec:readout}).}
+tokens. With the crop, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses are lost at the front end (range over
+models and two nulls) and the rest inside the language model (\cref{sec:where}). Misses follow token coverage
+(\cref{sec:diagnosis}), and some small objects are dropped at the read-out from the last prompt token to the yes/no
+answer (\cref{sec:readout}).}
 \label{fig:overview}
 \end{figure*}

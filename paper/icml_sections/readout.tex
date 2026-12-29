@@ -1,24 +1,24 @@
-\section{Claim 3: The Read-out Misses Evidence the Final State Holds}
+\section{What the Read-out Leaves Behind}
 \label{sec:readout}
-If the language model loses some objects in context, is any of that evidence still present at the end, just before
-the answer? For small objects it is, and it sits in directions the yes/no answer does not read.
+Some of the evidence that the language model loses in context is still present just before the answer. For small objects
+it sits in directions that the yes/no answer does not read.
 R1 pools all questions, and the pool is dominated by objects the answer already gets right. With only the smallest
 fifth of present objects as positives, the answer drops to \res{llava}{outSmallQone}--\res{internvl}{outSmallQone}
 AUROC and the last-token probe Q appears to beat it (\cref{app:probes}). Because we saw this after the test set,
 we pre-registered it and tested it on \res{all}{freshImages} fresh COCO images (\res{all}{freshQuestions}
 questions, \res{all}{freshSmall} small positives), with Q exactly as trained before (rules in \cref{app:fresh}).
 
-\paragraph{F1: a read-out loss on small objects.} Within category, so that a category prior cannot help, Q ranks
+\paragraph{Small objects are lost at the read-out.} Within category, so that a category prior cannot help, Q ranks
 small objects better than the answer in LLaVA-1.5 (\res{llava}{fSmallWithin}~\res{llava}{fSmallWithinCI}),
 Qwen2.5-VL-3B (\res{qwen}{fSmallWithin}~\res{qwen}{fSmallWithinCI}) and Qwen2.5-VL-7B
 (\res{qwen7b}{fSmallWithin}~\res{qwen7b}{fSmallWithinCI}), not in InternVL3-8B
-(\res{internvl}{fSmallWithin}~\res{internvl}{fSmallWithinCI}); \cref{tab:locus}. This meets the pre-registered bar
+(\res{internvl}{fSmallWithin}~\res{internvl}{fSmallWithinCI}); \cref{tab:locus}. This meets the pre-registered bar (F1)
 for a general finding (\res{all}{nFOne} of 4) and survives Holm correction (\cref{tab:holm}).
 
-\paragraph{B8, M1: the evidence survives every layer, off the answer's direction.} The answer is the margin between
+\paragraph{The evidence survives every layer, off the answer's direction.} The answer is the margin between
 the yes and no rows of the unembedding applied to the final hidden state. Refitting \emph{only} those two rows on the
 probe-training questions recovers as much as Q (\cref{tab:locus}; B8 fails in all four models), so the late layers do
-not discard the evidence. Calibrations of the answer, per-category Platt scaling and contextual
+not discard the evidence. Calibrations of the answer, per-category Platt scaling~\citep{guo2017calibration} and contextual
 calibration~\citep{zhao2021calibrate}, are monotone within a category and cannot produce such a gain. With $d$ the
 direction the answer reads (mean yes row minus mean no row), a probe restricted to the orthogonal complement of $d$,
 which by construction cannot see the answer's own score, still ranks small objects better than the answer within
@@ -37,9 +37,9 @@ Bold: CI above zero.}
 \resizebox{\textwidth}{!}{\input{tables/review_readout}}
 \end{table*}
 
-\paragraph{F2, K1, B1: what the read-out recovers.} Answering ``yes'' when $Q>\tau_Q$, with $\tau_Q$ set on the
+\paragraph{What the read-out recovers.} Answering ``yes'' when $Q>\tau_Q$, with $\tau_Q$ set on the
 development set at the answer's FPR, recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qwen7b}{fRecall} and
-\res{internvl}{fRecall} points of small-object recall without raising the FPR, at the cost of one dot product per
+\res{internvl}{fRecall} points of small-object recall without raising the FPR (F2), at the cost of one dot product per
 question (\cref{tab:fresh-main}). On the POPE test it recovers the misses that the language model can read from their
 own tokens (T) more often than the others: \res{all}{kReadableMin}--\res{all}{kReadableMax}\% against
 \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%, a pooled difference of \res{all}{kOne}~\res{all}{kOneCI} points
@@ -53,7 +53,7 @@ Qwen2.5-VL models. It beats VCD~\citep{leng2024vcd} at matched FPR in all four (
 it does not beat AMBER's answer in any model (B4: \res{all}{nB4a} of \res{all}{nB4aTested}); fitted on AMBER, it does
 in all four (B6: \res{internvl}{bSixQinMinusO} to \res{qwen}{bSixQinMinusO} points at matched FPR), and about 1{,}000
 labelled questions give most of the gain (B7). Two label-free versions, taught by the model's own confident answers
-(L1--L3) or by its own higher-resolution view (LA1--LA3), gain nothing. Written into the yes/no weights, the refit
+(L1--L3) or by its own higher-resolution view (LA1--LA3), add little (\cref{app:repair}). Written into the yes/no weights, the refit
 fails on AMBER (B9: \res{all}{nBNine} of 4) and changes answers to attribute, action, number and relation questions
 (B10: \res{all}{nBTen} of 4 pass non-inferiority; \res{all}{bTenFlipMin}--\res{all}{bTenFlipMax}\% of answers flip).
 The loss is general; its repair is a presence read-out fitted on in-domain labels.

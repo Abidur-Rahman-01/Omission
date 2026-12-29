@@ -2,51 +2,43 @@
 \section{Introduction}
 \label{sec:intro}
 Vision-language models (VLMs) get objects wrong in two ways: they \emph{fabricate} objects that are not there, and
-they \emph{omit} objects that are. Where omission comes from matters, because the fixes differ. If the visual
-evidence never makes it into the model, the only remedy is to give the object more pixels. If the evidence arrives
-and the language model fails to use it, the remedy lies in how the language model reads. A growing body of work
-argues for the second view: VLMs score below their own vision encoders on vision-centric
-tasks~\citep{fu2025hidden}, the language model holds perception information that the output does not
-surface~\citep{liu2025visualreps}, and the LM head can fail to turn accurate visual representations into the right
-answer~\citep{li2026trainingbias}. Much mitigation builds on the same assumption, through contrastive
-decoding~\citep{leng2024vcd,favero2024m3id}, representation injection~\citep{li2026fcct} or preference
-tuning~\citep{yu2024rlhfv}. Small-object studies~\citep{zhang2025vicrop,zhang2026perceptual}, by contrast, point to
-the front end. To our knowledge, no study has traced the same missed objects through every stage to see which account holds, and for how
-many of them.
+they \emph{omit} objects that are. The usual design projects the features of a pretrained vision encoder into a
+language model~\citep{li2023blip2,liu2023llava}, so an object can be lost at several points. Where it is lost
+matters, because the fixes differ. If the visual evidence never enters the model, the remedy is to give the object more
+pixels. If the evidence is there and the language model fails to use it, the remedy lies in how the language model reads.
 
-Doing so is harder than it looks, for two reasons. First, comparing a probe with the model's answer only shows a
-loss if both are trained for the same target, scored on the same items and compared without a threshold or a prior
-that favours one of them. Second, a probe that fails to find an object may simply be a weak reader. We address the
-first with matched supervision and a within-category comparison that a category prior cannot win. We address the
-second by letting the model read for itself: we keep only an object's own visual tokens, blank out the rest, and ask
-the model's own language model whether the object is there. Token coverage, the number of visual tokens an object
-occupies, is computed through each model's real resize, crop and tiling. We study four open VLMs whose front ends
-differ (LLaVA-1.5's fixed square input, Qwen2.5-VL's native resolution at two sizes, InternVL3's tiles), and every
-decision rule was committed before its test (\cref{tab:rules}).
+Existing work supports both views. VLMs score below their own vision encoders on vision-centric tasks~\citep{fu2025hidden},
+the language model holds perception information that the output does not surface~\citep{liu2025visualreps}, and the LM head
+can fail to turn accurate visual representations into the right answer~\citep{li2026trainingbias}. Much mitigation builds
+on the same assumption, through contrastive decoding~\citep{leng2024vcd,favero2024m3id}, representation
+injection~\citep{li2026fcct} or preference tuning~\citep{yu2024rlhfv}. Small-object
+studies~\citep{zhang2025vicrop,zhang2026perceptual}, by contrast, point to the front end. The usual way to decide is to train
+a probe on the encoder's features, but a probe that fails to find an object may simply be a weak reader.
 
-The answer is a split, and we can measure it. Our findings fall into three claims:
-\begin{enumerate}[leftmargin=1.3em,itemsep=1pt,topsep=2pt]
-  \item \textbf{Token coverage predicts which objects are missed} (\cref{sec:diagnosis}). Miss probability falls
-    log-linearly with the number of tokens an object covers, in all \res{all}{nLaw} configurations and in a fifth model.
-    Taking tokens away causes misses, and the Hugging Face LLaVA-1.5 processor's centre crop alone causes
-    \res{llava}{outofview}\% of that model's misses. Adding tokens helps only at the price of new hallucinations.
-  \item \textbf{But many misses are lost inside the language model} (\cref{sec:where}). An encoder probe would place
-    \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses at the front end. Yet given only the
-    object's own tokens, the language model detects \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of comparable
-    objects it normally finds, almost never mistakes a different patch for the object
-    (\res{all}{cShiftMin}--\res{all}{cShiftMax}\%), and detects \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the
-    objects it normally misses. Those objects were encoded; the language model lost them among the rest of the image.
-    Depending on what the blanked tokens are replaced with, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses are
-    lost at the front end.
-  \item \textbf{Some of what is lost survives to the final state, off the direction the answer reads}
-    (\cref{sec:readout}). A linear read-out of the last prompt token ranks small objects better than the answer in
-    \res{all}{nFOne} of 4 models, which no calibration of the answer can do, and it recovers the misses whose own
-    tokens suffice more often than the others (\res{all}{kReadableMin}--\res{all}{kReadableMax}\% against
-    \res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%). The repair is narrow, though: it needs about a thousand
-    labelled questions from the target domain and does not carry over to another dataset or into the model's weights.
-\end{enumerate}
-For practitioners the lessons are concrete: count tokens, not pixels; check what your preprocessing crops; and before
-blaming the encoder or the language model for a miss, ask the model to read the object's tokens on their own. For
-the debate about whether language models discard visual evidence, the answer is that they do for a substantial
-share of misses (\res{all}{nRmissMin}--\res{all}{wOneRmissMax}\% of the objects in view, depending on model and null),
-not for all of them, and the share can now be measured.
+We therefore let the model read for itself. For each object it misses, we keep only the object's own visual tokens,
+replace all the others, and ask the same model the same question (\cref{fig:overview}). Our main finding is that
+\emph{a missed object is often still readable from its own visual tokens: the model encoded it, then lost it among the
+rest of the image} (\cref{sec:where}). Read this way, the model detects
+\res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed, and
+\res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of comparable objects it had found. When the same token footprint is moved
+elsewhere in the image, it detects the missed objects in only \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of cases, so the
+evidence comes from the object itself. The share is a range and not a single number: with the image's mean token in place of a blank one it is
+\res{all}{nRmissMin}--\res{all}{nRmissMax}\%. An encoder probe tells a different story and would place
+\res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of all misses at the front end. To our knowledge, this is the
+first test of whether the visual tokens of missed objects suffice for the model to detect them.
+
+Two further results explain which objects are at risk and what remains of them. First, token coverage, the number of visual
+tokens an object occupies after the model's real resize, crop and tiling, predicts which objects are missed
+(\cref{sec:diagnosis}). The probability of a miss falls log-linearly with coverage in all \res{all}{nLaw} configurations
+and in a fifth model. Preprocessing alone can remove an object: the centre crop of the Hugging Face LLaVA-1.5 processor
+causes \res{llava}{outofview}\% of that model's misses. Second, part of the lost evidence reaches the last prompt token, off
+the direction the answer reads (\cref{sec:readout}). A linear read-out there recovers
+\res{all}{kReadableMin}--\res{all}{kReadableMax}\% of the misses that are readable from their own tokens, against
+\res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the others. This repair is narrow: it needs about a thousand
+labelled questions from the target domain and does not carry over to another dataset or into the model's weights.
+
+We study four open VLMs whose front ends differ: LLaVA-1.5's fixed square input, Qwen2.5-VL's native resolution at two
+sizes, and InternVL3's tiles. Probes and answers are compared under matched supervision and within category, so that a
+category prior cannot win, and every decision rule was written before its test (\cref{tab:rules}). For practitioners,
+the results suggest three checks: count tokens and not pixels, inspect what preprocessing crops, and before blaming the encoder for
+a miss, ask the model to read the object's tokens on their own.

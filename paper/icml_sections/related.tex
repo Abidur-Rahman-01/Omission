@@ -7,12 +7,10 @@ model's visual key--value tokens that the output does not surface; \citet{li2026
 in the LM head, which fails to turn accurate visual representations into the right answer, a diagnosis our head
 refit tests for object omission at the level of the two answer tokens (B8);
 \citet{theodoridis2026probing} separate concepts that are not encoded from concepts encoded but answered wrongly;
-information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. Hidden-state probes
-predict hallucination before decoding~\citep{kogilathota2026halp}, middle-layer attention separates real from
-hallucinated objects~\citep{jiang2025devils}, and causal tracing and activation patching locate the components that
-carry object information~\citep{li2026fcct,hegde2026vq}. Unsupervised probes can recover what a language model
-knows but does not say~\citep{burns2023discovering}; our label-free read-outs test whether that holds for omitted
-objects. These studies differ in
+information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. The encoder has blind spots of
+its own: \citet{tong2024eyes} trace VLM errors to visual patterns that CLIP represents poorly. Yet
+\citet{zhang2024classification} find that VLMs classify images far worse than their own CLIP encoders although the
+information needed is still present in their latent space. These studies differ in
 task, probe and metric, and a probe and an answer can disagree because they were trained for different targets or
 scored at different thresholds. We add three things. First, we hold task, supervision and metric fixed and compare
 within category, where a category prior cannot win; under these controls the general encoder--LLM gap reported for
@@ -21,11 +19,32 @@ other tasks does not appear for object presence (R1). Second, where probe-based 
 the object's tokens alone (T), which moves \res{all}{wOneOverMin}--\res{all}{wOneOverMax}\% of all misses from the first group to the second. Third, where
 earlier probes \emph{detect} errors and \citet{li2026trainingbias} diagnose the LM head, we use the read-out \emph{as
 the answer}, show that the missed evidence lies off the answer's direction (M1), and test the repair where it is
-claimed to work and where it is not: other datasets, no labels, and the shared weights.
+expected to work and where it is not: other datasets, no labels, and the shared weights.
+
+\paragraph{How visual evidence moves through the model.} Causal tracing and activation patching locate the components
+that carry object information~\citep{basu2024storage,li2026fcct,hegde2026vq}. \citet{neo2025interpreting} show by ablation that
+object information sits at the image tokens of the object itself. It then travels through the question tokens to the
+last position~\citep{zhang2025crossmodal}, mostly in the middle layers~\citep{kaduri2025image}, while some image tokens attract
+attention without carrying relevant content~\citep{kang2025sink} and many can be dropped after the early
+layers~\citep{chen2024fastv}. Ablation shows that an object's tokens are necessary for a hit. Our isolation test asks the
+converse question about misses: it keeps only the object's tokens and tests whether they suffice.
+
+\paragraph{Reading hidden states.} The hidden states of a language model can reveal that its own statement is
+false~\citep{azaria2023lying,orgad2025know}, unsupervised probes can recover what it knows but does not
+say~\citep{burns2023discovering}, and shifting activations along such directions changes its
+answers~\citep{li2023iti}. In VLMs, hidden-state probes predict hallucination before
+decoding~\citep{kogilathota2026halp}, middle-layer attention separates real from hallucinated
+objects~\citep{jiang2025devils}, and projecting image representations onto the vocabulary does so
+too~\citep{jiang2025interpreting}. \citet{wang2025deco} find that objects recognised in earlier layers can be suppressed in the
+last ones. A probe's accuracy also reflects the probe and its training
+data~\citep{hewitt2019control,belinkov2022probing}, which is why we match supervision and add the model itself as a reader.
 
 \paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with object size and
 that cropping fixes it, and \citet{zhang2026perceptual} show by controlled intervention that object size, quality and
-location each reduce small-object accuracy. We replace size with the exact number of visual tokens an object
+location each reduce small-object accuracy. Small objects are hard for dedicated detectors as well~\citep{cheng2023small},
+and VLMs fail even on simple geometric detail~\citep{rahmanzadehgervi2024blind}. Model designs respond with more or better
+placed tokens: image slices at native aspect ratio~\citep{guo2024llavauhd}, larger inputs cut into patches~\citep{li2024monkey},
+features at several scales~\citep{shi2024scales} or a variable number of tokens per image~\citep{cai2025m3}. We replace size with the exact number of visual tokens an object
 receives through each processor's real resize, crop and tiling, measured on natural images, read the evidence at every stage, test whether each miss is
 readable from its own tokens, and measure the hallucination cost of extra resolution on the same items. The Hugging Face port of
 LLaVA-1.5 centre-crops where the original pads;\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}}
@@ -34,11 +53,13 @@ needed~\citep{wu2024vstar,shen2025zoomeye}, some triggered by the model's own co
 uncertainty~\citep{shen2026lookwise,groepl2026entropy}; our EBR tests whether the answer's own margin can decide
 when to look again.
 
-\paragraph{Object hallucination.} POPE~\citep{li2023pope} and CHAIR~\citep{rohrbach2018chair} measure object
-hallucination, and DASH-B~\citep{augustin2025dash} adds verified real-image false positives. We measure omission
+\paragraph{Object hallucination.} CHAIR~\citep{rohrbach2018chair} and THRONE~\citep{kaul2024throne} measure object hallucination in free text and
+POPE~\citep{li2023pope} measures it with yes/no questions; DASH-B~\citep{augustin2025dash} adds verified real-image false
+positives. Hallucination follows object co-occurrence~\citep{biten2022clock} and grows when a question covers several
+objects~\citep{chen2024multiobject}. We measure omission
 as recall of present objects, scored with corrected POPE labels (\cref{sec:method}), rather than through POPE
-accuracy, which mixes omission with fabrication. Decoding-time methods such as VCD~\citep{leng2024vcd}, OPERA~\citep{huang2024opera}
-and M3ID~\citep{favero2024m3id}, and post-hoc correctors~\citep{yin2024woodpecker,zhou2024lure}, mainly target
-fabrication; SPARC~\citep{jung2025sparc} shows that many trade recall for precision in captions. We compare the
+accuracy, which mixes omission with fabrication. Decoding-time methods such as VCD~\citep{leng2024vcd}, OPERA~\citep{huang2024opera},
+M3ID~\citep{favero2024m3id} and HALC~\citep{chen2024halc}, activation editing~\citep{chen2025ict}, instruction tuning with negative
+examples~\citep{liu2024lrv} and post-hoc correctors~\citep{yin2024woodpecker,zhou2024lure} mainly target fabrication; SPARC~\citep{jung2025sparc} shows that many trade recall for precision in captions. We compare the
 probe read-out with VCD and IRI~\citep{li2026fcct} at matched false-positive rates, and with contextual
 calibration~\citep{zhao2021calibrate}, which subtracts the answer's bias on content-free inputs.

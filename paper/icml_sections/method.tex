@@ -1,8 +1,44 @@
 \section{Setup and Method}
 \label{sec:method}
+\begin{table*}[t]
+\centering\small
+\setlength{\tabcolsep}{5pt}
+\caption{Every rule at a glance, grouped by the question it addresses. Pre: the rule's spec has a git commit dated before its
+scores (\checkmark); for the others the spec was written first but committed with the results. Outcomes count
+models (of 4 unless stated).}
+\label{tab:rules}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}c@{}}
+\toprule
+Rule & Question & Outcome & Pre \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Are missed objects still readable, and where are they lost?}} \\
+T1--T2 & Is the token map right; can the LM read objects this size alone? & \res{all}{nTOne}, \res{all}{nTTwo} of 4 & \checkmark \\
+T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
+C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\
+N1 & Does T's readable share hold with a mean-image null? & lower; outside T's CI in \res{all}{nNOneOutside} & \checkmark \\
+R1 & Does any stage rank presence better than the answer? & no, 0 of 4 & \checkmark \\
+F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3) & \checkmark \\
+R4 & Is each miss cropped, not encoded or lost later? & probe: mostly cropped or not encoded & \checkmark \\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{Does token coverage predict which objects are missed?}} \\
+R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM & \checkmark \\
+R3 & Does more resolution repair omissions? & one configuration, with more false positives & \checkmark \\
+R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{What does the read-out leave behind?}} \\
+F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
+F2--F3 & Does answering from Q raise small-object recall at the same FPR? & yes, 4 of 4 & \checkmark \\
+K1 & Does Q recover the misses readable from their own tokens more often? & yes, pooled \res{all}{kOne} points & \checkmark \\
+B1 & \ldots beyond the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
+B8, M1 & Does Q beat refitting the yes/no rows; is the evidence off the answer's direction? & refit matches Q; yes, \res{all}{nMOneComp} of 4 & \\
+B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 
 \paragraph{Models and configurations.}
-We study LLaVA-1.5-7B~\citep{liu2024llava15} (fixed $336{\times}336$ input, 576 tokens), Qwen2.5-VL-3B and
+We study LLaVA-1.5-7B~\citep{liu2024llava15} (a CLIP encoder~\citep{radford2021clip} with fixed $336{\times}336$ input, 576 tokens), Qwen2.5-VL-3B and
 -7B\footnote{\url{https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct}, \url{https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct}}
 (native resolution, one LLM token per $28{\times}28$ pixels) and
 InternVL3-8B~\citep{chen2024internvl,chen2026revisiting} (dynamic $448{\times}448$ tiles plus a thumbnail, 256 tokens per tile). The
@@ -32,8 +68,8 @@ resize, crop and tiling, and counts the LLM visual tokens whose cell it overlaps
 processor, \cref{app:checks}).
 
 \paragraph{Probes.}
-E, P and I$_\ell$ are token sets in which a small object may occupy one token, so we use a multi-instance linear
-probe per category, $s(x,c)=\tau\log\frac1n\sum_p\exp(w_c^\top\tilde z_p/\tau)+b_c$, which interpolates between
+E, P and I$_\ell$ are token sets in which a small object may occupy one token, so we use a multi-instance
+learning~\citep{dietterich1997mil,ilse2018mil} linear probe per category, $s(x,c)=\tau\log\frac1n\sum_p\exp(w_c^\top\tilde z_p/\tau)+b_c$, which interpolates between
 mean and max pooling; Q is a linear probe on one vector. All probes are $\ell_2$-regularised logistic models with
 $(\tau,\lambda)$ chosen on development AUROC. In the primary \emph{matched} regime every probe is trained on exactly
 the (image, category) pairs of the probe-training questions, the supervision the answer is compared under; a
@@ -42,7 +78,7 @@ certifies a loss downstream of it; one that does not is reported as \emph{no det
 
 \paragraph{Pre-registered rules.}
 Every rule was written before its test was scored (amendments: \cref{app:amendments}), and \cref{tab:rules} says
-which have a git commit dated before their scores; CIs are 95\% image-clustered paired bootstraps (2{,}000
+which have a git commit dated before their scores; CIs are 95\% image-clustered paired bootstraps~\citep{efron1979bootstrap} (2{,}000
 resamples). \textbf{R1} (localisation): a stage retains evidence
 the answer loses if its AUROC exceeds the answer's by $\ge1.0$ point with CI $>0$. \textbf{R2} (coverage law): among
 RePOPE-confirmed positives, $\Pr(\text{miss})=\sigma(a+b\log_2(1+k))$ holds if $b$'s CI is below zero.
@@ -54,37 +90,3 @@ own language model as the reader. \textbf{R5} tests an escalation policy (\cref{
 fresh-image rules F1--F5 are given with their test in \cref{sec:readout}. Because a probe that sees the asked
 category can learn which categories are usually present, we also report \emph{within-category} AUROC, which counts
 only (positive, negative) pairs of the same category and cannot be won by a category prior. \Cref{tab:rules} lists every rule and its outcome.
-
-\begin{table}[t]
-\centering\scriptsize
-\setlength{\tabcolsep}{2.5pt}
-\caption{Every rule at a glance, grouped by the claim it tests. Pre: the rule's spec has a git commit dated before its
-scores (\checkmark); for the others the spec was written first but committed with the results. Outcomes count
-models (of 4 unless stated).}
-\label{tab:rules}
-\begin{tabular}{@{}lp{0.5\linewidth}p{0.29\linewidth}c@{}}
-\toprule
-Rule & Question & Outcome & Pre \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Claim 1: token coverage predicts omission}} \\
-R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM & \checkmark \\
-R3 & Does more resolution repair omissions? & one configuration, with more false positives & \checkmark \\
-R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
-\multicolumn{4}{@{}l}{\emph{Claim 2: where misses are lost}} \\
-R1 & Does any stage rank presence better than the answer? & no, 0 of 4 & \checkmark \\
-F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3) & \checkmark \\
-R4 & Is each miss cropped, not encoded or lost later? & probe: mostly cropped or not encoded & \checkmark \\
-T1--T2 & Is the token map right; can the LM read objects this size alone? & \res{all}{nTOne}, \res{all}{nTTwo} of 4 & \checkmark \\
-T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
-C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\
-N1 & Does T's readable share hold with a mean-image null? & lower; outside T's CI in \res{all}{nNOneOutside} & \checkmark \\
-\multicolumn{4}{@{}l}{\emph{Claim 3: the read-out misses evidence the final state holds}} \\
-F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
-F2--F3 & Does answering from Q raise small-object recall at the same FPR? & yes, 4 of 4 & \checkmark \\
-K1 & Does Q recover the misses readable from their own tokens more often? & yes, pooled \res{all}{kOne} points & \checkmark \\
-B1 & \ldots beyond the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
-B8, M1 & Does Q beat refitting the yes/no rows; is the evidence off the answer's direction? & refit matches Q; yes, \res{all}{nMOneComp} of 4 & \\
-B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
-\bottomrule
-\end{tabular}
-\end{table}

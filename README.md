@@ -12,8 +12,7 @@ pixels to the yes/no answer. Each one grew out of the result of the one before:
 3. **Where omission is born** (the paper, branch `omission`). A pre-registered, stage-by-stage study of object
    omission in four VLMs that use three different image front-ends.
 
-Every study fixes its decision rules before test evaluation, scores test data once, reports image-clustered
-bootstrap CIs, and keeps negative results.
+The protocols distinguish prespecified tests from exploratory analyses and amendments. The [Bangla code guide](docs/architecture_bn.md) follows all three studies from data preparation through caption evaluation.
 
 ## Headline results
 
@@ -45,11 +44,17 @@ Models: LLaVA-1.5-7B, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. Results on POP
 
 | Rule | Verdict | Key evidence |
 |---|---|---|
-| R1 localisation | **No detectable encoder–LLM gap, 4 of 4 models** | With matched supervision, every token stage ranks presence below the answer (encoder: −1.8 to −3.2 AUROC points). The last-token probe matches the answer within 0.5 points. |
-| R2 coverage law | **Holds in 10 of 10 configurations** | Miss probability falls log-linearly with the number of visual tokens on the object. One common slope fits all four front-ends (p = 0.34), but intercepts differ. Out of sample it predicts 3 of 6 interventions. |
-| R3 resolution | **Causal** | Halving Qwen's resolution cuts small-object recall by 15.3 (3B) and 14.6 (7B) points with FPR unchanged. LLaVA `tiles` adds +21.0 recall but +7.7 FPR. |
-| R4 taxonomy | **"Not encoded" is the largest class in every model** | The HF LLaVA-1.5 centre crop alone causes 37% of that model's misses. |
+| R1 localisation | **No matched reader meets the R1 ranking criterion** | With matched supervision, every token stage ranks presence below the answer (encoder: −1.8 to −3.2 AUROC points). The last-token probe matches the answer within 0.5 points. |
+| R2 coverage law | **Holds in 10 of 10 configurations** | Miss probability falls log-linearly with the number of visual tokens on the object. One common slope fits all four front-ends (p = 0.34), but intercepts differ. On the same images, 3 of 6 transferred predictions fall inside the observed intervals. |
+| R3 resolution | **Paired view changes** | Halving Qwen's resolution cuts small-object recall by 15.3 (3B) and 14.6 (7B) points with FPR unchanged. LLaVA `tiles` adds +21.0 recall but +7.7 FPR. |
+| R4 taxonomy | **Visible and at or below the E threshold is the largest group** | For 37% of LLaVA misses, the centre crop retains less than 10% of the box mask. |
 | R5 method (EBR) | **Does not work, 0 of 4 models (reported as negative)** | Repaired misses and new false "yes" answers fall in the same uncertainty band. |
+
+On 1,000 additional COCO images, the supervised final-prompt reader increases small-object recall by
+13.5, 17.5, 23.8 and 5.0 points in model order. Aggregate FPR falls while random-negative FPR rises
+for each model. Three models meet the within-category ranking criterion. The caption editor improves COCO
+recall by 6.4, 22.4 and 20.4 points for LLaVA and the two Qwen models. On AMBER the same comparison yields
++12.5, −2.0 and −3.0 points. InternVL caption recovery and Woodpecker remain unreported.
 
 The coverage law carries over to free-form captions (8 of 8 configurations). Rerunning the probes on a wider L2
 grid changes no R1 verdict.
@@ -74,8 +79,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe fcct.py prepare --download-images
 ```
 
-Asset checksums are recorded in `docs/fcct_*lock.json`. `data/` and `outputs/` are not tracked: every script
-recreates them.
+Asset checksums are recorded in `docs/fcct_*lock.json`. The extended experiments require additional model checkpoints, benchmark data and dependencies. See the [architecture guide](docs/architecture_bn.md) for the prerequisites.
 
 ## Running the studies
 
@@ -95,7 +99,7 @@ tracing images (1,371 object questions) and 500 disjoint POPE images (9,000 ques
 ### 2. Evidence read-back and audit
 
 ```powershell
-.\.venv\Scripts\python.exe -u scripts/readback_data.py                      # probe-train split, RePOPE, areas
+.\.venv\Scripts\python.exe -u scripts/readback_data.py                      # requires val.jsonl from study.build_valset
 .\.venv\Scripts\python.exe -u scripts/readback_extract.py --model llava     # also --model qwen
 .\.venv\Scripts\python.exe -u scripts/readback_analysis.py --model llava    # dev selection + one test evaluation
 .\.venv\Scripts\python.exe -u scripts/readback_diagnosis.py --model llava   # RePOPE audit, size, yes-shift
@@ -108,6 +112,8 @@ decoding comparison (`rethink.py`) are described in `docs/readback.md`.
 
 ### 3. Where omission is born
 
+These are the original R1–R5 stages. For the fresh test and caption editor, follow the [code guide](docs/architecture_bn.md).
+
 ```bash
 .venv/Scripts/python.exe -u scripts/om_geometry.py      # 1. token geometry (CPU)
 bash scripts/om_queue.sh                                 # 2. stage capture, every model:config (GPU, resumable)
@@ -117,20 +123,31 @@ bash scripts/om_finalize.sh                              # 4. all analyses, repo
 
 `om_finalize.sh` runs the unit tests and recomputes the token geometry of every configuration, which must equal
 the saved files exactly. It then regenerates R1–R5, the caption metrics, `outputs/omission/summary.md`, the figures
-and every `paper/tables/*.tex` from the saved stores. Later GPU queues (`om_queue3.sh`, `om_queue4.sh`,
+and the tables supported by the available saved stores. Later GPU queues (`om_queue3.sh`, `om_queue4.sh`,
 `om_queue_int8_dashb.sh`) add the 7–8B models and the int8 DASH-B scoring. See `docs/omission.md` for the per-step
 commands, implementation checks and probe settings.
 
 ## Paper
 
 ```bash
-cd paper && latexmk -pdf main.tex                         # builds paper/main.pdf
-cd .. && .venv/Scripts/python.exe scripts/om_package_paper.py
+cd paper && latexmk -pdf icml.tex                         # paper/icml.pdf
+cd .. && .venv/Scripts/python.exe scripts/om_package_icml.py
 ```
 
-Every number in the paper's prose comes from the generated `paper/tables/macros.tex`, so nothing is typed by hand.
-`om_package_paper.py` writes `release/where_omission_is_born_paper.zip`, a self-contained source package with the
-compiled `.bbl` and PDF that builds as is on Overleaf or arXiv. The same sources give a byte-identical zip.
+The manuscript is the ICML 2027 paper, [paper/icml.tex](paper/icml.tex), with its text in
+[paper/icml_sections](paper/icml_sections/) and its bibliography in [paper/refs.bib](paper/refs.bib). The tables and
+the numbers in the text come from the generated files in [paper/tables](paper/tables/). It also builds with Tectonic
+(`tectonic --keep-intermediates icml.tex`, which keeps the `.bbl` that packaging needs).
+
+The packaging script writes two archives under release/.
+
+- icml2027_paper.zip includes the anonymized source, bibliography, style files, tables and figures.
+- icml2027_supplement.zip includes the anonymized code, tests, settings, pre-registration specs and derived results.
+
+`icml.tex` is a named preprint (authors shown, no line numbers): 12 pages of text and references, then the appendix. The packaging script switches its copy to ICML's
+anonymous review mode and leaves the named PDF out.
+
+Page breaks depend on the TeX engine and fonts. Check the page limit in the final build.
 
 ## Tests
 
@@ -164,7 +181,7 @@ tests/                        Unit tests for all three studies
 docs/                         Per-study results and protocols; asset locks
 docs/superpowers/specs/       Pre-registered designs, with amendment logs
 docs/superpowers/plans/       Implementation plans
-paper/                        LaTeX source; tables/ and figures/ are generated
+paper/                        LaTeX source, result tables and publication figures
 release/                      Packaged paper (zip)
 reports/, research_notes/     Novelty audit and related-work notes
 FCCT_IRI_paper.md             Reference text of the reproduced paper
@@ -172,12 +189,10 @@ FCCT_IRI_paper.md             Reference text of the reproduced paper
 
 ## Limitations
 
-- **Probes give a lower bound.** "No detectable loss" holds for multi-instance linear probes; a stronger reader
-  could find more.
+- **Probe scope.** A negative comparison applies to the tested reader, training data and metric.
 - **Object presence on COCO only.** The coverage law needs COCO boxes and a spatial token grid, and the R1
   comparison is run on POPE, where answer AUROC is already 96–99.
-- **Scale and setup.** Models are 3–8B, the 7–8B models run in LLM.int8, there is one prompt template, and captions
-  are greedy.
+- **Scale and setup.** Models are 3–8B, the 7–8B language backbones use LLM.int8, and the primary captions use greedy decoding.
 - **FCCT.** The original author subset, corruption details and evaluation artifacts are needed to justify an exact
   reproduction claim.
 

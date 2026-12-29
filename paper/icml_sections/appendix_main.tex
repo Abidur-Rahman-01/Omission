@@ -1,6 +1,6 @@
 \section{Per-stage and per-configuration results}
 \label{app:tables}
-Figures~\ref{fig:stages} and~\ref{fig:law} and Sections~\ref{sec:r1}--\ref{sec:r5} report these results; the tables
+Figures~\ref{fig:stages} and~\ref{fig:law} and Sections~\ref{sec:where} and~\ref{sec:diagnosis} report these results; the tables
 give every stage and configuration with its confidence intervals.
 
 \begin{table}[h]
@@ -35,7 +35,7 @@ data; test cost shown). EBR $-$ random: against escalating the same share of que
 95\% CI, log-likelihood gain of coverage over relative area, and the miss rate predicted for each intervention
 from the default configuration's fit against the observed rate (with its CI).}
 \label{tab:r2}
-\input{tables/r2_law}
+\resizebox{\linewidth}{!}{\input{tables/r2_law}}
 \end{table*}
 
 \begin{table}[h]
@@ -49,8 +49,7 @@ pre-registered encoder probe. InternVL3-8B misses only 19 objects, so its shares
 \section{Implementation checks}
 \label{app:checks}
 
-\paragraph{Token geometry.} For every model the coverage computation is tested against the real processor
-(\texttt{tests/test\_omission.py}). We draw a box into an image, run the HF processor, and decode which visual
+\paragraph{Token geometry.} For every model the coverage computation is tested against the real processor. We draw a box into an image, run the HF processor, and decode which visual
 cells the box occupies. Each check reproduces the processor's output:
 \begin{itemize}
   \item for LLaVA, the occupied cells (IoU $>0.85$) and the edge objects lost to the centre crop;
@@ -59,7 +58,7 @@ cells the box occupies. Each check reproduces the processor's output:
 \end{itemize}
 
 \paragraph{Stages.} Qwen2.5-VL's merger permutes tokens into window order. The captured projector output, after
-undoing the permutation, equals \texttt{get\_image\_features} exactly (max.\ difference 0). Stages I$_\ell$ are
+undoing the permutation, equals the model's own image features exactly (max.\ difference 0). Stages I$_\ell$ are
 captured once per image; with the image before the question, causal attention makes them independent of the
 question.
 
@@ -124,7 +123,7 @@ and compare it with its bf16 run (Table~\ref{tab:int8}).
 
 \section{Caption metrics}
 \label{app:chair}
-We port the reference CHAIR implementation (\texttt{LisaAnne/Hallucination}, commit \texttt{6e4d33c4}) with its
+We port the reference implementation of CHAIR~\citep{rohrbach2018chair} with its
 synonym list unchanged, replacing only the NLTK lemmatiser by a rule-based singulariser. Its rules are tested on
 COCO plurals such as \emph{knives}, \emph{stoves} and \emph{tvs}. Ground truth follows the original protocol:
 segmentation categories plus objects named in the five reference captions. Object recall is the share of
@@ -152,7 +151,7 @@ scored by a logistic stack of the cheap and rich margins, the others by a Platt-
 live on one log-odds scale. $\delta$ maximises development AUROC subject to a mean cost of at most $1.5\times$ the
 cheap configuration's visual tokens. EBR \emph{works} for a model if it raises AUROC by $\ge 0.5$ on RePOPE and
 $\ge 1.0$ on DASH-B (CI $>0$) and beats escalating the same share of questions at random on at least one
-benchmark; we claim the method if it works for at least three of the four models.
+benchmark; we adopt the method if it works for at least three of the four models.
 
 \section{EBR flip diagnostic}
 \label{app:flips}
@@ -175,7 +174,7 @@ three ways. All three are descriptive and were added after the evaluation; none 
 
 \paragraph{Training data.} We refit the encoder probes on seeded random subsets of 375 and 750 of the 1{,}500
 probe-training images, and on 6{,}000 images: the original 1{,}500 plus 4{,}500 new COCO val2014 images drawn
-by the same recipe and disjoint from every other split (\texttt{scripts/om\_data\_x.py}). Every refit is selected
+by the same recipe and disjoint from every other split. Every refit is selected
 on the development set exactly like the primary probes. Table~\ref{tab:lc} gives the stage-minus-answer AUROC.
 Every probe improves with data, the matched probes most. At 6{,}000 images the 80-label linear probe rises above
 LLaVA-1.5's answer (\res{llava}{xEFull}~\res{llava}{xEFullCI}, below R1's 1-point margin) and levels off at the
@@ -196,8 +195,7 @@ probe E\textsubscript{MLP} scores each encoder token with a shared two-layer net
 output per category), pools the scores with the same log-mean-exp as the linear probe and adds a per-category
 bias. It is trained with all 80 labels on the 6{,}000 images (AdamW, up to 30 epochs); the epoch, the
 temperature ($\{0.25,1,4,16\}$) and the weight decay ($\{0.01,1,10\}$, widened once after an edge selection) are
-chosen on development AUROC, and every selection falls inside the grid
-(\texttt{scripts/om\_mlp\_probe.py}). Its POPE result is the last row per model in Table~\ref{tab:lc}, and its
+chosen on development AUROC, and every selection falls inside the grid. Its POPE result is the last row per model in Table~\ref{tab:lc}, and its
 fresh-data test is F4--F5 (Appendix~\ref{app:fresh}).
 
 \paragraph{The object prior.} A probe that knows the asked category can score how often that category is present
@@ -229,9 +227,9 @@ shares do not depend on the probe.}
 
 \section{Pre-registered tests on fresh data}
 \label{app:fresh}
-The tests, their rules and their expected outcomes were committed to the repository before any fresh score was
-computed (\texttt{docs/superpowers/specs/2026-12-08-readout-fresh-test.md}; rules F1--F3, then an addendum F4--F5
-committed while the fresh features of two models already sat on disk unexamined, as the addendum records). The
+The tests, their rules and their expected outcomes were fixed and time-stamped before any fresh score was
+computed: first F1--F3, then F4--F5 in an addendum. When the addendum was written, the fresh features of two models
+had already been extracted but not examined. The
 fresh set has \res{all}{freshImages} COCO val2014 images with at least three categories and
 \res{all}{freshQuestions} POPE-style questions with COCO labels, disjoint from every other split;
 \res{all}{freshSmall} positives fall in its smallest area fifth. All CIs resample images (2{,}000 resamples).
@@ -242,7 +240,7 @@ fresh set has \res{all}{freshImages} COCO val2014 images with at least three cat
 smallest fifth of objects; F2: small-object recall at the answer's development FPR (FPR: change); F3:
 within-category AUROC on all questions. Brackets: 95\% image-clustered CIs.}
 \label{tab:fresh-main}
-\input{tables/fresh_readout}
+\resizebox{\linewidth}{!}{\input{tables/fresh_readout}}
 \end{table*}
 
 \paragraph{Read-out (F1--F3; Table~\ref{tab:fresh-main}).} Q is the read-back probe exactly as trained on
@@ -251,8 +249,8 @@ development set at the answer's false-positive rate. \textbf{F1} (read-out loss)
 the answer on small objects $\ge 1.0$ with CI above 0. \textbf{F2} (probe read-out recovers small objects):
 small-object recall of $Q>\tau_Q$ minus that of the answer $\ge 3.0$ points with CI above 0, and the
 false-positive rate rises by at most 1.0 point. \textbf{F3} (no overall harm): within-category AUROC difference on
-all questions with CI lower bound above $-0.5$. A read-out loss is claimed as general only if F1 holds in at least
-three of four models; the method is claimed for each model where F2 and F3 hold.
+all questions with CI lower bound above $-0.5$. A read-out loss is called general only if F1 holds in at least
+three of four models; the method is accepted for each model where F2 and F3 hold.
 
 \paragraph{Encoder (F4--F5; Table~\ref{tab:fresh}).} E\textsubscript{MLP} is the non-linear encoder probe of
 Appendix~\ref{app:probes}, applied unchanged from its saved network (which reproduces its POPE test scores
@@ -305,7 +303,7 @@ After the evaluation, and without changing any rule or verdict, we added three d
 extended to $10^{-6}$ (Appendix~\ref{app:sensitivity}); and (iii) a decomposition of the pre-registered
 universality test (shared slope and intercept, which is rejected) into a slope-only test and an area comparison
 (Section~\ref{sec:r2}). The pre-registered test and its rejection are reported alongside (iii).
-In response to review we added four more, again without changing a rule or verdict: (iv) probe learning curves
+We later added four more, again without changing a rule or verdict: (iv) probe learning curves
 and a refit on four times the probe-training data; (v) the within-category control for the object prior; (vi) R4
 with the 80-label encoder probe (all in Appendix~\ref{app:probes}); and (vii) stage-versus-answer AUROC with only
 small objects as positives, where the answer is far from its ceiling. Analysis (vii) suggested that some

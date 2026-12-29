@@ -1,5 +1,7 @@
 # Where omission is born: stage-wise evidence flow in LVLMs
 
+For the current manuscript, caption evaluation and code map, see [the architecture guide](architecture_bn.md) and [paper](../paper/icml.tex). This record covers the earlier phases.
+
 Branch `omission`. Spec and pre-registered rules R1–R5:
 `docs/superpowers/specs/2026-11-28-omission-flow-design.md`. Everything below is the reproduction path; numbers
 live in generated files only (`outputs/omission/summary.md`, `paper/tables/*.tex`).
@@ -12,10 +14,10 @@ L/2, 3L/4), the last token (Q) and the output (O). And is the visual token budge
 
 | Rule | Claim it tests |
 |---|---|
-| R1 | Is the object's evidence present at a stage, and lost downstream (stage probe vs. output margin)? |
+| R1 | Can a stage probe outperform the output margin? |
 | R2 | Coverage law: P(miss) falls with log2(1 + visual tokens covering the object), on every model |
-| R3 | Resolution is a causal knob: more tokens repair misses at matched label noise |
-| R4 | Taxonomy of misses: out of view / under-tokenised / encoded-but-lost / ambiguous |
+| R3 | What changes when the same images are processed with different views? |
+| R4 | Taxonomy of misses: out of view / visible with E at or below threshold / visible with E above threshold |
 | R5 | EBR (evidence-budgeted re-reading): escalate uncertain items to the rich configuration at ≤ 1.5× cost |
 
 ## Models and configurations
@@ -88,24 +90,24 @@ free.
 | `outputs/omission/captions.json` | CHAIR, recall and the coverage law in captions |
 | `outputs/omission/summary.md`, `figures/` | cross-model summary, figures |
 | `paper/tables/*.tex` | every number the paper prints |
-| `release/where_omission_is_born_paper.zip` | self-contained paper package: source, tables, figures, `.bbl`, PDF (`scripts/om_package_paper.py`) |
+| `release/icml2027_paper.zip` | self-contained ICML paper package: source, tables, figures, `.bbl`, PDF (`scripts/om_package_icml.py`) |
 
 ## Results
 
-Full numbers with CIs: `outputs/omission/summary.md`, `paper/tables/*.tex`, the paper (`paper/main.pdf`). The
+Full numbers with CIs: `outputs/omission/summary.md`, `paper/tables/*.tex`, the paper (`paper/icml.pdf`). The
 verdicts under the pre-registered rules:
 
 | Rule | Verdict | Key evidence |
 |---|---|---|
-| R1 | **No detectable downstream loss, 4 of 4 models** | Every token stage ranks presence below the answer (E, matched supervision: −1.8 to −3.2 AUROC points). The last-token probe Q matches the answer within 0.5 points. Qwen2.5-VL-7B's Q beats the answer on small objects (+8.8 [+2.1, +14.0]); this is reported separately and is not part of the verdict. |
-| R2 | **Coverage law holds, 10 of 10 configurations** | Slopes are negative with CI < 0 everywhere. Across the four models, one common slope fits (slope-only LRT p = 0.34) but intercepts differ, so a fully shared curve is rejected (p < 0.001). On area the models lie much further apart. Out of sample, coverage predicts the intervention's miss rate in 3 of 6 cases; it over-predicts the ×2 benefit and InternVL's one-tile cost. |
-| R3 | **Removing tokens causes omission; adding them repairs at a price** | Halving Qwen's resolution: recall −15.3 (3B) and −14.6 (7B), FPR unchanged. InternVL with one tile: −3.8 [−6.0, −1.7]. LLaVA `tiles`: recall +21.0 but FPR +7.7. `pad` and ×2 give small gains that miss the pre-registered bar. |
-| R4 | **"Not encoded" is the largest class in every model** | 45% for LLaVA, which also has 37% out of view through the HF centre crop; 65% / 78% for Qwen 3B / 7B; 74% for InternVL, but of only 19 misses. |
+| R1 | **No matched reader meets the R1 ranking criterion in any model** | Every token stage ranks presence below the answer (E, matched supervision: −1.8 to −3.2 AUROC points). The last-token probe Q matches the answer within 0.5 points. Qwen2.5-VL-7B's Q beats the answer on small objects (+8.8 [+2.1, +14.0]); this is reported separately and is not part of the verdict. |
+| R2 | **Coverage law holds, 10 of 10 configurations** | Slopes are negative with CI < 0 everywhere. Across the four models, one common slope fits (slope-only LRT p = 0.34) but intercepts differ, so a fully shared curve is rejected (p < 0.001). On area the models lie much further apart. Across views on the same images, coverage predicts the intervention's miss rate in 3 of 6 cases; it over-predicts the ×2 benefit and InternVL's one-tile cost. |
+| R3 | **Lower resolution reduces recall in the Qwen comparisons** | Halving Qwen's resolution: recall −15.3 (3B) and −14.6 (7B), FPR unchanged. InternVL with one tile: −3.8 [−6.0, −1.7]. LLaVA `tiles`: recall +21.0 but FPR +7.7. `pad` and ×2 give small gains that miss the pre-registered bar. |
+| R4 | **"Visible with E at or below threshold" is the largest class in every model** | 45% for LLaVA, which also has 37% out of view through the HF centre crop; 65% / 78% for Qwen 3B / 7B; 74% for InternVL, but of only 19 misses. |
 | R5 | **EBR does not work, 0 of 4 models (not claimed)** | Repaired misses and new false "yes" answers fall into the uncertainty band in similar shares. For InternVL none of the flips fall inside the band. |
 
 Additional analyses:
 
-- **Sensitivity.** With the L2 grid extended to 1e-6, no R1 verdict changes, and the largest change in any stage's ΔAUROC is 0.98 points (`analysis_l2ext.json`, paper Appendix).
+- **Sensitivity.** With the L2 grid extended to 1e-6, no R1 verdict changes, and the largest change in any stage's ΔAUROC is 0.98 points (`analysis_l2ext.json`, sensitivity table).
 - **int8 control.** Qwen2.5-VL-3B in int8 vs bf16: RePOPE +0.01, DASH-B −0.07 AUROC.
 - **Captions.** The coverage law carries over to free generation: in all 8 of 8 captioned configurations the
   omission slope is negative with its CI below 0, ranging from −0.41 to −0.60. Recall changes with the richer view
@@ -144,7 +146,7 @@ Findings so far (POPE test, RePOPE labels):
 - **Small objects.** With only the smallest fifth of objects as positives, the answer drops to 91.5–98.1 AUROC. No
   linear token-stage probe beats it there. The last-token probe Q does (+1.5 to +2.0 points in three models), but
   within category, Qwen's gain shrinks to about +0.5 to +0.7 points; LLaVA's survives (+2.9).
-- **R4 with the 80-label encoder probe.** "Not encoded" stays the largest class in every model; Qwen2.5-VL-7B
+- **R4 with the 80-label encoder probe.** "Visible with E at or below threshold" stays the largest class in every model; Qwen2.5-VL-7B
   moves from 78% to 64%.
 - **The non-linear encoder probe** (6,000 images) beats LLaVA-1.5's answer: +1.03 [+0.40, +1.68] on all questions,
   +2.83 on the smallest objects (within category +0.66 and +3.04). For Qwen2.5-VL-3B it does not (−0.43 and

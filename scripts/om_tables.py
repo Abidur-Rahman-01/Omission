@@ -142,7 +142,7 @@ def table_r3(A):
 
 def table_r4(A):
     lines = [r"\begin{tabular}{lrrrr}", r"\toprule",
-             r"Model & True misses & Out of view & Not encoded & Encoded, lost downstream \\", r"\midrule"]
+             r"Model & True misses & Out of view & Visible, E at or below threshold & Visible, E above threshold \\", r"\midrule"]
     for m, a in A.items():
         cl = a["R4"].get("classes")
         if not cl:
@@ -310,7 +310,7 @@ def table_review(A):
                 lines.append(f"{NAMES[m]}, {label} & " + " & ".join(ci(x, 2) for x in e) + r" \\")
         write("prior_check", lines + [r"\bottomrule", r"\end{tabular}"])
     lines = [r"\begin{tabular}{lll}", r"\toprule",
-             r"Model & Not encoded (matched / 80-label) & Encoded, lost downstream (matched / 80-label) \\", r"\midrule"]
+             r"Model & Visible, E at or below threshold (matched / 80-label) & Visible, E above threshold (matched / 80-label) \\", r"\midrule"]
     any_row = False
     for m, a in A.items():
         f = load(OUT / m / "analysis_r4full.json")
@@ -621,7 +621,7 @@ def table_macros(A, C, I):
         for k in ("out_of_view", "not_encoded", "lost_downstream"):
             if k in cl:
                 put(m, k.replace("_", ""), f"{cl[k]['share']['estimate']:.0f}")
-        if cl:  # misses decided before the language model: cropped away or never encoded
+        if cl:  # union of out-of-view and visible below-threshold misses
             front_shares.append(sum(cl[k]["share"]["estimate"] for k in ("out_of_view", "not_encoded") if k in cl))
         r5 = a["R5"]
         ebr_works += r5["verdict"] == "WORKS"

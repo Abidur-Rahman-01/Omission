@@ -277,7 +277,7 @@ def main():
                      f"{'**yes**' if e['repairs_omissions'] else 'no'} |")
 
     L += ["", "## R4. Taxonomy of the earlier configuration's true misses", "",
-          "| Model | True misses | Out of view | Not encoded (E below its threshold) | Encoded, lost downstream | Repaired by (share of class) |",
+          "| Model | True misses | Out of view | Visible, E at or below threshold | Visible, E above threshold | Repaired by (share of class) |",
           "|---|---:|---:|---:|---:|---|"]
     for m, a in A.items():
         r4 = a["R4"]

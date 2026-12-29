@@ -60,7 +60,7 @@ def main():
     parser.add_argument("--out", help="default outputs/omission/<model>/analysis.json")
     parser.add_argument("--n-boot", type=int, default=2000, help="pipeline checks only; results use 2,000")
     parser.add_argument("--r4-probe", default="E_matched", choices=["E_matched", "E_full"],
-                        help="encoder probe that defines 'not encoded' in R4; E_matched is pre-registered, E_full "
+                        help="encoder probe used for the visible-score split in R4; E_matched is pre-registered, E_full "
                              "(80-label supervision) is a descriptive robustness check (use with --out)")
     args = parser.parse_args()
     N_BOOT = args.n_boot
