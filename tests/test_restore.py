@@ -1,0 +1,146 @@
+"""Tests for the in-context restoration masks (fcct.om_restore): .venv/Scripts/python.exe -m unittest tests.test_restore"""
+from __future__ import annotations
+
+import json
+import math
+import sys
+import types
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import torch
+
+from fcct import om_restore as R
+
+IMAGE = 9
+
+
+def tiny(layers=6):
+    """A tiny random Llama wrapped like a Hugging Face VLM; visual embeddings are looked up from input_ids."""
+    from transformers import LlamaConfig, LlamaForCausalLM
+    torch.manual_seed(0)
+    lm = LlamaForCausalLM(LlamaConfig(vocab_size=32, hidden_size=32, intermediate_size=48, num_hidden_layers=layers,
+                                      num_attention_heads=4, num_key_value_heads=2, attn_implementation="sdpa")).eval()
+
+    class VLM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.model = torch.nn.Module()
+            self.model.language_model = lm.model
+            self.lm_head = lm.lm_head
+            self.config = types.SimpleNamespace(image_token_id=IMAGE)
+
+        def forward(self, input_ids, use_cache=False, logits_to_keep=1):
+            embeds = lm.model.embed_tokens(input_ids)
+            where = input_ids[0] == IMAGE
+            embeds[0, where] += torch.linspace(-1, 1, int(where.sum()) * 32).reshape(-1, 32)
+            position_ids = torch.arange(input_ids.shape[1])[None]
+            state = lm.model(inputs_embeds=embeds, position_ids=position_ids, use_cache=False).last_hidden_state
+            return types.SimpleNamespace(logits=lm.lm_head(state[:, -1:]))
+
+    model = VLM()
+    return types.SimpleNamespace(model=model, layers=model.model.language_model.layers, yes_ids=[1, 2], no_ids=[3, 4])
+
+
+IDS = torch.tensor([[5, 6] + [IMAGE] * 8 + [10, 11, 12]])
+Q = {"total_tokens": 8, "cells": [2, 3], "shift_cells": [5, 6], "rand_cells": [0, 7], "other_cells": None}
+
+
+class RestoreTest(unittest.TestCase):
+    def test_positions(self):
+        visual, text = R.token_positions(IDS[0], IMAGE, 8)
+        self.assertEqual(visual.tolist(), list(range(2, 10)))
+        self.assertEqual(text.tolist(), [10, 11, 12])
+        with self.assertRaises(ValueError):
+            R.token_positions(IDS[0], IMAGE, 7)
+
+    def test_windows_partition_the_decoder(self):
+        for n in (28, 32, 36):
+            parts = [l for w in ("early", "mid", "late") for l in R.window_layers(w, n)]
+            self.assertEqual(parts, list(range(n)))
+
+    def test_masks_touch_only_the_named_edges(self):
+        visual, text = R.token_positions(IDS[0], IMAGE, 8)
+        plain = R.build_mask(13, [], torch.float32, "cpu")
+        self.assertTrue(torch.equal(torch.isinf(plain), torch.ones(13, 13).triu(1).bool()))
+        edits, _ = R.condition_edits("boost:own:x8", Q, visual, text)
+        diff = R.build_mask(13, edits, torch.float32, "cpu")
+        changed = (diff != plain).nonzero().tolist()
+        self.assertEqual(sorted(map(tuple, changed)), [(t, v) for t in (10, 11, 12) for v in (4, 5)])
+        self.assertAlmostEqual(float(diff[10, 4]), math.log(8), places=5)
+        edits, _ = R.condition_edits("isolate:own", Q, visual, text)
+        iso = R.build_mask(13, edits, torch.float32, "cpu")
+        self.assertTrue(torch.isinf(iso[12, 2]) and torch.isinf(iso[5, 3]) and iso[5, 4] == 0 and iso[12, 4] == 0)
+        self.assertTrue((iso[:, :2][2:] == 0).all())  # prefix stays readable
+        self.assertTrue(torch.isfinite(iso.diagonal()).all())  # every token can read itself
+
+    def test_missing_cells_are_skipped(self):
+        visual, text = R.token_positions(IDS[0], IMAGE, 8)
+        self.assertIsNone(R.condition_edits("boost:other:x8", Q, visual, text)[0])
+
+    def test_sham_equals_the_unmodified_model(self):
+        backend = tiny()
+        z = backend.model(IDS).logits[0, -1]
+        want = float(torch.logsumexp(z[[1, 2]], 0) - torch.logsumexp(z[[3, 4]], 0))
+        got = R.Restorer(backend).run({"input_ids": IDS}, Q, ["sham", "boost:own:x1", "boost:own:x8", "boost:other:x8"])
+        self.assertNotIn("boost:other:x8", got)
+        self.assertAlmostEqual(got["sham"][0], want, places=5)
+        self.assertAlmostEqual(got["boost:own:x1"][0], want, places=5)
+        self.assertNotAlmostEqual(got["boost:own:x8"][0], want, places=5)
+        self.assertAlmostEqual(got["sham"][1][-1], want, places=4)  # the last lens entry is the answer
+        self.assertEqual(len(backend.layers[0]._forward_pre_hooks), 0)
+
+    def test_rows_do_not_interact_and_windows_are_respected(self):
+        backend = tiny()
+        names = ["sham", "boost:own@late:x8", "read_only:own", "no_mix:own", "isolate:own", "knockout:own"]
+        joint = R.Restorer(backend).run({"input_ids": IDS}, Q, names)
+        alone = R.Restorer(backend, max_tokens=1)
+        for name in names:
+            self.assertAlmostEqual(joint[name][0], alone.run({"input_ids": IDS}, Q, [name])[name][0], places=4)
+        late = R.window_layers("late", 6).start
+        self.assertEqual([round(x, 4) for x in joint["boost:own@late:x8"][1][:late]],
+                         [round(x, 4) for x in joint["sham"][1][:late]])
+
+    def test_isolation_ignores_the_other_visual_tokens(self):
+        """Under ``isolate`` the answer must not depend on the content of any non-object visual token."""
+        backend = tiny()
+        runner = R.Restorer(backend)
+        original = runner.lm_inputs
+
+        def altered(batch):
+            inputs = original(batch)
+            embeds = inputs["inputs_embeds"].clone()
+            embeds[0, [2, 3, 6, 7, 8, 9]] += 3.0  # every visual token except the object's (positions 4, 5)
+            return {**inputs, "inputs_embeds": embeds}
+
+        before = runner.run({"input_ids": IDS}, Q, ["sham", "read_only:own", "isolate:own"])
+        runner.lm_inputs = altered
+        after = runner.run({"input_ids": IDS}, Q, ["sham", "read_only:own", "isolate:own"])
+        self.assertAlmostEqual(before["isolate:own"][0], after["isolate:own"][0], places=5)
+        self.assertNotAlmostEqual(before["sham"][0], after["sham"][0], places=4)
+        self.assertNotAlmostEqual(before["read_only:own"][0], after["read_only:own"][0], places=5)
+
+
+class PlanTest(unittest.TestCase):
+    def test_plans_are_consistent_and_disjoint(self):
+        images = {}
+        for path in sorted((ROOT / "outputs/omission/restore").glob("*/*_plan.json")):
+            plan = json.loads(path.read_text(encoding="utf-8"))
+            images.setdefault(plan["split"], set()).update(q["image_id"] for q in plan["questions"])
+            for q in plan["questions"]:
+                own = set(q["cells"])
+                self.assertTrue(own and max(own) < q["total_tokens"])
+                for name in ("shift_cells", "rand_cells"):
+                    self.assertEqual(len(q[name]), len(own))
+                    self.assertFalse(own & set(q[name]))
+                self.assertFalse(own & set(q["other_cells"] or []))
+                self.assertEqual(q["role"] == "miss", q["role"] != "negative" and q["saved_margin"] <= 0)
+        if len(images) == 2:
+            self.assertFalse(images["dev"] & images["test"])
+
+
+if __name__ == "__main__":
+    unittest.main()
