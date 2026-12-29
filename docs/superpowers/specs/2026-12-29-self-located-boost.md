@@ -69,3 +69,10 @@ sham; self (own map); **swap** (same boost on the tokens chosen for the next que
 - dev: 250 images, 1,106 questions, sha256 `bd68d605958f2c686f79e6917e84f0d469c85cd7989827d79889cfe542e641dd`
 - test: 500 images, 3,000 questions, sha256 `d49dc681877c4678f8224419b99172e6ff52a6b811bcd9378bdda0a89eb451cf`
 - amber: 250 images, 1,489 questions, sha256 `2eaa77353840d3d87b333ab0cefba6cb03baa2f406623aaaa694645c30df2265`
+
+## Implementation note (2026-12-30, before any development score)
+
+The first 3-image trial stopped in the backward pass: the memory-efficient attention kernel cannot differentiate a mask whose length is
+not a multiple of 16. The locate pass now uses the math kernel. Every scored margin still comes from the usual kernel. Rules, data, settings
+and plans are unchanged; no margin had been written. On three dev images the gradient predicts the effect of a small uniform boost
+(+0.29, +0.22, +0.16 against +0.25, +0.13, +0.13; one bf16 step is about 0.125).

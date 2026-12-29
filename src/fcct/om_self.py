@@ -8,6 +8,7 @@ import contextlib
 import math
 
 import torch
+from torch.nn.attention import SDPBackend, sdpa_kernel
 from torch.utils.checkpoint import checkpoint
 
 from .om_restore import Restorer, build_mask, token_positions
@@ -49,7 +50,9 @@ class SelfLocator(Restorer):
         embeds, positions, visual, text = state
         length, store = embeds.shape[1], {}
         plain = build_mask(length, [], embeds.dtype, embeds.device)
-        with torch.enable_grad(), self._checkpointed():
+        # The memory-efficient kernel cannot backpropagate into a mask whose length is not a multiple of 16; the math kernel can.
+        # Only this pass uses it: every scored margin comes from ``boost`` with the usual kernel.
+        with torch.enable_grad(), self._checkpointed(), sdpa_kernel(SDPBackend.MATH):
             bias = torch.zeros(len(visual), dtype=torch.float32, device=embeds.device, requires_grad=True)
             mask = plain.index_put((text[:, None], visual[None, :]), bias.to(plain.dtype).expand(len(text), -1), accumulate=True)[None, None]
 

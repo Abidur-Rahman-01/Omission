@@ -151,7 +151,8 @@ def gpu(model, split, limit=None):
                                        "on_object": hit}) + "\n")
             if limit:  # first-order check of the gradient map on the real model
                 step = runner.boost(states[0], {"up": (list(range(len(maps[0]["grad"]))), 1.3), "down": (list(range(len(maps[0]["grad"]))), 1 / 1.3)})
-                print(f"gradient predicts {2 * np.log(1.3) * float(maps[0]['grad'].sum()):+.3f}, edit gives {step['up'] - step['down']:+.3f}", flush=True)
+                print(f"gradient predicts {2 * np.log(1.3) * float(maps[0]['grad'].sum()):+.3f}, edit gives {step['up'] - step['down']:+.3f}; "
+                      f"locate margin {maps[0]['margin']:+.3f}, plain {plain[0]:+.3f}", flush=True)
             sink.flush()
             n += 1
             if n in (2, 10) or n % 25 == 0:
