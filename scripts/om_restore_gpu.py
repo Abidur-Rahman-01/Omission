@@ -39,7 +39,7 @@ def test_conditions(alpha):
 
 
 # Rows x sequence length per language-model call; larger batches spill out of 16 GB (LLaVA at 9,000: 15 s/question).
-MAX_TOKENS = {"qwen": 9000, "llava": 2600, "qwen7b": 5000, "internvl": 5000}
+MAX_TOKENS = {"qwen": 9000, "llava": 2600, "qwen7b": 5000, "internvl": 5000, "smolvlm": 9000, "idefics3": 5000}
 
 
 def key_of(q):
@@ -60,6 +60,7 @@ def main():
     from fcct.experiment import deterministic
     from fcct.om_capture import tolerance
     from fcct.om_restore import Restorer
+    from fcct.idefics3 import EXTRA, Idefics3VLM
     from fcct.vlm import MODELS, load_backend
 
     study = json.loads((ROOT / "configs/rethink.json").read_text(encoding="utf-8"))
@@ -72,8 +73,8 @@ def main():
         questions, path = questions[:args.limit], base / f"{args.split}_limit.jsonl"
         path.unlink(missing_ok=True)
     done = {key_of(json.loads(l)) for l in path.read_text(encoding="utf-8").splitlines()} if path.exists() else set()
-    backend = load_backend(args.model, ROOT)
-    tol = tolerance(backend.dtype, MODELS[args.model]["precision"] == "int8")
+    backend = Idefics3VLM(args.model) if args.model in EXTRA else load_backend(args.model, ROOT)
+    tol = tolerance(backend.dtype, {**MODELS, **EXTRA}[args.model]["precision"] == "int8")
     runner = Restorer(backend, args.max_tokens or MAX_TOKENS[args.model])
     start, worst, over, count = time.time(), 0.0, 0, 0
     print(f"[{args.model} {args.split}] {len(questions)} questions ({len(done)} done), {len(names)} conditions, "

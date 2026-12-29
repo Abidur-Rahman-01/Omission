@@ -17,7 +17,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import numpy as np
 
 MODELS = ["llava", "qwen", "qwen7b", "internvl"]
-TOLERANCE = {"llava": 0.05, "qwen": 0.30, "qwen7b": 1.0, "internvl": 1.0}
+TOLERANCE = {"llava": 0.05, "qwen": 0.30, "qwen7b": 1.0, "internvl": 1.0, "smolvlm": 0.30, "idefics3": 1.0}
+ARCH = ["smolvlm", "idefics3"]  # spec 2026-12-29-restoration-architectures.md; --arch writes restore_arch.json
 ALPHAS = (2, 4, 8, 16, 32, 64)
 N_BOOT, SEED = 2000, 17
 BASE = ROOT / "outputs/omission/restore"
@@ -80,12 +81,15 @@ def ranking(d, name, i):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", required=True, choices=["dev", "test"])
+    parser.add_argument("--arch", action="store_true")
     args = parser.parse_args()
+    models = ARCH if args.arch else MODELS
+    alpha_file = BASE / ("alpha_arch.json" if args.arch else "alpha.json")
     from fcct.io import write_json
     from fcct.rb_metrics import cluster_bootstrap
     from om_w1_eval import holm
 
-    data = {m: d for m in MODELS if (d := load(m, args.split)) is not None}
+    data = {m: d for m in models if (d := load(m, args.split)) is not None}
     if args.split == "dev":
         out = {}
         for model, d in data.items():
@@ -97,6 +101,10 @@ def main():
             out[model] = {"own_best": best, "n_miss": int((d["role"] == "miss").sum()), "table": table, "all": other}
             print(model, "n", out[model]["n_miss"], "best", best, {a: (round(t["own"], 1), round(t["shift"], 1)) for a, t in table.items()}, flush=True)
             print("   ", {n: v for n, v in other.items() if "boost" not in n}, flush=True)
+        if args.arch and set(out) == set(ARCH):  # fixed rule: 32 with fewer than 30 dev misses
+            alpha = {m: e["own_best"] if e["n_miss"] >= 30 else 32 for m, e in out.items()}
+            write_json(alpha_file, {"alpha": alpha, "dev": out})
+            print("alpha", alpha, flush=True)
         if set(out) == set(MODELS):  # fixed rule: InternVL3-8B takes the median of the other three, on the grid
             med = float(np.median([out[m]["own_best"] for m in MODELS[:3]]))
             alpha = {m: out[m]["own_best"] for m in MODELS[:3]}
@@ -105,7 +113,7 @@ def main():
             print("alpha", alpha, flush=True)
         return
 
-    alpha = json.loads((BASE / "alpha.json").read_text(encoding="utf-8"))["alpha"]
+    alpha = json.loads(alpha_file.read_text(encoding="utf-8"))["alpha"]
     result, pvals = {}, {}
     for model, d in data.items():
         a = alpha[model]
@@ -182,7 +190,7 @@ def main():
     for rule in ("A1", "A3", "A4", "A6"):
         for m, p in holm({m: pvals[m][rule] for m in pvals}).items():
             result[m][rule]["p_holm"] = p
-    write_json(ROOT / "outputs/omission/restore.json", result)
+    write_json(ROOT / f"outputs/omission/restore{'_arch' if args.arch else ''}.json", result)
 
 
 if __name__ == "__main__":

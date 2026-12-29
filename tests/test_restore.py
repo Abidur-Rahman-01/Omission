@@ -195,5 +195,38 @@ class PlanTest(unittest.TestCase):
             self.assertFalse(images["dev"] & images["test"])
 
 
+class Idefics3Tests(unittest.TestCase):
+    """The restoration path on a tiny random model of the Idefics3 family (CPU)."""
+
+    def setUp(self):
+        from types import SimpleNamespace
+        from transformers import Idefics3Config, Idefics3ForConditionalGeneration
+        torch.manual_seed(0)
+        cfg = Idefics3Config(image_token_id=7, scale_factor=2, vision_config={
+            "hidden_size": 16, "intermediate_size": 16, "num_hidden_layers": 1, "num_attention_heads": 2, "image_size": 56, "patch_size": 14},
+            text_config={"model_type": "llama", "hidden_size": 32, "intermediate_size": 32, "num_hidden_layers": 3, "num_attention_heads": 2,
+                         "num_key_value_heads": 2, "vocab_size": 40, "pad_token_id": 0})
+        model = Idefics3ForConditionalGeneration(cfg).eval()
+        object.__setattr__(model.model, "language_model", model.model.text_model)
+        self.backend = SimpleNamespace(model=model, layers=model.model.text_model.layers, yes_ids=[3], no_ids=[4])
+        ids = [1, 9] + [7] * 4 + [9] + [7] * 4 + [9, 5, 6, 8]  # two frames of 4 tokens, text markers between them
+        self.batch = {"input_ids": torch.tensor([ids]), "attention_mask": torch.ones(1, len(ids), dtype=torch.long),
+                      "pixel_values": torch.randn(1, 2, 3, 56, 56)}
+        self.q = {"total_tokens": 8, "cells": [1, 5], "shift_cells": [2, 6], "rand_cells": [0, 7], "other_cells": None}
+
+    def test_sham_is_the_plain_forward_and_boost_is_local(self):
+        from fcct.om_restore import Restorer
+        runner = Restorer(self.backend, 60)
+        with torch.inference_mode():
+            z = self.backend.model(**self.batch, use_cache=False).logits[0, -1]
+        got = runner.run(self.batch, self.q, ["sham", "boost:own:x32", "boost:shift:x32", "boost:own:x1", "knockout:own", "boost:other:x2"])
+        self.assertNotIn("boost:other:x2", got)
+        self.assertAlmostEqual(got["sham"][0], float(z[3] - z[4]), places=4)
+        self.assertAlmostEqual(got["boost:own:x1"][0], got["sham"][0], places=5)
+        for name in ("boost:own:x32", "boost:shift:x32", "knockout:own"):
+            self.assertGreater(abs(got[name][0] - got["sham"][0]), 1e-6)
+        self.assertEqual(len(got["sham"][1]), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
