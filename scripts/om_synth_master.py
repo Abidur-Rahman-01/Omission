@@ -1,4 +1,4 @@
-"""Gated chain for the synthetic coverage test; starts when om_arch_master.py has ended.
+"""Gated chain for the synthetic coverage test; starts when om_self_master.py has ended.
 
     .venv/Scripts/python.exe -u scripts/om_synth_master.py
 """
@@ -24,7 +24,7 @@ def run(log, *args):
 
 
 def main():
-    while not re.search(r"ARCH_DONE|ARCH_FAIL|Traceback", (LOGS / "arch_master.log").read_text(encoding="utf-8", errors="replace")):
+    while not re.search(r"SELF_DONE|SELF_STOP|SELF_FAIL|Traceback", (LOGS / "self_master.log").read_text(encoding="utf-8", errors="replace")):
         time.sleep(30)
     for split in ("dev", "test"):
         for m in MODELS:
@@ -33,7 +33,7 @@ def main():
         easiest = {m: e["S0"]["easiest"] for m, e in json.loads((ROOT / f"outputs/omission/synth_{split}.json").read_text(encoding="utf-8")).items()}
         print(split, "easiest cell, % missed", easiest, flush=True)
         if split == "dev" and (len(easiest) != len(MODELS) or max(easiest.values()) > 20):
-            sys.exit("SYNTH_STOP S0 on dev: tighten the cut-outs before the test")
+            sys.exit("SYNTH_STOP S0 on dev after Amendment 1: the test is not run")
     print("SYNTH_DONE", flush=True)
 
 

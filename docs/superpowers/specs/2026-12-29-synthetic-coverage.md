@@ -65,3 +65,26 @@ before the test, and only the choice of cut-outs may be tightened (with new test
 change nothing. Checked on CPU: token counts exact for all three models; 680 different photographs.
 
 Plan `outputs/omission/synth/plan.json`: sha256 `2ca34b312d6a8b6d510cb31ce1ea7077d78566cd81daa183a873e737a2bfad07`.
+
+## Amendment 1 (2026-12-30): dev gate failed; clearer cut-outs, new items (written before any forward on the new items)
+
+**What happened.** On the first 40 dev items Qwen2.5-VL-3B missed 30% of the easiest cell (limit 20%) and Qwen2.5-VL-7B 17.5%. The dev
+gate therefore stops version 1. InternVL3-8B stopped earlier: its cached and full passes differed by 1.0 logit, just above the LLM.int8
+bound of 1.0. **No test item was run.** Version 1's plan and dev results stay in `outputs/omission/synth/`.
+
+**Changes.**
+1. Cut-outs, the only part the gate allows to change: the mask fills at least 40% of its box (was 30%), the box is at most 2.5 times longer
+   than wide, and an independent detector (Grounding DINO tiny, not one of the tested models) gives the cut-out alone, on grey, the right
+   name among the 80 COCO names with a score of at least 0.5. The detector sees the cut-out at its **native** detail, so the filter does
+   not favour one of the compared views.
+2. New items (seed 44): 80 dev (was 40, for a less noisy gate) and 300 test, on photographs used neither in version 1 nor elsewhere.
+3. The two LLM.int8 models score every question by a full forward without a cache, as in our DASH-B runs, because quantisation depends on
+   the length of the input. The bf16 model keeps the cache and its check.
+
+**Known before this change:** the three cut-out thresholds were chosen after seeing which version-1 dev items were missed. On those items
+the detector alone does not separate misses from hits (31% missed among cut-outs it names correctly, 25% among the others, for
+Qwen2.5-VL-3B), so the gate may fail again. The miss rates of the other dev cells were printed too; they changed nothing here.
+
+**This is the only amendment.** If a model again misses more than 20% of the easiest dev cell, the test is not run, and the paper says that
+token count and size could not be separated because pasted objects are missed for other reasons; "strong and causal" then goes, since the
+separation it needs is missing. S0–S4, the score and the wording are otherwise unchanged. Results describe clear, compact objects only.

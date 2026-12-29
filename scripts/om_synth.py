@@ -1,6 +1,6 @@
 """Token count, relative size and detail varied separately (spec docs/superpowers/specs/2026-12-29-synthetic-coverage.md).
 
-    .venv/Scripts/python.exe -u scripts/om_synth.py plan                               (CPU)
+    .venv/Scripts/python.exe -u scripts/om_synth.py plan                               (CPU; Amendment 1, plan in synth/v2)
     .venv/Scripts/python.exe -u scripts/om_synth.py gpu --model qwen --split dev|test
     .venv/Scripts/python.exe -u scripts/om_synth.py eval --split dev|test
 """
@@ -25,12 +25,14 @@ os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 import numpy as np
 from PIL import Image, ImageDraw
 
-SEED, SPLITS, PER_CATEGORY = 43, {"dev": 40, "test": 300}, 12
+SEED, SPLITS, PER_CATEGORY = 44, {"dev": 80, "test": 300}, 12  # version 1: seed 43, 40 dev items, no filter
 CANVAS, SIZES, DETAILS, ZOOMS = 448, (56, 112, 224), (28, 56), (1, 2)
 CELLS = [(z, s, d) for z in ZOOMS for s in SIZES for d in DETAILS]
 MODELS = ("qwen", "qwen7b", "internvl")
 TOKENS = {"qwen": {1: 256, 2: 1024}, "qwen7b": {1: 256, 2: 1024}, "internvl": {1: 256, 2: 1280}}
-OUT = ROOT / "outputs/omission/synth"
+FIRST = ROOT / "outputs/omission/synth"  # version 1: stopped on dev, its test items never used
+OUT = FIRST / "v2"
+MIN_FILL, MAX_ASPECT, MIN_SCORE = 0.4, 2.5, 0.5
 name_of = lambda c: f"z{c[0]}_s{c[1]}_d{c[2]}"
 
 
@@ -88,6 +90,39 @@ def views(item):
     return out
 
 
+class Detector:
+    """Grounding DINO over the 80 COCO names on the cut-out alone, at its native detail, on grey (Amendment 1)."""
+
+    def __init__(self, names):
+        import torch
+        from transformers import AutoModelForZeroShotObjectDetection, AutoProcessor
+        torch.set_num_threads(8)
+        key = "IDEA-Research/grounding-dino-tiny"
+        self.processor, self.model = AutoProcessor.from_pretrained(key), AutoModelForZeroShotObjectDetection.from_pretrained(key).eval()
+        self.names, self.text, spans, at = names, " . ".join(names) + " .", [], 0
+        for n in names:
+            spans.append((at, at + len(n)))
+            at += len(n) + 3
+        offsets = self.processor.tokenizer(self.text, return_offsets_mapping=True)["offset_mapping"]
+        self.pieces = [[i for i, (a, b) in enumerate(offsets) if a >= x and b <= y and b > a] for x, y in spans]
+        assert all(self.pieces)
+
+    def __call__(self, item, source):
+        """(best name, its score)."""
+        import torch
+        layers = cutout(item, source, min(round(max(item["bbox"][2:])), CANVAS))
+        (w, h), side = layers[0].size, 640
+        a, canvas = np.clip(np.asarray(layers[3]), 0, 1)[..., None], np.full((side, side, 3), 127.0, np.float32)
+        x, y = (side - w) // 2, (side - h) // 2
+        canvas[y:y + h, x:x + w] = np.stack([np.asarray(v) for v in layers[:3]], -1) + (1 - a) * 127
+        batch = self.processor(images=Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8)), text=self.text, return_tensors="pt")
+        with torch.inference_mode():
+            q = self.model(**batch).logits[0].sigmoid()
+        score = [float(q[:, p].mean(1).max()) for p in self.pieces]
+        j = int(np.argmax(score))
+        return self.names[j], score[j]
+
+
 def plan():
     from fcct.io import read_jsonl, sha256, write_json
     from readback_data import fetch_image
@@ -99,6 +134,8 @@ def plan():
         used |= {r["image_id"] for r in read_jsonl(path) if "COCO_val2014" in str(r.get("image"))}
     vqa = json.loads((ROOT / "outputs/omission/vqa/questions.json").read_text(encoding="utf-8"))
     used |= {r["image_id"] for s in ("dev", "test") for r in vqa[s]}
+    for r in sum((v for k, v in json.loads((FIRST / "plan.json").read_text(encoding="utf-8")).items() if k != "seed"), []):
+        used |= {r["object_id"], r["background_id"]}
     present, number = defaultdict(set), Counter()
     for a in inst["annotations"]:
         present[a["image_id"]].add(a["category_id"])
@@ -107,16 +144,22 @@ def plan():
     for a in inst["annotations"]:
         i, c, (x, y, w, h) = a["image_id"], a["category_id"], a["bbox"]
         W, H = size[i]
-        if (i in used or a.get("iscrowd") or names[c] == "person" or number[i, c] != 1 or max(w, h) < 112 or a["area"] < 0.3 * w * h
+        if (i in used or a.get("iscrowd") or names[c] == "person" or number[i, c] != 1 or max(w, h) < 112 or a["area"] < MIN_FILL * w * h or max(w, h) > MAX_ASPECT * min(w, h)
                 or min(x, y) < 2 or x + w > W - 2 or y + h > H - 2):
             continue
         pool.append(a)
     rng, taken, per, items = np.random.default_rng(SEED), set(), Counter(), []
+    detector, seen = Detector([names[k] for k in sorted(names)]), 0
     images = [i for i in sorted(size) if i not in used and present[i]]
     for j in rng.permutation(len(pool)):
         a = pool[j]
         i, c = a["image_id"], a["category_id"]
         if i in taken or per[c] >= PER_CATEGORY:
+            continue
+        seen += 1
+        with Image.open(ROOT / "data/fcct" / fetch_image(i)[1]) as f:
+            label, sure = detector(a, f.convert("RGB"))
+        if label != names[c] or sure < MIN_SCORE:
             continue
         while True:
             b = images[rng.integers(len(images))]
@@ -126,7 +169,9 @@ def plan():
         taken |= {i, b}
         per[c] += 1
         items.append({"item": len(items), "object_id": i, "background_id": b, "category": names[c], "absent": names[absent],
-                      "bbox": a["bbox"], "segmentation": a["segmentation"], "center": rng.uniform(0.25, 0.75, 2).round(4).tolist()})
+                      "bbox": a["bbox"], "segmentation": a["segmentation"], "center": rng.uniform(0.25, 0.75, 2).round(4).tolist(), "detector": round(sure, 3)})
+        if len(items) % 40 == 0:
+            print(f"{len(items)} items from {seen} cut-outs", flush=True)
         if len(items) == sum(SPLITS.values()):
             break
     assert len(items) == sum(SPLITS.values()), len(items)
@@ -137,7 +182,7 @@ def plan():
             r[f"{side}_image"], r[f"{side}_sha256"] = meta[r[f"{side}_id"]]
     OUT.mkdir(parents=True, exist_ok=True)
     write_json(OUT / "plan.json", {"seed": SEED, "dev": items[:SPLITS["dev"]], "test": items[SPLITS["dev"]:]})
-    print("pool", len(pool), "items", len(items), "categories", len(per), "sha256", sha256(OUT / "plan.json"), flush=True)
+    print("pool", len(pool), "tried", seen, "items", len(items), "categories", len(per), "sha256", sha256(OUT / "plan.json"), flush=True)
 
 
 def gpu(model, split):
@@ -157,7 +202,7 @@ def gpu(model, split):
                 continue
             row = {"item": item["item"], "cells": {}}
             for cell, (picture, k) in views(item).items():
-                r = runner.run_view(picture, kwargs, [QUESTION.format(object=item[c]) for c in ("category", "absent")], capture=False, verify=24)
+                r = runner.run_view(picture, kwargs, [QUESTION.format(object=item[c]) for c in ("category", "absent")], capture=False, verify=24, cached=not runner.int8)
                 if r["n_image_tokens"] != TOKENS[model][cell[0]]:
                     raise ValueError(f"{model} {cell}: {r['n_image_tokens']} tokens")
                 row["cells"][name_of(cell)] = {"k": k, "present": r["margins"][0], "absent": r["margins"][1]}
