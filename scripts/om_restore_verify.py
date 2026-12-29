@@ -1,6 +1,8 @@
 """Independent check of the restoration test: shares no code with om_restore_eval.py.
 
     .venv/Scripts/python.exe -u scripts/om_restore_verify.py     (-> outputs/omission/restore_verify.json)
+    ... --arch   SmolVLM and Idefics3-8B (-> restore_arch_verify.json); their test-plan hashes are looked up in the chain's log,
+                 written when each plan was built and before its edited forwards, because the spec predates those plans
 
 Integrity (plan hashes in the committed spec, completeness, duplicates, pairing, cell sets, image disjointness), then the
 estimates and intervals of A1 and A4 recomputed from the raw margins, with another bootstrap seed. Extra, post hoc:
@@ -9,6 +11,7 @@ Bonferroni-width intervals and yes-rates at margin 0.
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -34,10 +37,13 @@ def jsonl(path):
 
 
 def main():
-    alpha = json.loads((BASE / "alpha.json").read_text(encoding="utf-8"))["alpha"]
-    primary = json.loads((ROOT / "outputs/omission/restore.json").read_text(encoding="utf-8"))
+    arch = "--arch" in sys.argv
+    tag = "_arch" if arch else ""
+    hashes = (ROOT / "outputs/omission/logs/arch_master.log").read_text(encoding="utf-8", errors="replace") if arch else SPEC
+    alpha = json.loads((BASE / f"alpha{tag}.json").read_text(encoding="utf-8"))["alpha"]
+    primary = json.loads((ROOT / f"outputs/omission/restore{tag}.json").read_text(encoding="utf-8"))
     out = {}
-    for m in ("llava", "qwen", "qwen7b", "internvl"):
+    for m in ("smolvlm", "idefics3") if arch else ("llava", "qwen", "qwen7b", "internvl"):
         raw = (BASE / m / "test_plan.json").read_bytes()
         qs = json.loads(raw)["questions"]
         dev = json.loads((BASE / m / "dev_plan.json").read_text(encoding="utf-8"))["questions"]
@@ -45,7 +51,7 @@ def main():
         got = {(r["sample_id"], r["role"], r["paired_with"]): r["margins"] for r in rows}
         pairs = list(zip(qs[::2], qs[1::2]))
         checks = {
-            "plan_hash_in_spec": hashlib.sha256(raw).hexdigest() in SPEC,
+            "plan_hash_on_record": hashlib.sha256(raw).hexdigest() in hashes,
             "complete": len(got) == len(rows) == len(qs),
             "finite": all(v is not None and math.isfinite(v) for r in rows for v in r["margins"].values()),
             "pairs": all(n["paired_with"] == p["sample_id"] and n["image_id"] == p["image_id"] and n["cells"] == p["cells"]
@@ -83,7 +89,7 @@ def main():
         for n, t in table.items():
             print(f"   {n:13s} {t['estimate']:6.1f} [{t['ci95'][0]:.1f}, {t['ci95'][1]:.1f}]  primary {t['primary']['estimate']:.1f} "
                   f"[{t['primary']['lo']:.1f}, {t['primary']['hi']:.1f}]  98.75% [{t['ci98.75'][0]:.1f}, {t['ci98.75'][1]:.1f}]", flush=True)
-    (ROOT / "outputs/omission/restore_verify.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
+    (ROOT / f"outputs/omission/restore{tag}_verify.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
 
 
 if __name__ == "__main__":

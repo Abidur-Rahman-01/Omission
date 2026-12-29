@@ -13,7 +13,16 @@ Confirmatory. Rules, plans and alpha were committed or fixed before any test for
 | Qwen2.5-VL-7B | 483 | 1.4 | 43.1 | 2.7 | +41.6 [32.5, 55.4] | 99.2 pass |
 | InternVL3-8B | 209 | 2.9 | 57.4 | 11.0 | +54.5 [40.9, 66.8] | **98.7 fail** (rule: 99) |
 
-- A1, A3 (competition at reading), A4 and A6 hold in 4 of 4, and in the 3 of 3 that pass V0. Holm p < 0.001 (0 of 2,000 resamples).
+Two further models of another family (`restore_arch.json`; spec `2026-12-29-restoration-architectures.md`; one design at two sizes):
+
+| Model | n | unedited | boost object | boost shifted | gain over unedited (A1) | V0 agreement |
+|---|---|---|---|---|---|---|
+| SmolVLM 2.2B | 463 | 2.4 | 39.7 | 8.0 | +37.4 [28.2, 45.9] | 99.1 pass |
+| Idefics3-8B | 484 | 1.9 | 40.3 | 3.9 | +38.4 [23.9, 46.7] | 99.1 pass |
+
+A1 and A6 hold in both; A3 and A4 are descriptive there. The boost keeps 86 and 90% of hits, fewer than in the first four (97-100%).
+
+- In the first four models, A1, A3 (competition at reading), A4 and A6 hold in 4 of 4, and in the 3 of 3 that pass V0. Holm p < 0.001 (0 of 2,000 resamples).
 - "Yes" on absent objects at margin 0: 6.1 / 3.8 / 3.1 / 13.9% boosted against 7.2 / 3.8 / 2.8 / 14.1% unedited.
 - An independent scorer (`scripts/om_restore_verify.py`) passes all integrity checks and matches within 0.5 points.
 - **Against us**: null-free isolation lowers LLaVA-1.5's AUROC by 9.1 points and recovers only 29% there.
@@ -30,7 +39,7 @@ false-positive rate isolation reads 24-90% against 0-10%. It improves AUROC only
 | Existence | Many missed objects are encoded in usable form | A1, A4 | A lower bound; the rest may be unencoded or out of reach |
 | Localization | Mainly where the question reads the image; mid layers suffice for most of it | A3; A5 (descriptive) | Mixing inside the vision encoder is not tested |
 | Causality | Raising attention to the object's tokens changes the answer; elsewhere it does not | A1, A6 | Oracle boxes; large alpha |
-| Generality | Four VLMs, 3-8B, presence questions | A1 | InternVL3-8B fails V0; does not extend to open or counting questions; other designs pending |
+| Generality | Six VLMs, 2-8B, presence questions | A1 | InternVL3-8B fails V0; does not extend to open or counting questions; nothing above 8B |
 
 ## 4. Open and counting questions (`outputs/omission/vqa.json`; spec `2026-12-29-restoration-vqa.md`): negative
 
