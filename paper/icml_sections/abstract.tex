@@ -8,7 +8,8 @@ when the same boost goes to a footprint of the same shape elsewhere in the image
 absent objects that receive the same boost. The evidence is lost mainly in competition when the question reads the
 image: letting it read only the object's tokens recovers \res{all}{rReadMin}--\res{all}{rReadMax}\% of misses, while
 shielding those tokens from the rest of the image recovers \res{all}{rMixMin}--\res{all}{rMixMax}\%. The object's
-location comes from ground-truth boxes, so this is a causal test and not a repair. An encoder probe would have
+location comes from ground-truth boxes, so this is a causal test and not a repair, and the effect is specific to presence
+questions as far as we tested: the boost does not improve answers to open or counting questions. An encoder probe would have
 attributed most misses to the vision encoder. Two further results place the finding. The number of visual tokens an
 object covers predicts which objects are missed, in all \res{all}{nLaw} image configurations. And part of the unused
 evidence reaches the last prompt token, where a linear read-out recovers some of it but needs in-domain labels.

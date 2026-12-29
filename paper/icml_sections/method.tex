@@ -15,6 +15,7 @@ Rule & Question & Outcome & Pre \\
 A1 & Does boosting attention to a missed object recover it in the full image? & yes, \res{all}{nAOne} of 4 (one misses V0) & \checkmark \\
 A3 & Is it hidden at reading, or by mixing among visual tokens? & at reading, \res{all}{nAThreeRead} of 4 & \checkmark \\
 A4, A6 & Is it readable in isolation without a null; are its tokens needed for hits? & yes, \res{all}{nAFour}, \res{all}{nASix} of 4 & \checkmark \\
+G1, G2 & Does the boost also improve open and counting answers? & no, \res{all}{nGOne} and \res{all}{nGTwo} of 4 & \checkmark \\
 T1--T2 & Is the token map right; can the LM read objects this size alone? & \res{all}{nTOne}, \res{all}{nTTwo} of 4 & \checkmark \\
 T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
 C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\

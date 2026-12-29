@@ -45,6 +45,12 @@ question from the object's tokens lowers a hit's margin by \res{all}{rKnockMin}-
 blocking random tokens (A6, \res{all}{nASix} of 4). Boosting only the middle third of the layers recovers most of the full
 effect (\cref{tab:restore-full}; descriptive).
 
+\paragraph{The effect does not extend to open or counting questions.} We ran the same boost, with $\alpha$ chosen again on
+separate questions, on VQA v2 questions~\citep{goyal2017vqa2} that name one annotated object category. By rules fixed in advance (G1, G2) it
+helps in \res{all}{nGOne} of 4 models on open questions, where accuracy changes by \res{all}{gOpenMin} to
+\res{all}{gOpenMax} points, and in \res{all}{nGTwo} of 4 on counting, where InternVL3-8B loses accuracy
+(\cref{app:restore-vqa}).
+
 \begin{table*}[t]
 \centering\small
 \caption{In-context restoration. Share of in-view misses recovered when attention from the question to the object's tokens

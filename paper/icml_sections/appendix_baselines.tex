@@ -286,6 +286,33 @@ models. A second implementation that shares no scoring code reproduces every A1 
 \resizebox{\linewidth}{!}{\input{tables/restore_full}}
 \end{table}
 
+\subsection{Restoration on open and counting questions (G0--G3)}
+\label{app:restore-vqa}
+The rules and the wording for each outcome were fixed before any forward on these questions, and the plan hashes before any test
+forward. \textbf{Data.} VQA v2 validation questions~\citep{goyal2017vqa2} that name exactly one COCO category annotated
+in the image and on which at least 7 of 10 annotators agree; one question per image, on images used nowhere else, half on objects
+under 5\% of the image. \emph{Open}: a non-yes/no, non-number answer and one instance. \emph{Counting}: ``how many'', with all instances
+boosted. Of 1{,}000 test questions, \res{all}{gDropMin}--\res{all}{gDropMax} per model were dropped, nearly all because the
+object's footprint could not be moved elsewhere, so large objects are under-represented. Answers are generated greedily and
+scored by VQA accuracy. $\alpha\in\{2,\ldots,32\}$ maximises own minus shifted accuracy on 250 other questions, before the same drops.
+\textbf{G0}: the unedited pass repeats the model's own generation on 20 of 20 questions in every model. \textbf{G1} (primary, open) and
+\textbf{G2} (counting): the boost beats both the unedited model and the shifted footprint, with CIs above zero.
+
+G1 holds in \res{all}{nGOne} of 4 models and G2 in \res{all}{nGTwo} of 4 (\cref{tab:restore-vqa}). On open questions
+no CI allows a gain above \res{all}{gOpenHi} points. The unedited models are \res{all}{gOpenRoomMin}--\res{all}{gOpenRoomMax}
+points short of full accuracy there and get only \res{all}{gWrongMin}--\res{all}{gWrongMax} questions entirely wrong, too few
+to say whether the boost helps on those. On counting, InternVL3-8B loses accuracy under the boost
+(\res{internvl}{gCount} points). Letting the question read only the object costs \res{all}{gReadDropMin}--\res{all}{gReadDropMax}
+points on open questions in every model: these answers need the rest of the image.
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{Restoration on VQA v2 questions (accuracy in \%, differences in points). Brackets: 95\% image-clustered CIs; bold: CI
+above zero (none).}
+\label{tab:restore-vqa}
+\resizebox{\linewidth}{!}{\input{tables/restore_vqa}}
+\end{table}
+
 \subsection{Context leakage, a second null and the link to the read-out (C, N, K)}
 \label{app:leak}
 The rules, the question plans and the scoring procedure were fixed and time-stamped before any forward pass of these tests. One amendment, made after building the plan and before any forward,
