@@ -88,3 +88,6 @@ Qwen2.5-VL-3B), so the gate may fail again. The miss rates of the other dev cell
 **This is the only amendment.** If a model again misses more than 20% of the easiest dev cell, the test is not run, and the paper says that
 token count and size could not be separated because pasted objects are missed for other reasons; "strong and causal" then goes, since the
 separation it needs is missing. S0–S4, the score and the wording are otherwise unchanged. Results describe clear, compact objects only.
+
+Plan of Amendment 1, `outputs/omission/synth/v2/plan.json` (380 items from 634 cut-outs tried, 63 categories, 760 different photographs,
+none in version 1 or in the self-located test): sha256 `2ef9e70a75cd8c9703a3c653dbebd459fb4a5ebbd6bb27bcabc62dba362be47b`.
