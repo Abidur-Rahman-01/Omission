@@ -13,7 +13,7 @@ Deadlines: abstract 14 January 2027, paper 22 January 2027 (AoE). **Verdict: not
 | Token count separated from object size | Running (synthetic test S0-S4); Zhang et al. (TMLR 2026) already vary size |
 | Object-removal and graded-context controls (O1, X1) | Queued after the synthetic test |
 | Closest prior work, 2026 | ICML 2026 route gating added; "Arbitration Failure, Not Perceptual Blindness" (arXiv 2604.09364) has a near-identical message, venue unconfirmed, cited as a preprint (user-approved exception) |
-| **VPFC (arXiv 2509.00371)**: encoded-but-unsure omissions and an attention boost | Closest prior to A1; cited as a preprint (user-approved exception); baseline to write and run (`2026-12-30-related-work-check.md`) |
+| **VPFC (arXiv 2509.00371)**: encoded-but-unsure omissions and an attention boost | Closest prior to A1; cited as a preprint (user-approved exception); baseline written, queued after the controls (`2026-12-30-vpfc-baseline.md`) (`2026-12-30-related-work-check.md`) |
 | Label validity of misses and absent objects | **Blocked**: OpenAI credits |
 | Label-free use of the finding | Rules fixed, run queued (self-located boost L0-L5) |
 | Anonymous PDF | Must be compiled from the packaged source; `paper/icml.pdf` shows the authors |
