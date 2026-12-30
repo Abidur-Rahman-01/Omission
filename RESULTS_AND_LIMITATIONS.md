@@ -74,3 +74,15 @@ VQA v2 accuracy, boost minus unedited, points. G0 (fidelity) 20 of 20 in every m
 | H4: realised false positives of Q | no higher overall; **+1.4 to +5.1 on random absent objects**, -1.9 to -4.9 on adversarial | "Without raising the FPR" corrected |
 
 Order of models: LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. O1/O2 (object removed) and X1/X2 (context added back) are queued.
+
+## 6. A boost that finds the object by itself (`outputs/omission/self.json`; spec `2026-12-29-self-located-boost.md`): NEGATIVE
+
+| Model | Recall unedited | Recall self-located | Difference at matched FPR | On AMBER |
+|---|---|---|---|---|
+| LLaVA-1.5-7B | 82.7 | 81.8 | -0.9 [-2.1, 0.5] | +0.8 [-1.1, 2.7] |
+| Qwen2.5-VL-3B | 85.2 | 84.0 | -1.2 [-2.2, -0.1] | +0.3 [-0.8, 1.2] |
+| Qwen2.5-VL-7B | 81.9 | 81.9 | +0.0 [-1.7, 2.1] | +0.1 [-3.0, 1.9] |
+| InternVL3-8B | 96.8 | 96.9 | +0.1 [-0.5, 0.4] | -0.9 [-1.8, -0.1] |
+
+L0 passes in all four; L1-L4 hold in none. For misses, 14-26% of the chosen tokens lie on the object (chance 5-7%). The small development gains did not
+replicate. The boost remains a test of where evidence is, with the box given; it is not a repair.
