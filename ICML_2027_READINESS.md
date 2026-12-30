@@ -11,6 +11,8 @@ Deadlines: abstract 14 January 2027, paper 22 January 2027 (AoE). **Verdict: not
 | Architecture diversity | Done: A1 holds in SmolVLM and Idefics3-8B (one new design, two sizes); 5 of 6 models pass fidelity |
 | Scale above 8B | **Missing** (16 GB GPU) |
 | Token count separated from object size | Running (synthetic test S0-S4); Zhang et al. (TMLR 2026) already vary size |
+| Object-removal and graded-context controls (O1, X1) | Queued after the synthetic test |
+| Closest prior work, 2026 | ICML 2026 route gating added; "Arbitration Failure, Not Perceptual Blindness" (arXiv 2604.09364) has a near-identical message, **venue unconfirmed, not cited yet** |
 | Label validity of misses and absent objects | **Blocked**: OpenAI credits |
 | Label-free use of the finding | Rules fixed, run queued (self-located boost L0-L5) |
 | Anonymous PDF | Must be compiled from the packaged source; `paper/icml.pdf` shows the authors |

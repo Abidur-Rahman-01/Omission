@@ -237,9 +237,9 @@ def main():
         put("all", "nTThree", str(w1["n_T3_holds"]))
         put("all", "nTThreeRefuted", str(w1["n_T3_refuted"]))
         T = ["\\begin{tabular}{lcccccccc}", "\\toprule",
-             " & & & \\multicolumn{3}{c}{Readable from its own tokens (\\%)} & & \\multicolumn{2}{c}{Front-end share (\\%)} \\\\",
+             " & & & \\multicolumn{3}{c}{Readable from its own tokens (\\%)} & & \\multicolumn{2}{c}{Not shown readable (\\%)} \\\\",
              "\\cmidrule(lr){4-6}\\cmidrule(lr){8-9}",
-             "Model & In-view misses & T1 & not encoded & lost downstream & matched hits & T2 & probe (R4) & measured \\\\",
+             "Model & In-view misses & T1 & not encoded & lost downstream & matched hits & T2 & probe (R4) & isolation (T) \\\\",
              "\\midrule"]
         for m in MODELS:
             e = w1[m]

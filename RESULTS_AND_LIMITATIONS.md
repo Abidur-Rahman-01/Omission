@@ -63,3 +63,14 @@ VQA v2 accuracy, boost minus unedited, points. G0 (fidelity) 20 of 20 in every m
 - **GPT-6 Luna label audit**: rules and code committed, zero answers obtained (no API credits). Nothing may cite it.
 - New architectures: running. Synthetic token coverage, matched nulls, label-free correction: not run.
 - `tests/test_readback.py::test_registry_keys_and_windows` fails: its expected model list predates `qwen3b_int8`. No result depends on it.
+
+## 5. Re-analyses after a review (`outputs/omission/review/response/`; spec `2026-12-30-review-response.md`): post hoc
+
+| Point | Result | Effect on the paper |
+|---|---|---|
+| H1: probe with every yes/no row's direction removed | +2.97 [1.11, 4.83], +2.43 [1.13, 3.74], **+1.08 [-0.06, 2.15]**, +0.73 [0.11, 1.40] | Claim kept in 3 of 4; Qwen2.5-VL-7B no longer clear |
+| H2: K1 given original margin, coverage, category | +31.0 falls to +1.9 [-8.4, 13.0] (margin, coverage) and +8.7 [-0.9, 18.4] (with category) | **K1's interpretation withdrawn**: shared difficulty explains most of it |
+| H3: adequacy of the coverage curve | 0 of 10 curved, 0 of 10 rejected (smallest p 0.07); largest bin gap 5.8 points | "Law" became "trend"; fit reported |
+| H4: realised false positives of Q | no higher overall; **+1.4 to +5.1 on random absent objects**, -1.9 to -4.9 on adversarial | "Without raising the FPR" corrected |
+
+Order of models: LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. O1/O2 (object removed) and X1/X2 (context added back) are queued.
