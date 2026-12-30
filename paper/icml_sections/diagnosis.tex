@@ -1,10 +1,8 @@
 \section{Missed Objects Are Often Still Readable}
 \label{sec:where}
-A missed object may never have been encoded, or it may have been encoded and then lost in the language model. We first
-show what an encoder probe says about this question, then intervene on the model itself.
+A missed object may never have been encoded, or it may have been encoded and then lost in the language model. We first ask an encoder probe, then intervene on the model itself.
 Unless marked, numbers are on the POPE test images with RePOPE labels (\emph{all}: 4{,}779 unique questions);
-brackets are 95\% image-clustered CIs. Every number in the paper is generated from the saved results by the
-released scripts.
+brackets are 95\% image-clustered CIs.
 
 \paragraph{An encoder probe would put most misses at the front end.}
 \label{sec:r4}
@@ -33,6 +31,7 @@ the same boost recovers \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% o
 threshold (margin $>0$) it turns \res{all}{rZeroMissMin}--\res{all}{rZeroMissMax}\% of misses into ``yes'' while absent
 objects get ``yes'' \res{all}{rZeroNegMin}--\res{all}{rZeroNegMax}\% of the time, against
 \res{all}{rZeroShamMin}--\res{all}{rZeroShamMax}\% unedited, and it ranks misses above absent objects better in every model.
+The recovered evidence comes from the object's pixels, not from context at its place: with the object erased, the boost recovers 5.1--11.5\% (O1, 4 of 4; \cref{app:controls}).
 One caveat concerns InternVL3-8B: its unedited rerun repeats the saved decision for \res{internvl}{rAgree}\% of questions,
 below our 99\% fidelity rule (V0), so its result is supportive only. The other three pass, which still meets
 our bar for a general finding. A1 also holds in a fifth and a sixth model from another family, SmolVLM and Idefics3-8B, which
@@ -41,7 +40,8 @@ pass V0 and recover \res{smolvlm}{rBoost} and \res{idefics3}{rBoost}\% (\cref{ap
 \paragraph{The evidence loses a competition when the question reads the image.} Two edits separate the ways in which
 context could hide an object. If the question may read no visual token but the object's, \res{all}{rReadMin}--\res{all}{rReadMax}\% of
 misses are recovered. If instead the object's tokens may not read the other visual tokens, only
-\res{all}{rMixMin}--\res{all}{rMixMax}\% are (A3 favours competition at reading in \res{all}{nAThreeRead} of 4). Blocking the
+\res{all}{rMixMin}--\res{all}{rMixMax}\% are (A3 favours competition at reading in \res{all}{nAThreeRead} of 4). Misses return
+as more of the image is read (X1 and X2, 3 of 4; \cref{app:controls}). Blocking the
 question from the object's tokens lowers a hit's margin by \res{all}{rKnockMin}--\res{all}{rKnockMax} logits more than
 blocking random tokens (A6, \res{all}{nASix} of 4). Boosting only the middle third of the layers recovers most of the full
 effect (\cref{tab:restore-full}; descriptive).
@@ -142,8 +142,9 @@ lines: logistic fits on $\log_2(1+k)$).}
 \paragraph{More tokens are not a free fix.}
 \label{sec:r3}
 \label{sec:more-tokens}
-R3 changes the image-to-token configuration within a model (\cref{tab:r3}). This changes coverage together with sampling
-detail, the total number of tokens and sometimes the field of view, so it measures the effect of a configuration, not of token count alone. At half resolution, recall of the two
+R3 changes the image-to-token configuration within a model (\cref{tab:r3}). This changes coverage together with
+detail, the total number of tokens and sometimes the field of view. Pasted objects separate them (\cref{app:synth}): more tokens on the same picture reduce misses, with
+relative size and detail held fixed, by 5.7 to 7.3 points in three of three models; more detail at equal tokens, by 23 to 25. At half resolution, recall of the two
 smallest area fifths drops by \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} points for Qwen2.5-VL-3B and
 \res{qwen7b}{recall@half}~\res{qwen7b}{recall@halfCI} for the 7B model while the FPR does not move; one tile instead
 of InternVL3's tiling costs \res{internvl}{recall@low}~\res{internvl}{recall@lowCI}. Adding tokens raises recall,
@@ -154,6 +155,5 @@ but the one configuration that repairs omissions under R3 pays for it: LLaVA-1.5
 the Hugging Face LLaVA-1.5 processor centre-crops, which removes the objects behind \res{llava}{outofview}\% of that
 model's misses, and padding instead recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} points at no FPR cost.\label{sec:r5}
 Spending the rich view only where the cheap margin is uncertain (R5, \cref{app:ebr}) works in \res{all}{nEbrWorks} of
-\res{all}{nModels} models: near the threshold the margin does not separate a missed small object from an absent one
-that more resolution will hallucinate (\cref{app:flips}).
+\res{all}{nModels} models (\cref{app:flips}).
 

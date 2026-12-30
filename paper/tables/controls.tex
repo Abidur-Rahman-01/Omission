@@ -1,0 +1,12 @@
+\begin{tabular}{lccccccccccc}
+\toprule
+ & \multicolumn{4}{c}{Object erased (\% recovered)} & \multicolumn{7}{c}{Context added back (\% recovered)} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-12}
+Model & boost: control & boost: erased & O1 & O2 & 0 & 25 & 50 & 75 & 100\% & X1 & X2 \\
+\midrule
+LLaVA-1.5-7B & 42.1 & 5.1 & +37.0 \scriptsize[+30.7, +42.5] & +23.6 \scriptsize[+17.8, +28.8] & 32.2 & 41.3 & 23.9 & 6.7 & 0.4 & +8.3 \scriptsize[$-$5.1, +19.0] & $-$39.2 \scriptsize[$-$45.5, $-$29.7] \\
+Qwen2.5-VL-3B & 41.1 & 5.6 & +35.5 \scriptsize[+27.1, +45.0] & +34.6 \scriptsize[+28.1, +41.9] & 28.0 & 34.2 & 12.4 & 4.3 & 0.8 & +15.7 \scriptsize[+4.5, +22.2] & $-$33.7 \scriptsize[$-$41.8, $-$25.9] \\
+Qwen2.5-VL-7B & 50.9 & 6.0 & +44.9 \scriptsize[+33.1, +53.1] & +38.7 \scriptsize[+26.9, +47.0] & 49.5 & 23.6 & 19.9 & 18.2 & 2.3 & +29.6 \scriptsize[+14.3, +43.3] & $-$39.9 \scriptsize[$-$51.5, $-$25.7] \\
+InternVL3-8B & 51.7 & 11.5 & +40.2 \scriptsize[+31.0, +49.3] & +32.5 \scriptsize[+23.8, +41.2] & 54.1 & 39.2 & 20.1 & 11.0 & 3.3 & +34.0 \scriptsize[+12.6, +46.8] & $-$51.9 \scriptsize[$-$61.7, $-$33.0] \\
+\bottomrule
+\end{tabular}

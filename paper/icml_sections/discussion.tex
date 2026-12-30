@@ -1,17 +1,15 @@
 \section{Limitations}
 \label{sec:limitations}
-\paragraph{Restoration is an oracle test.} The boost is told where the object is by ground-truth boxes, so its recovery is
-evidence about cause and not a deployable gain. Large boosts ($\alpha$ of \res{all}{rAlphaMin}--\res{all}{rAlphaMax}) push
+\paragraph{Restoration is an oracle test.} The boost uses ground-truth boxes, so its recovery is evidence about cause, not a deployable gain. Choosing the tokens without the box does not work with the two maps we tried: recall at matched FPR rises in
+no model (\cref{app:self}). Large boosts ($\alpha$ of \res{all}{rAlphaMin}--\res{all}{rAlphaMax}) push
 attention outside its usual range; the shifted, random and other-object boosts show that this alone recovers few misses, and
-\res{all}{rBoostHitMin}--\res{all}{rBoostHitMax}\% of hits survive the boost. The misses that it does not recover may be
-unencoded, or encoded in a form the boost cannot reach. Labels are COCO's, without re-annotation: an annotated object nobody
-can see counts as an unrecovered miss. InternVL3-8B misses our fidelity rule narrowly (\cref{sec:restore}).
+\res{all}{rBoostHitMin}--\res{all}{rBoostHitMax}\% of hits survive the boost. Misses that it does not recover may be unencoded or out of
+its reach. Labels are COCO's, without re-annotation: an annotated object nobody can see counts as an unrecovered miss. InternVL3-8B misses our fidelity rule narrowly (\cref{sec:restore}).
 
 \paragraph{Probes bound evidence from below; isolation is an unnatural input.} A stage that does not beat the answer
 may still hold the evidence in a form our probes cannot read; T reads about half of the misses our encoder probe called not encoded.
 A non-linear probe found a gap in LLaVA-1.5 but not in Qwen2.5-VL (\cref{app:probes}); InternVL3-8B was tested with linear
-probes only. The model was not trained on isolated inputs; T controls for this with absent objects asked about the same
-tokens, size-matched hits, and the same footprint moved elsewhere (C1). The readable share depends on the null
+probes only. The model was not trained on isolated inputs; T controls for this with absent objects, size-matched hits, and a moved footprint (C1). The readable share depends on the null
 (N1) and on how the threshold is set (\cref{tab:tbase}). A miss that is not readable alone may still be encoded outside the object's box, so T gives no front-end share.
 
 \paragraph{The read-out repair is trained and task-specific.} It needs about a thousand labelled presence questions from the
@@ -24,8 +22,7 @@ thin and occluded objects. The restoration effect is specific to presence questi
 and counting VQA questions it brings no gain (G1, G2), though most were already answered correctly, so a gain on the few
 wrong ones is not excluded. T and the read-out concern presence questions only; captions test the coverage trend only. Margins come
 from one template except in B3, SmolVLM and Idefics3-8B share one design and are tested only for restoration and, SmolVLM, the coverage trend, the 7--8B models run in
-LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint. Closed models, models above 8B parameters and
-tokenisers without a spatial grid are out of scope. The
+LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only). Every model is a single public checkpoint of at most 8B parameters. The
 pre-registered and specified rules are Holm-corrected over models (\cref{tab:holm}); all other analyses are labelled
 descriptive or post hoc.
 
@@ -33,6 +30,5 @@ descriptive or post hoc.
 \label{sec:conclusion}
 When a VLM misses an object, the evidence is often encoded and usable. Raising the question's attention to the object's
 tokens, in the full image, recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects that four
-models had missed; the same boost elsewhere recovers few. Open and counting answers do not improve. Token coverage tells which
-objects are at risk. Some evidence reaches the last prompt token without being read by the answer, and a read-out fitted on in-domain
-labels recovers part of it. What remains is to make the model attend to such evidence unaided.
+models had missed; the same boost elsewhere recovers few. Open and counting answers do not improve. Token coverage predicts the risk. Some evidence reaches the
+last prompt token unread, and a read-out fitted on in-domain labels recovers part of it. A repair that needs neither boxes nor labels remains open.
