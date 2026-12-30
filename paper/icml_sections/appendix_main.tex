@@ -48,7 +48,7 @@ data; test cost shown). EBR $-$ random: against escalating the same share of que
 
 \begin{table*}[h]
 \centering\small
-\caption{R2. Coverage law per configuration: miss rate of RePOPE-confirmed objects, slope of $\log_2(1+k)$ with
+\caption{R2. Coverage trend per configuration: miss rate of RePOPE-confirmed objects, slope of $\log_2(1+k)$ with
 95\% CI, log-likelihood gain of coverage over relative area, and the miss rate predicted for each intervention
 from the default configuration's fit against the observed rate (with its CI).}
 \label{tab:r2}
@@ -144,7 +144,7 @@ We port the reference implementation of CHAIR~\citep{rohrbach2018chair} with its
 synonym list unchanged, replacing only the NLTK lemmatiser by a rule-based singulariser. Its rules are tested on
 COCO plurals such as \emph{knives}, \emph{stoves} and \emph{tvs}. Ground truth follows the original protocol:
 segmentation categories plus objects named in the five reference captions. Object recall is the share of
-(image, segmentation category) pairs that the caption mentions. The omission law regresses ``category never named''
+(image, segmentation category) pairs that the caption mentions. The omission trend regresses ``category never named''
 on $\log_2(1+k)$, with $k$ the category's token coverage in the configuration. Captions are greedy, 256 new tokens,
 prompt ``Please describe this image in detail.'', on the 500 POPE images, generated in batches of 8 with left
 padding. The exception is InternVL3-8B's tiled view, which did not fit on the 16\,GB GPU at that batch size: 348 of its
@@ -153,7 +153,7 @@ slightly.
 
 \begin{table}[h]
 \centering\small
-\caption{Captions (500 POPE images, greedy). CHAIR and object recall per configuration, slope of the omission law
+\caption{Captions (500 POPE images, greedy). CHAIR and object recall per configuration, slope of the omission trend
 on $\log_2(1+k)$, and the change from the cheaper to the richer configuration.}
 \label{tab:captions}
 \IfFileExists{tables/captions.tex}{\resizebox{\linewidth}{!}{\input{tables/captions}}}{\emph{pending}}
@@ -289,6 +289,32 @@ probe read-out Q (percent). Guessing from scene context would raise the false-po
 (co-occurring) negatives.}
 \label{tab:fresh-posthoc}
 \IfFileExists{tables/fresh_posthoc.tex}{\resizebox{\linewidth}{!}{\input{tables/fresh_posthoc}}}{\emph{pending}}
+\end{table}
+
+\begin{table*}[h]
+\centering\small
+\caption{Realised false-positive rates on the fresh images (post hoc). Q answers ``yes'' above its development threshold, the
+answer at margin $>0$. Right: small-object recall at that threshold, and with Q's threshold set to the answer's realised FPR on the test
+images inside every resample. Brackets: 95\% image-clustered CIs; bold: CI above zero, which for an FPR is a cost.}
+\label{tab:response-fpr}
+\resizebox{\textwidth}{!}{\input{tables/response_fpr}}
+\end{table*}
+
+\section{Is the coverage curve adequate?}
+\label{app:adequacy}
+A slope below zero (R2) does not show that the logistic curve fits. Post hoc, for each configuration, we add a quadratic term in
+$\log_2(1+k)$; compare predicted and observed miss rates in ten bins of equal size, with a parametric bootstrap of the $\chi^2$ statistic; and
+score the log-loss on held-out images (five folds). No quadratic term has a CI that excludes zero, no fit is rejected (smallest $p=\res{all}{fitPmin}$), and the
+quadratic curve does not predict held-out images better in a meaningful way (\cref{tab:response-fit}). The largest gap in a bin is \res{all}{fitGapMax} points. The tests have
+little power for InternVL3-8B, and an adequate summary of ten configurations is not a universal law: intercepts differ between models and
+a common slope is rejected once SmolVLM is added.
+
+\begin{table}[h]
+\centering\small
+\caption{Adequacy of the coverage curve. Quadratic term with 95\% image-clustered CI; absolute gap between predicted and observed miss rate
+over ten bins (points); bootstrap $p$ of the fit; held-out log-loss.}
+\label{tab:response-fit}
+\resizebox{\linewidth}{!}{\input{tables/response_fit}}
 \end{table}
 
 \section{Pre-registration and amendments}

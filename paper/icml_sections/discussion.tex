@@ -8,35 +8,31 @@ unencoded, or encoded in a form the boost cannot reach. Labels are COCO's, witho
 can see counts as an unrecovered miss. InternVL3-8B misses our fidelity rule narrowly (\cref{sec:restore}).
 
 \paragraph{Probes bound evidence from below; isolation is an unnatural input.} A stage that does not beat the answer
-may still hold the evidence in a form our probes cannot read; the token-sufficiency test (T) shows how much this
-matters: it reads about half of the misses our encoder probe called not encoded.
+may still hold the evidence in a form our probes cannot read; T reads about half of the misses our encoder probe called not encoded.
 A non-linear probe found a gap in LLaVA-1.5 but not in Qwen2.5-VL (\cref{app:probes}); InternVL3-8B was tested with linear
 probes only. The model was not trained on isolated inputs; T controls for this with absent objects asked about the same
-tokens, size-matched hits, and the same footprint moved elsewhere (C1). The readable share does depend on the null: replacing the blank-image null by the image's mean token lowers it in every
-model, beyond T's CI in \res{all}{nNOneOutside} (N1), and it depends on how the threshold is set (\cref{tab:tbase}). A miss that is not
-readable alone may still be encoded in tokens outside the object's box, which T counts as front end. InternVL3-8B has
-19 misses, too few for T to decide anything.
+tokens, size-matched hits, and the same footprint moved elsewhere (C1). The readable share depends on the null
+(N1) and on how the threshold is set (\cref{tab:tbase}). A miss that is not readable alone may still be encoded outside the object's box, so T gives no front-end share.
 
 \paragraph{The read-out repair is trained and task-specific.} It needs about a thousand labelled presence questions from the
 target domain and must be applied as a separate read-out (\cref{sec:readout}); for categories unseen in training it helps in
 three of four models (B6). At its threshold it trades a few false ``yes'' answers on random negatives for fewer on
 adversarial ones (\cref{tab:fresh-posthoc}).
 
-\paragraph{Scope.} Coverage needs boxes, so the law, the taxonomy and T are measured on COCO, and boxes over-cover
+\paragraph{Scope.} Coverage needs boxes, so the coverage trend, the taxonomy and T are measured on COCO, and boxes over-cover
 thin and occluded objects. The restoration effect is specific to presence questions as far as we tested: on open
 and counting VQA questions it brings no gain (G1, G2), though most were already answered correctly, so a gain on the few
-wrong ones is not excluded. T and the read-out concern presence questions only; captions test the coverage law only. Margins come
-from one template except in B3, SmolVLM and Idefics3-8B share one design and are tested only for restoration and, SmolVLM, the coverage law, the 7--8B models run in
-LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint. Closed models,
-models above 8B parameters (beyond our 16\,GB GPU) and tokenisers without a spatial grid are out of scope. The
+wrong ones is not excluded. T and the read-out concern presence questions only; captions test the coverage trend only. Margins come
+from one template except in B3, SmolVLM and Idefics3-8B share one design and are tested only for restoration and, SmolVLM, the coverage trend, the 7--8B models run in
+LLM.int8 (a bf16 control exists for Qwen2.5-VL-3B only), and every model is a single public checkpoint. Closed models, models above 8B parameters and
+tokenisers without a spatial grid are out of scope. The
 pre-registered and specified rules are Holm-corrected over models (\cref{tab:holm}); all other analyses are labelled
 descriptive or post hoc.
 
 \section{Conclusion}
 \label{sec:conclusion}
-When a VLM misses an object, the evidence is often encoded and usable. Raising the attention paid to the object's tokens,
-with the rest of the image in place, recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects that four
-models had missed, and the same boost elsewhere recovers few. Open and counting answers do not improve. For these objects the evidence loses a competition when
-the question reads the image. The other misses may never have been encoded. Token coverage tells which objects are at risk. Part of the evidence also survives to the last prompt token,
-off the direction the yes/no answer reads. A read-out fitted on in-domain labels recovers some of it but does not
-transfer. What remains is to make the model attend to evidence it already has, without being told where to look.
+When a VLM misses an object, the evidence is often encoded and usable. Raising the question's attention to the object's
+tokens, in the full image, recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects that four
+models had missed; the same boost elsewhere recovers few. Open and counting answers do not improve. Token coverage tells which
+objects are at risk. Some evidence reaches the last prompt token without being read by the answer, and a read-out fitted on in-domain
+labels recovers part of it. What remains is to make the model attend to such evidence unaided.

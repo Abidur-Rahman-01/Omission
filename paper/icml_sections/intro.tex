@@ -22,24 +22,20 @@ among the rest of the image} (\cref{sec:where}). The boost recovers \res{all}{rB
 in-view misses (\res{all}{rBoostPassMin}--\res{all}{rBoostPassMax}\% in the three models that pass our fidelity check), against \res{all}{rShamMin}--\res{all}{rShamMax}\% without it and
 \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% when it goes to the same footprint elsewhere in the image. Every
 threshold is set on absent objects that receive the same boost, so an edit that only made the model say ``yes'' would
-recover nothing. A second test keeps the object's tokens and replaces all others. It agrees, but its share depends on
-the replacement and on the scoring, so we do not rest the claim on it. An
-encoder probe tells a different story and would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of
+recover nothing. A second test, which replaces all other tokens, agrees, but its share depends on the
+replacement, so we do not rest the claim on it. An encoder probe tells a different story and would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of
 all misses at the front end. \citet{liu2026seeing} argue from attention maps that VLMs often perceive evidence that they
 fail to use; we test this by intervention, for objects the model denies, with controls for location and for a ``yes'' bias.
 
 Two further results explain which objects are at risk and what remains of them. First, token coverage, the number of visual
 tokens an object occupies after the model's real resize, crop and tiling, predicts which objects are missed
-(\cref{sec:diagnosis}). The probability of a miss falls log-linearly with coverage in all \res{all}{nLaw} configurations
-and in a fifth model. Preprocessing alone can remove an object: the centre crop of the Hugging Face LLaVA-1.5 processor
-causes \res{llava}{outofview}\% of that model's misses. Second, part of the unused evidence reaches the last prompt token, off
-the direction the answer reads (\cref{sec:readout}). A linear read-out there recovers
-\res{all}{kReadableMin}--\res{all}{kReadableMax}\% of the misses that are readable from their own tokens, against
-\res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\% of the others. This repair is narrow: it needs about a thousand
+(\cref{sec:diagnosis}). The probability of a miss falls with coverage in all \res{all}{nLaw} configurations and in a fifth model. Preprocessing alone can remove an object: the centre crop of the Hugging Face LLaVA-1.5 processor
+causes \res{llava}{outofview}\% of that model's misses. Second, part of the unused evidence reaches the last prompt token, where
+the answer does not read it (\cref{sec:readout}). A linear read-out there recovers some small objects. This repair is narrow: it needs about a thousand
 labelled questions from the target domain and does not carry over to another dataset or into the model's weights.
 
 We study four open VLMs whose front ends differ: LLaVA-1.5's fixed square input, Qwen2.5-VL's native resolution at two
 sizes, and InternVL3's tiles. Probes and answers are compared under matched supervision and within category, so that a
 category prior cannot win, and every decision rule was written before its test (\cref{tab:rules}). For practitioners,
-the results suggest three checks: count tokens and not pixels, inspect what preprocessing crops, and before blaming the encoder for
-a miss, test whether the model can use the object's tokens when it attends to them.
+the results suggest counting tokens and not pixels, inspecting what preprocessing crops, and testing whether the model can use an object's
+tokens before blaming the encoder.

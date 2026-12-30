@@ -16,7 +16,8 @@ A1 & Does boosting attention to a missed object recover it in the full image? & 
 A3 & Is it hidden at reading, or by mixing among visual tokens? & at reading, \res{all}{nAThreeRead} of 4 & \checkmark \\
 A4, A6 & Is it readable in isolation without a null; are its tokens needed for hits? & yes, \res{all}{nAFour}, \res{all}{nASix} of 4 & \checkmark \\
 G1, G2 & Does the boost also improve open and counting answers? & no, \res{all}{nGOne} and \res{all}{nGTwo} of 4 & \checkmark \\
-T1--T2 & Is the token map right; can the LM read objects this size alone? & \res{all}{nTOne}, \res{all}{nTTwo} of 4 & \checkmark \\
+T1 & Is the token map right (a control)? & yes, \res{all}{nTOne} of 4 & \checkmark \\
+T2 & Can the LM read hits of this size alone, more often than misses? & \res{all}{nTTwo} of 4; InternVL3 has too few misses & \checkmark \\
 T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
 C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\
 N1 & Does T's readable share hold with a mean-image null? & lower; outside T's CI in \res{all}{nNOneOutside} & \checkmark \\
@@ -31,10 +32,10 @@ R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
 \addlinespace
 \multicolumn{4}{@{}l}{\emph{What does the read-out leave behind?}} \\
 F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
-F2--F3 & Does answering from Q raise small-object recall at the same FPR? & yes, 4 of 4 & \checkmark \\
-K1 & Does Q recover the misses readable from their own tokens more often? & yes, pooled \res{all}{kOne} points & \checkmark \\
+F2--F3 & Does answering from Q raise small-object recall at a development threshold? & yes, 4 of 4, overall FPR not higher & \checkmark \\
+K1 & Does Q recover the misses readable from their own tokens more often? & yes, but not beyond shared difficulty & \checkmark \\
 B1 & \ldots beyond the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
-B8, M1 & Does Q beat refitting the yes/no rows; is the evidence off the answer's direction? & refit matches Q; yes, \res{all}{nMOneComp} of 4 & \\
+B8, M1 & Does Q beat refitting the yes/no rows; is there evidence the answer cannot read? & refit matches Q; yes, \res{all}{nHOne} of 4 & \\
 B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
 \bottomrule
 \end{tabular}
@@ -49,8 +50,7 @@ InternVL3-8B~\citep{chen2024internvl,chen2026revisiting} (dynamic $448{\times}44
 7--8B models run in LLM.int8~\citep{dettmers2022llmint8} with vision tower, projector and unembedding in bf16
 (a control on Qwen2.5-VL-3B is in \cref{app:int8}). A \emph{configuration} fixes how an image becomes tokens
 (\cref{tab:configs}); \texttt{base} is each model's Hugging Face default. The HF LLaVA-1.5 processor resizes the
-short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of its width (the original pads:
-\texttt{pad}); the HF InternVL3 processor tiles by default, so one tile is its intervention.
+short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of its width (the original pads:\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}} \texttt{pad}); the HF InternVL3 processor tiles by default, so one tile is its intervention.
 
 \paragraph{Data and labels.}
 Presence questions follow POPE~\citep{li2023pope}. Probes are fitted on 9{,}000 POPE-style questions about 1{,}500
@@ -84,13 +84,14 @@ certifies a loss downstream of it; one that does not is reported as \emph{no det
 Every rule was written before its test was scored (amendments: \cref{app:amendments}), and \cref{tab:rules} says
 which have a git commit dated before their scores; CIs are 95\% image-clustered paired bootstraps~\citep{efron1979bootstrap} (2{,}000
 resamples). \textbf{R1} (localisation): a stage retains evidence
-the answer loses if its AUROC exceeds the answer's by $\ge1.0$ point with CI $>0$. \textbf{R2} (coverage law): among
-RePOPE-confirmed positives, $\Pr(\text{miss})=\sigma(a+b\log_2(1+k))$ holds if $b$'s CI is below zero.
-\textbf{R3} (resolution is causal): a configuration repairs omissions if it raises the recall of the two smallest
+the answer loses if its AUROC exceeds the answer's by $\ge1.0$ point with CI $>0$. \textbf{R2} (coverage trend): among
+RePOPE-confirmed positives, $\Pr(\text{miss})=\sigma(a+b\log_2(1+k))$ has a slope $b$ with CI below zero.
+\textbf{R3} (effect of the configuration): a configuration repairs omissions if it raises the recall of the two smallest
 area fifths by $\ge5$ points with CI $>0$, at a cost measured as the change in false-positive rate (FPR).
 \textbf{R4} (taxonomy): each true miss is \emph{out of view}, \emph{not encoded} (E below its threshold at the
 answer's FPR) or \emph{lost downstream}; \textbf{T0--T4} (\cref{sec:tsuff}) re-test that taxonomy with the model's
 own language model as the reader. \textbf{R5} tests an escalation policy (\cref{sec:more-tokens}). \textbf{A1--A6} edit attention inside the original forward (\cref{sec:restore,app:restore}). The
-fresh-image rules F1--F5 are given with their test in \cref{sec:readout}. Because a probe that sees the asked
+fresh-image rules F1--F5 are given with their test in \cref{sec:readout}. A \emph{development threshold} is fixed on other images, so its FPR on the
+test images can differ and is reported; \emph{matched} FPR means that the threshold is set on the test's own absent objects, inside every resample. Because a probe that sees the asked
 category can learn which categories are usually present, we also report \emph{within-category} AUROC, which counts
 only (positive, negative) pairs of the same category and cannot be won by a category prior. \Cref{tab:rules} lists every rule and its outcome.

@@ -234,8 +234,7 @@ half of the not-encoded misses readable'' is at least \res{all}{wOnePmin} in eve
 misses (of them, not encoded under R4). T1: margin drop from nulling the object's tokens minus that from nulling as
 many random tokens (logits). Readable: share whose isolated margin exceeds the threshold set at the answer's FPR on
 absent objects asked about the same isolated tokens; matched hits have the same coverage bins as the not-encoded
-misses. T2: matched hits minus not-encoded misses. Front-end share: out of view plus not encoded (R4 probe) or not
-readable (measured, blank null), over all true misses. Brackets: 95\% image-clustered CIs.}
+misses. T2: matched hits minus not-encoded misses. Not shown readable: out of view plus not encoded (R4 probe) or not read in isolation (T, blank null), over all true misses; an operational count, not a share lost in the encoder. Brackets: 95\% image-clustered CIs.}
 \label{tab:w1}
 \resizebox{\textwidth}{!}{\input{tables/review_w1}}
 \end{table}
@@ -343,8 +342,15 @@ target's own cell set translated to another place in the image (same count and s
 target; for InternVL3-8B the tiles are translated together on the tile canvas and the thumbnail separately); it is
 scored against T's threshold, unchanged. Recomputed isolation margins reproduce T's exactly in every model (C0). The
 mean-image null (N) replaces every non-kept token by the mean of the image's own visual tokens, with its own threshold
-on T's absent-object questions; the front-end share under it was computed after N1 was scored (post hoc). K uses the
+on T's absent-object questions; the share not shown to be readable under it was computed after N1 was scored (post hoc). K uses the
 saved POPE test scores of Q and its development threshold $\tau_Q$ from F2.
+
+\textbf{K1 and difficulty} (post hoc). Readable misses are also the easier ones: their original margin is \res{all}{kMarginGap} standard
+deviations higher. In a logistic model of Q's recovery with model, readability and the original margin (one slope per model), the average effect of readability
+falls from \res{all}{kAdjRaw}~\res{all}{kAdjRawCI} to \res{all}{kAdjMargin}~\res{all}{kAdjMarginCI} points; adding coverage gives
+\res{all}{kAdjCov}~\res{all}{kAdjCovCI}, and ridge-penalised category effects \res{all}{kAdjCat}~\res{all}{kAdjCatCI}. Comparing only within
+strata of model, margin half and coverage half gives \res{all}{kAdjStrat}~\res{all}{kAdjStratCI}, but halves leave much of the margin uncontrolled.
+We therefore do not read K1 as evidence that isolation and Q find the same evidence.
 
 \begin{table}[h]
 \centering\scriptsize
@@ -365,7 +371,11 @@ AMBER's existence questions (the margins reproduce those of B4) and for 3{,}000 
 600 each about object states, actions and numbers, and 1{,}200 about relations (AMBER labels every
 \emph{discriminative-relation} question ``yes'' and every \emph{relation} question ``no'', so we pool the two).
 \textbf{M1} (descriptive): $d$ is the mean yes row minus the mean no row and $d'$ the same after the refit; the
-complement probe is an $\ell_2$ logistic probe on the final state with its component along $d$ removed. \textbf{B9}:
+complement probe is an $\ell_2$ logistic probe on the final state with its component along $d$ removed. This does not hide the answer's score when
+yes or no has several rows, since the log-sum-exp also reads differences within a group. Post hoc, we therefore remove the span of
+\emph{all} yes and no rows (\res{llava}{hOneRank}, \res{qwen}{hOneRank}, \res{qwen7b}{hOneRank} and \res{internvl}{hOneRank} directions), which makes the score constant. The gain over the answer is then
+\res{llava}{hOne}~\res{llava}{hOneCI}, \res{qwen}{hOne}~\res{qwen}{hOneCI}, \res{qwen7b}{hOne}~\res{qwen7b}{hOneCI} and
+\res{internvl}{hOne}~\res{internvl}{hOneCI} points, above zero in \res{all}{nHOne} of 4. \textbf{B9}:
 B4's rule with the refit in place of the probe. \textbf{B10} (non-inferiority): the refit's decision ($f>\tau_f$)
 against the answer's ($\text{margin}>0$) on the 3{,}000 other questions; holds if the lower CI bounds of both the
 accuracy and the AUROC difference exceed $-1$ point.

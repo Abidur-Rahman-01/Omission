@@ -1,7 +1,5 @@
 \section{What the Read-out Leaves Behind}
 \label{sec:readout}
-Some of the evidence that the language model loses in context is still present just before the answer. For small objects
-it sits in directions that the yes/no answer does not read.
 R1 pools all questions, and the pool is dominated by objects the answer already gets right. With only the smallest
 fifth of present objects as positives, the answer drops to \res{llava}{outSmallQone}--\res{internvl}{outSmallQone}
 AUROC and the last-token probe Q appears to beat it (\cref{app:probes}). Because we saw this after the test set,
@@ -15,16 +13,15 @@ Qwen2.5-VL-3B (\res{qwen}{fSmallWithin}~\res{qwen}{fSmallWithinCI}) and Qwen2.5-
 (\res{internvl}{fSmallWithin}~\res{internvl}{fSmallWithinCI}); \cref{tab:locus}. This meets the pre-registered bar (F1)
 for a general finding (\res{all}{nFOne} of 4) and survives Holm correction (\cref{tab:holm}).
 
-\paragraph{The evidence survives every layer, off the answer's direction.} The answer is the margin between
+\paragraph{Some evidence survives every layer, where the answer does not read it.} The answer is the margin between
 the yes and no rows of the unembedding applied to the final hidden state. Refitting \emph{only} those two rows on the
 probe-training questions recovers as much as Q (\cref{tab:locus}; B8 fails in all four models), so the late layers do
-not discard the evidence. Calibrations of the answer, per-category Platt scaling~\citep{guo2017calibration} and contextual
-calibration~\citep{zhao2021calibrate}, are monotone within a category and cannot produce such a gain. With $d$ the
-direction the answer reads (mean yes row minus mean no row), a probe restricted to the orthogonal complement of $d$,
-which by construction cannot see the answer's own score, still ranks small objects better than the answer within
-category in \res{all}{nMOneComp} of 4 models (M1, \cref{app:edit}), and the refit's gain is concentrated in the
-smallest fifth of objects. The evidence that reaches the last prompt token lies off the direction the answer reads,
-consistent with the LM-head bias of~\citet{li2026trainingbias}.
+not discard the evidence. Per-category Platt scaling~\citep{guo2017calibration} and contextual
+calibration~\citep{zhao2021calibrate} are monotone within a category and cannot produce such a gain. A stricter test removes from the final state every direction that the yes and no rows span, so that the answer's score becomes constant.
+A probe on what is left still ranks small objects better than the answer within category in \res{all}{nHOne} of 4 models; in
+Qwen2.5-VL-7B the CI just includes zero (post hoc, \cref{app:edit}). The refit's gain is concentrated in the smallest fifth of objects.
+Some evidence that reaches the last prompt token is thus outside what the answer can read,
+in line with the LM-head bias of~\citet{li2026trainingbias}.
 
 \begin{table*}[t]
 \centering\small
@@ -39,21 +36,19 @@ Bold: CI above zero.}
 
 \paragraph{What the read-out recovers.} Answering ``yes'' when $Q>\tau_Q$, with $\tau_Q$ set on the
 development set at the answer's FPR, recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qwen7b}{fRecall} and
-\res{internvl}{fRecall} points of small-object recall without raising the FPR (F2), at the cost of one dot product per
-question (\cref{tab:fresh-main}). On the POPE test it recovers the misses that the language model can read from their
-own tokens (T) more often than the others: \res{all}{kReadableMin}--\res{all}{kReadableMax}\% against
-\res{all}{kUnreadableMin}--\res{all}{kUnreadableMax}\%, a pooled difference of \res{all}{kOne}~\res{all}{kOneCI} points
-over \res{all}{kOneN} misses (K1, committed before it was scored). Part of what the final state holds is the evidence
-lost in context. At the operating point, however, most of the recall gain is also available from recalibrating the
+\res{internvl}{fRecall} points of small-object recall (F2) at the cost of one dot product per
+question (\cref{tab:fresh-main}). The realised FPR on the test images is no higher overall, but its make-up changes: it rises by
+\res{all}{fprRandomMin} to \res{all}{fprRandomMax} points on random absent objects and falls on adversarial ones (\cref{tab:response-fpr}). It recovers misses that are readable from their own tokens (T) more often than others, by \res{all}{kOne}~\res{all}{kOneCI} points (K1), but
+most of this is shared difficulty: given the original margin, coverage and category, \res{all}{kAdjCat}~\res{all}{kAdjCatCI} points
+remain (post hoc, \cref{app:leak}), so K1 does not show that both tests find the same evidence. At the operating point, however, most of the recall gain is also available from recalibrating the
 answer per category with the same labels (B1: \res{llava}{bOnePriorMinusO}, \res{qwen}{bOnePriorMinusO},
 \res{qwen7b}{bOnePriorMinusO} and \res{internvl}{bOnePriorMinusO} points); Q beats that recalibration only in the two
 Qwen2.5-VL models. It beats VCD~\citep{leng2024vcd} at matched FPR in all four (\cref{app:repair}).
 
-\paragraph{The repair is narrow.} The read-out needs labels from the target domain (\cref{app:repair}). Fitted on COCO,
-it does not beat AMBER's answer in any model (B4: \res{all}{nB4a} of \res{all}{nB4aTested}); fitted on AMBER, it does
+\paragraph{The repair is narrow.} The read-out needs labels from the target domain (\cref{app:repair}). Fitted on COCO, it beats AMBER's answer in no model (B4: \res{all}{nB4a} of \res{all}{nB4aTested}); fitted on AMBER, it does
 in all four (B6: \res{internvl}{bSixQinMinusO} to \res{qwen}{bSixQinMinusO} points at matched FPR), and about 1{,}000
 labelled questions give most of the gain (B7). Two label-free versions, taught by the model's own confident answers
 (L1--L3) or by its own higher-resolution view (LA1--LA3), add little (\cref{app:repair}). Written into the yes/no weights, the refit
 fails on AMBER (B9: \res{all}{nBNine} of 4) and changes answers to attribute, action, number and relation questions
 (B10: \res{all}{nBTen} of 4 pass non-inferiority; \res{all}{bTenFlipMin}--\res{all}{bTenFlipMax}\% of answers flip).
-The loss is general; its repair is a presence read-out fitted on in-domain labels.
+

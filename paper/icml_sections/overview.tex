@@ -15,15 +15,14 @@
   \node[stage, right=0.62cm of q, fill=orange!12] (o) {Answer\\\textbf{O}};
   \foreach \a/\b in {img/pre, pre/enc, enc/proj, proj/llm, llm/q, q/o} \draw[arr] (\a) -- (\b);
   \node[note, below=0.25cm of pre, xshift=-0.35cm] (n1) {\textbf{Cropped away}: \res{llava}{outofview}\% of LLaVA-1.5's misses (HF centre crop)};
-  \node[note, below=0.25cm of enc, xshift=0.4cm] (n2) {\textbf{Unreadable from own tokens}: with the crop, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses (two nulls); miss rate falls log-linearly with token coverage $k$};
+  \node[note, below=0.25cm of enc, xshift=0.4cm] (n2) {\textbf{Not shown readable alone}: with the crop, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses (depends on the null); miss rate falls with token coverage $k$};
   \node[note, below=0.25cm of llm, xshift=-0.2cm] (n3) {\textbf{Lost in context}: \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of in-view misses are recovered by boosting attention to the object's tokens};
   \node[note, below=0.25cm of q, xshift=0.75cm, text width=3.0cm] (n4) {\textbf{Read-out drops small objects} (\res{all}{nFOne}/4); a probe on Q recovers part, beyond recalibration in Qwen2.5-VL};
   \foreach \n/\s in {n1/pre, n2/enc, n3/llm, n4/q} \draw[densely dotted] (\n.north) -- (\s.south);
 \end{tikzpicture}}
 \caption{Where present objects are lost. We read object-presence evidence at every stage for the same questions in
 four VLMs, and test by intervention whether each miss can be recovered from the object's own visual tokens, in the full
-image and in isolation (\cref{sec:where}). Under isolation, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses
-count as front-end losses, crop included (range over models and two nulls). Misses follow token coverage
+image and in isolation (\cref{sec:where}). In isolation, \res{all}{wOneFrontMin}--\res{all}{nFrontMax}\% of misses are cropped or not shown to be readable (range over models and two nulls); this does not prove that they were lost in the encoder. Misses follow token coverage
 (\cref{sec:diagnosis}), and some small objects are dropped at the read-out from the last prompt token to the yes/no
 answer (\cref{sec:readout}).}
 \label{fig:overview}
