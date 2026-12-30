@@ -18,4 +18,5 @@ A reviewer's note compared the paper with ten papers. Each arXiv record was open
 
 Consequences: (1) "encoded but unused" and "an attention boost reduces omissions" must not be presented as new by themselves; what is new is the
 controlled per-miss test and its rate. (2) VPFC is the natural baseline for the self-located boost, at matched FPR. (3) Under the project's
-rule (peer-reviewed citations only) the preprints are not cited; whether to make an exception is the user's decision.
+rule (peer-reviewed citations only) preprints are not cited, except four that the user approved on 30 December 2026: VPFC, Salazar et al.,
+VELens and Nooralahzadeh et al., each labelled as a preprint.
