@@ -86,3 +86,14 @@ Order of models: LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. O1/O2 (o
 
 L0 passes in all four; L1-L4 hold in none. For misses, 14-26% of the chosen tokens lie on the object (chance 5-7%). The small development gains did not
 replicate. The boost remains a test of where evidence is, with the box given; it is not a repair.
+
+## 7. Tokens, relative size and detail varied separately (`outputs/omission/synth_test.json`; spec `2026-12-29-synthetic-coverage.md`, Amendment 1)
+
+| Model | S1: 4x tokens | S2: 4x relative area | S3: 4x detail |
+|---|---|---|---|
+| Qwen2.5-VL-3B | **+5.7 [1.7, 10.0]** | -2.0 [-7.0, 2.6] | **+24.7 [20.2, 28.9]** |
+| Qwen2.5-VL-7B | **+6.2 [3.8, 9.7]** | -3.0 [-7.3, 0.2] | **+23.2 [19.3, 27.4]** |
+| InternVL3-8B | **+7.3 [5.2, 10.3]** | +2.1 [-1.0, 5.1] | **+22.8 [18.7, 27.7]** |
+
+Points fewer misses at 5% false positives. S0 passes in all three; S1 and S3 hold in all three, S2 in none. The token effect is concentrated in small objects and
+is not clear at margin 0 for Qwen2.5-VL-7B (+1.1 [-0.9, 3.2]). Version 1 failed its dev gate and its test was never run.
