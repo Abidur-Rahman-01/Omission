@@ -33,8 +33,9 @@ category has polygon annotations only (no crowd region), **all** instances of th
 by 2% of the image's longer side, are filled by solving Laplace's equation from the surrounding pixels (no generative model, so nothing new
 is painted; the smooth patch may still betray an outline, which works against us). Control: the same patch moved to another place that does not
 touch the object (as in `shift`), so the object stays and the damage is the same. Items without room for the moved patch are dropped from both.
-Conditions: sham and boost-own on both pictures. Thresholds: A1's, from the absent questions under the same edit on the original picture.
+Conditions: sham, boost-own and isolate-own (A4, no null token) on both pictures. Thresholds: A1's, from the absent questions under the same edit on the original picture.
 - **O1 (primary):** boost-own on the control picture minus boost-own on the object-removed picture, CI > 0 and at least 10 points; Holm over models.
+- **O2 (secondary):** the same contrast for isolate-own, which answers the same doubt about reading an object in isolation.
 - Descriptive: the share still "recovered" after removal, beside A1's shifted footprint; sham on both.
 - **Wording:** holds in at least 3: "the recovered evidence comes from the object's pixels, not from context at its place". Recovery left after
   removal is reported as an upper bound of the context's part. Fails: the claim is limited to "evidence at the object's location".
@@ -50,3 +51,13 @@ absent questions under the same edit.
 - **Wording:** X1 and X2 in at least 3: "misses return as more of the image is read". Otherwise the word competition is limited to A3's contrast.
 
 New conditions on A1's misses, not new images: O1 and X1 explain A1's effect and do not replicate it.
+
+## Plans (recorded before any forward of O1 or X1)
+
+Dev items (POPE misses) only check the pipeline. COCO leaves some instances unlabelled, so evidence of the category can survive removal; this
+makes the share left after removal an upper bound, as stated above.
+
+- llava test: misses 460, O1 items 449, dropped {'crowd': 7, 'no_room': 4}, sha256 5b2faff90b21945efa6e326a3d3168cdbfdef760e19a7e40e1f1536546e3af0c
+- qwen test: misses 485, O1 items 482, dropped {'crowd': 3, 'no_room': 0}, sha256 9900dfdde1fdc8b883321ea206002c633477ac13b4a6f9dc9448a6eb8fa8c36f
+- qwen7b test: misses 483, O1 items 483, dropped {'crowd': 0, 'no_room': 0}, sha256 59192c06b4081f89b284d98cdb5f0ad4d67c65e71c00e224d0b5453e9d012e59
+- internvl test: misses 209, O1 items 209, dropped {'crowd': 0, 'no_room': 0}, sha256 860eeb0b1678242f3d9c65f53ae467234af94c811205a8c9b3165cbcd550b71c

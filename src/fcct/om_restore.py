@@ -71,7 +71,7 @@ def condition_edits(name: str, q: dict, visual, text, alpha: float | None = None
     kind = parts[0]
     target, _, window = parts[1].partition("@")
     window = window or "all"
-    cells = q[{"own": "cells", "shift": "shift_cells", "rand": "rand_cells", "other": "other_cells"}[target]]
+    cells = q[{"own": "cells", "shift": "shift_cells", "rand": "rand_cells", "other": "other_cells"}.get(target, target + "_cells")]
     if cells is None:
         return None, window
     index = torch.as_tensor(cells, device=visual.device, dtype=torch.long)
