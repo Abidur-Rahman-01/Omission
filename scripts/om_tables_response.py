@@ -33,11 +33,11 @@ for m in MODELS:
     put(m, "recMatched", sgn(e["estimate"], 1)); put(m, "recMatchedCI", ci(e))
 (TAB / "macros_response.tex").write_text("\n".join(M + ["\\makeatother"]) + "\n", encoding="utf-8")
 
-T = ["\\begin{tabular}{lcccccc}", "\\toprule", " & \\multicolumn{4}{c}{False-positive rate, answer $\\to$ Q (\\%), change [95\\% CI]} & \\multicolumn{2}{c}{Small-object recall, Q $-$ answer} \\\\",
-     "\\cmidrule(lr){2-5}\\cmidrule(lr){6-7}", "Model & all absent & random & popular & adversarial & development threshold & matched on the test set \\\\", "\\midrule"]
+T = ["\\begin{tabular}{lcccccc}", "\\toprule", " & \\multicolumn{4}{c}{False-positive rate (\\%): answer $\\to$ Q, and change} & \\multicolumn{2}{c}{Small-object recall, Q $-$ answer} \\\\",
+     "\\cmidrule(lr){2-5}\\cmidrule(lr){6-7}", "Model & all absent & change & random & adversarial & dev.\\ threshold & matched on test \\\\", "\\midrule"]
 for m in MODELS:
     f, r = R["h4"][m]["fpr"], R["h4"][m]["recall_small"]
-    T.append(f"{NAMES[m]} & " + " & ".join(f"{f[k]['answer']['estimate']:.1f} $\\to$ {f[k]['Q']['estimate']:.1f}, {cell(f[k]['difference'])}" for k in ("all", "random", "popular", "adversarial"))
+    T.append(f"{NAMES[m]} & " + " & ".join([f"{f['all']['answer']['estimate']:.1f} $\\to$ {f['all']['Q']['estimate']:.1f}"] + [cell(f[k]["difference"]) for k in ("all", "random", "adversarial")])
              + f" & {cell(r['dev_threshold'])} & {cell(r['test_matched'])} \\\\")
 (TAB / "response_fpr.tex").write_text("\n".join(T + ["\\bottomrule", "\\end{tabular}"]) + "\n", encoding="utf-8")
 
