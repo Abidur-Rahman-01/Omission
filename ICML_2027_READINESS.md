@@ -10,12 +10,12 @@ Deadlines: abstract 14 January 2027, paper 22 January 2027 (AoE). **Verdict: not
 | Beyond yes/no | Done, **negative**: no gain on open or counting questions in any of 4 models; the claim is limited to presence questions |
 | Architecture diversity | Done: A1 holds in SmolVLM and Idefics3-8B (one new design, two sizes); 5 of 6 models pass fidelity |
 | Scale above 8B | **Missing** (16 GB GPU) |
-| Token count separated from object size | Running (synthetic test S0-S4); Zhang et al. (TMLR 2026) already vary size |
-| Object-removal and graded-context controls (O1, X1) | Queued after the synthetic test |
+| Token count separated from object size | Done: more tokens help in 3 of 3 testable models, detail helps 3-4 times as much, relative size does not; Zhang et al. (TMLR 2026) already vary size |
+| Object-removal and graded-context controls (O1, X1) | Done: O1 holds in 4 of 4, X1 with X2 in 3 of 4 (not LLaVA-1.5) |
 | Closest prior work, 2026 | ICML 2026 route gating added; "Arbitration Failure, Not Perceptual Blindness" (arXiv 2604.09364) has a near-identical message, venue unconfirmed, cited as a preprint (user-approved exception) |
-| **VPFC (arXiv 2509.00371)**: encoded-but-unsure omissions and an attention boost | Closest prior to A1; cited as a preprint (user-approved exception); baseline written, queued after the controls (`2026-12-30-vpfc-baseline.md`) (`2026-12-30-related-work-check.md`) |
+| **VPFC (arXiv 2509.00371)**: encoded-but-unsure omissions and an attention boost | Closest prior to A1; cited as a preprint (user-approved exception); baseline running (`2026-12-30-vpfc-baseline.md`) (`2026-12-30-related-work-check.md`) |
 | Label validity of misses and absent objects | **Blocked**: OpenAI credits |
-| Label-free use of the finding | Rules fixed, run queued (self-located boost L0-L5) |
+| Label-free use of the finding | Done, **negative**: the self-located boost helps in 0 of 4 models |
 | Anonymous PDF | Must be compiled from the packaged source; `paper/icml.pdf` shows the authors |
 | AI disclosure | Must add GPT-6 Luna if its audit is ever run and reported |
 

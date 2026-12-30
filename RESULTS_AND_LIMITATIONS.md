@@ -73,7 +73,7 @@ VQA v2 accuracy, boost minus unedited, points. G0 (fidelity) 20 of 20 in every m
 | H3: adequacy of the coverage curve | 0 of 10 curved, 0 of 10 rejected (smallest p 0.07); largest bin gap 5.8 points | "Law" became "trend"; fit reported |
 | H4: realised false positives of Q | no higher overall; **+1.4 to +5.1 on random absent objects**, -1.9 to -4.9 on adversarial | "Without raising the FPR" corrected |
 
-Order of models: LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. O1/O2 (object removed) and X1/X2 (context added back) are queued.
+Order of models: LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. O1/O2 (object removed) and X1/X2 (context added back): section 8.
 
 ## 6. A boost that finds the object by itself (`outputs/omission/self.json`; spec `2026-12-29-self-located-boost.md`): NEGATIVE
 
@@ -97,3 +97,16 @@ replicate. The boost remains a test of where evidence is, with the box given; it
 
 Points fewer misses at 5% false positives. S0 passes in all three; S1 and S3 hold in all three, S2 in none. The token effect is concentrated in small objects and
 is not clear at margin 0 for Qwen2.5-VL-7B (+1.1 [-0.9, 3.2]). Version 1 failed its dev gate and its test was never run.
+
+## 8. Object erased, and context added back (`outputs/omission/controls_test.json`; spec `2026-12-30-review-response.md`)
+
+| Model | O1: boost, control minus erased | O2: isolation, same contrast | X1: recovery at 0% minus 50% context | X2: slope per 100% |
+|---|---|---|---|---|
+| LLaVA-1.5-7B | **+37.0 [30.7, 42.5]** | **+23.6 [17.8, 28.8]** | +8.3 [-5.1, 19.0] | **-39.2 [-45.5, -29.7]** |
+| Qwen2.5-VL-3B | **+35.5 [27.1, 45.0]** | **+34.6 [28.1, 41.9]** | **+15.7 [4.5, 22.2]** | **-33.7 [-41.8, -25.9]** |
+| Qwen2.5-VL-7B | **+44.9 [33.1, 53.1]** | **+38.7 [26.9, 47.0]** | **+29.6 [14.3, 43.3]** | **-39.9 [-51.5, -25.7]** |
+| InternVL3-8B | **+40.2 [31.0, 49.3]** | **+32.5 [23.8, 41.2]** | **+34.0 [12.6, 46.8]** | **-51.9 [-61.7, -33.0]** |
+
+O1, O2, X2 hold in 4 of 4, X1 in 3 of 4 (Holm). With the object erased the boost still recovers 5.1, 5.6, 6.0 and 11.5%: an upper bound of the context's part.
+Weak spots: in InternVL3-8B isolation "recovers" 31.1% with the object erased; the fall with context is not monotone (LLaVA-1.5 and Qwen2.5-VL-3B peak at 25%);
+same misses as A1, so this explains A1 and does not replicate it. Deviation: the first scoring omitted the Holm correction the spec requires; added afterwards, no verdict changed.

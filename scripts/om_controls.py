@@ -200,7 +200,12 @@ def score(P, N, a1, usable, image):
     names = {0: "read_only:own", **{s: f"read_only:rnd{s}" for s in SHARES}, 100: "sham"}
     rec = lambda c, i: share_above(P[f"original|{c}"][i], N[f"original|{c}"][i], N["original|sham"][i], c == "sham")
     obj = lambda view, c, i: share_above(P[f"{view}|{c}"][i], a1[c][i], a1["sham"][i], c == "sham")
-    boot = lambda f, idx: cluster_bootstrap(lambda i: f(idx[i]), image[idx], n=B, seed=17)
+
+    def boot(f, idx):
+        draws = []  # the bootstrap draws in order, then the full sample
+        e = cluster_bootstrap(lambda i: draws.append(f(idx[i])) or draws[-1], image[idx], n=B, seed=17)
+        v = np.array(draws[:-1])
+        return e | {"p": float(min(1, 2 * min((v <= 0).mean(), (v >= 0).mean())))}
     f = np.array(list(names))
 
     def slope(i):
@@ -234,6 +239,7 @@ def load(model, split):
 
 def evaluate(split):
     from fcct.io import write_json
+    from om_w1_eval import holm
     out = {}
     show = lambda e: f"{e['estimate']:.1f} [{e['lo']:.1f}, {e['hi']:.1f}]"
     for m in MODELS:
@@ -244,6 +250,11 @@ def evaluate(split):
         e = out[m] = score(*d)
         print(m, "n", e["n"], e["n_O1"], *(f"| {r} {show(e[r])} {e[r]['holds']}" for r in ("O1", "O2", "X1", "X2")), flush=True)
         print("   pictures", {k: round(v["estimate"], 1) for k, v in e["pictures"].items()}, "\n   context", {k: round(v["estimate"], 1) for k, v in e["context"].items()}, flush=True)
+    for rule in ("O1", "O2", "X1", "X2"):  # Holm over models
+        for m, p in holm({m: e[rule]["p"] for m, e in out.items()}).items():
+            out[m][rule]["p_holm"] = p
+            out[m][rule]["holds"] = out[m][rule]["holds"] and p < 0.05
+        print(rule, {m: (round(e[rule]["p_holm"], 4), e[rule]["holds"]) for m, e in out.items()}, flush=True)
     write_json(ROOT / f"outputs/omission/controls_{split}.json", out)
 
 
