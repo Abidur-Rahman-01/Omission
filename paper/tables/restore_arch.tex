@@ -1,0 +1,15 @@
+\begin{tabular}{lcc}
+\toprule
+ & SmolVLM (2.2B) & Idefics3-8B \\
+\midrule
+In-view misses & 463 & 484 \\
+Recovered by the boost (\%) & 40 & 40 \\
+A1: boost object $-$ unedited & \textbf{+37.4 \scriptsize[+28.2, +45.9]} & \textbf{+38.4 \scriptsize[+23.9, +46.7]} \\
+A1: boost object $-$ boost shifted & \textbf{+31.7 \scriptsize[+21.6, +39.6]} & \textbf{+36.4 \scriptsize[+20.6, +44.0]} \\
+A1: boost object $-$ boost random & \textbf{+34.1 \scriptsize[+25.0, +41.5]} & \textbf{+34.7 \scriptsize[+20.0, +42.5]} \\
+$\Delta$AUROC: boost object $-$ unedited & \textbf{+4.3 \scriptsize[+2.4, +6.1]} & \textbf{+2.0 \scriptsize[+0.5, +3.6]} \\
+A4 (descriptive): isolate $-$ unedited & \textbf{+62.4 \scriptsize[+56.1, +68.7]} & \textbf{+41.1 \scriptsize[+30.6, +49.5]} \\
+A4 (descriptive): isolate $-$ isolate shifted & \textbf{+45.1 \scriptsize[+37.1, +52.3]} & \textbf{+28.9 \scriptsize[+21.6, +40.0]} \\
+A3 (descriptive): read only object $-$ no mixing & \textbf{+60.5 \scriptsize[+51.6, +68.0]} & \textbf{+34.1 \scriptsize[+28.6, +44.4]} \\
+\bottomrule
+\end{tabular}

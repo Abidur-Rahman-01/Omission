@@ -286,6 +286,27 @@ models. A second implementation that shares no scoring code reproduces every A1 
 \resizebox{\linewidth}{!}{\input{tables/restore_full}}
 \end{table}
 
+\subsection{Restoration in SmolVLM and Idefics3-8B}
+\label{app:restore-arch}
+The rules were fixed after the four-model test and before any edited forward of either model. SmolVLM-Instruct (2.2B,
+bf16)~\citep{marafioti2025smolvlm} and Idefics3-8B (LLM.int8)\footnote{\url{https://huggingface.co/HuggingFaceM4/Idefics3-8B-Llama3}}
+come from another developer and compress each tile to 81 and 169 tokens. They share one architecture, so we count them as one new
+design at two sizes. Images, edits, thresholds and rules are those of \cref{app:restore}; Holm's method runs over these two
+models. $\alpha$, chosen on POPE, is \res{smolvlm}{rAlpha} and \res{idefics3}{rAlpha}, the latter the edge of the grid.
+
+Both pass V0 (margins \res{smolvlm}{rVzero} and \res{idefics3}{rVzero}\%, decisions \res{smolvlm}{rAgree} and
+\res{idefics3}{rAgree}\%). A1 holds in \res{all}{nArchAOne} of 2 and A6 in \res{all}{nArchASix} of 2 (\cref{tab:restore-arch}).
+The boost costs more here than in the first four models: \res{smolvlm}{rBoostHit} and \res{idefics3}{rBoostHit}\% of hits
+survive it. A3 and A4 are descriptive in this family, because its text markers between tiles can carry content from other visual
+tokens to the question. The second scoring implementation reproduces the A1 and A4 estimates within 0.5 points.
+
+\begin{table}[h]
+\centering\scriptsize
+\caption{In-context restoration in two further models, in points of misses recovered unless stated. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
+\label{tab:restore-arch}
+\input{tables/restore_arch}
+\end{table}
+
 \subsection{Restoration on open and counting questions (G0--G3)}
 \label{app:restore-vqa}
 The rules and the wording for each outcome were fixed before any forward on these questions, and the plan hashes before any test

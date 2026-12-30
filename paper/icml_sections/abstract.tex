@@ -5,7 +5,7 @@ as they are; we only raise the attention that the question pays to the missed ob
 VLMs this recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects the model had missed, against
 \res{all}{rShamMin}--\res{all}{rShamMax}\% without the edit and \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\%
 when the same boost goes to a footprint of the same shape elsewhere in the image, at a matched false-positive rate on
-absent objects that receive the same boost. The evidence is lost mainly in competition when the question reads the
+absent objects that receive the same boost. It also works in two further models from another family. The evidence is lost mainly in competition when the question reads the
 image: letting it read only the object's tokens recovers \res{all}{rReadMin}--\res{all}{rReadMax}\% of misses, while
 shielding those tokens from the rest of the image recovers \res{all}{rMixMin}--\res{all}{rMixMax}\%. The object's
 location comes from ground-truth boxes, so this is a causal test and not a repair, and the effect is specific to presence
