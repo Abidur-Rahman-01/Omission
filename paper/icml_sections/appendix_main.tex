@@ -306,13 +306,13 @@ Two controls on A1's test misses, with rules fixed before the runs. They explain
 
 \textbf{Object erased (O1, O2).} Does the boost read the object, or context stored at its place? We erase every instance of the category (its COCO polygons, slightly
 widened) with a smooth fill from the surrounding pixels, and boost the same tokens at the same $\alpha$. The control picture has the same patch elsewhere, so
-the object stays. Thresholds are A1's. Erasing the object removes 35.5 to 44.9 points of recovery (O1, 4 of 4, Holm $p<0.001$; \cref{tab:controls}), and the same holds when the
-object's tokens are isolated (O2, 4 of 4). \textbf{The recovered evidence comes from the object's pixels, not from context at its place.} After erasing, the boost still recovers
-5.1 to 11.5\%, an upper bound of the context's part, since COCO leaves some instances unlabelled and the patch can betray an outline. Isolation is less clean in
-InternVL3-8B, which still recovers 31.1\% of misses with the object erased.
+the object stays. Thresholds are A1's. Erasing the object removes \res{all}{oOneMin} to \res{all}{oOneMax} points of recovery (O1, \res{all}{nOOne} of 4, Holm $p<0.001$; \cref{tab:controls}), and the same holds when the
+object's tokens are isolated (O2, \res{all}{nOTwo} of 4). \textbf{The recovered evidence comes from the object's pixels, not from context at its place.} After erasing, the boost still recovers
+\res{all}{oErasedMin} to \res{all}{oErasedMax}\%, an upper bound of the context's part, since COCO leaves some instances unlabelled and the patch can betray an outline. Isolation is less clean in
+InternVL3-8B, which still recovers \res{internvl}{oIsoErased}\% of misses with the object erased.
 
 \textbf{Context added back (X1, X2).} The question reads the object's tokens and a random share of the other visual tokens. Recovery falls from 0 to 50\%
-in three of four models (X1, Holm $p\le 0.012$; not in LLaVA-1.5, $p=0.19$), and the slope over the five steps is negative in all four (X2):
+in three of four models (X1, Holm $p\le \res{all}{xOneP}$; not in LLaVA-1.5, $p=\res{llava}{xOneP}$), and the slope over the five steps is negative in all four (X2):
 \textbf{misses return as more of the image is read.} The fall is not steady: in LLaVA-1.5 and Qwen2.5-VL-3B recovery is highest with 25\% of the context.
 Whether the nearest or random context is added makes no consistent difference.
 
@@ -332,7 +332,7 @@ output matrix. The question's attention to the top 1 or 4\% of tokens is multipl
 images for all models together, $\alpha$ per model (gradient, 4\%, mean of the unedited and boosted margins). The rules were fixed before the runs: on 500 new images,
 recall at the unedited answer's FPR must exceed both the unedited answer and a boost of all visual tokens (L1), and boosts of the tokens chosen for another question or at
 random (L2). \textbf{L1 and L2 hold in no model} (\cref{tab:self}), and nothing is gained on AMBER. For missed objects the chosen tokens lie on the object more often
-than chance, but most lie elsewhere. The small development gains (0.2 to 2.2 points) did not replicate. Choosing the tokens without the box does not work with the two maps we tried.
+than chance, but most lie elsewhere. The small development gains (\res{all}{selfDevMin} to \res{all}{selfDevMax} points) did not replicate. Choosing the tokens without the box does not work with the two maps we tried.
 
 \begin{table*}[h]
 \centering\small
@@ -350,7 +350,7 @@ same view type, so every cell has 5\% false positives. LLaVA-1.5 resizes every p
 The rules were fixed before the runs. A first version stopped at its development gate, since Qwen2.5-VL-3B missed 30\% of the easiest
 pictures (limit 20\%); the one allowed amendment kept clearer cut-outs, which a separate detector recognises, and new test items.
 
-More tokens reduce misses in all three models (S1, Holm $p\le 0.005$; \cref{tab:synth}), detail does so 3.1 to 4.3 times as strongly (S3), and relative size at
+More tokens reduce misses in all three models (S1, Holm $p\le \res{all}{sTokensP}$; \cref{tab:synth}), detail does so \res{all}{sRatioMin} to \res{all}{sRatioMax} times as strongly (S3), and relative size at
 equal tokens has no clear effect (S2). Coverage is thus one cause among several. The gain from tokens is large for the smallest objects and near zero
 for large ones, and for Qwen2.5-VL-7B it appears at matched FPR but not at margin 0. Limits: the cut-outs are clear, compact objects on
 foreign backgrounds; and the encoder sees an enlarged picture at another scale, so S1 is the effect of spending more tokens by enlarging.
