@@ -16,7 +16,7 @@ Deadlines: abstract 14 January 2027, paper 22 January 2027 (AoE). **Verdict: not
 | **VPFC (arXiv 2509.00371)**: encoded-but-unsure omissions and an attention boost | Closest prior to A1; cited as a preprint (user-approved exception); baseline running (`2026-12-30-vpfc-baseline.md`) (`2026-12-30-related-work-check.md`) |
 | Label validity of misses and absent objects | **Blocked**: OpenAI credits |
 | Label-free use of the finding | Done, **negative**: the self-located boost helps in 0 of 4 models |
-| Anonymous PDF | Must be compiled from the packaged source; `paper/icml.pdf` shows the authors |
+| Anonymous PDF | Trial build of 2026-12-30 passes: compiled from the packaged source, no names, dates, time zones or file paths. Rebuild after the last paper change; `paper/icml.pdf` shows the authors |
 | AI disclosure | Must add GPT-6 Luna if its audit is ever run and reported |
 
 Likely objections: (1) the boost needs ground-truth boxes; (2) attention-boosting methods exist, so novelty rests on the

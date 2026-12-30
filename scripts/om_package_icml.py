@@ -38,9 +38,14 @@ SUPPLEMENT_GLOBS = [
     "outputs/omission/review/*.json", "outputs/omission/smolvlm/*.json", "outputs/omission/smolvlm/margins_test.jsonl",
     "outputs/omission/review/w1/*/plan.json", "outputs/omission/review/w1/*/results.jsonl",
     "outputs/omission/review/w1/*/plan_other.json", "outputs/omission/review/w1/*/results_b.jsonl",
+    *(f"outputs/omission/{f}.json" for f in ("restore", "restore_verify", "restore_arch", "restore_arch_verify", "vqa", "self", "synth_dev",
+                                             "synth_test", "controls_test", "vpfc")),
+    "outputs/omission/review/response/*.json", "outputs/omission/restore/alpha*.json", "outputs/omission/vqa/alpha.json",
+    *(f"outputs/omission/{d}/*/{s}_{f}" for d in ("restore", "vqa", "controls") for s in ("dev", "test") for f in ("plan.json", "results.jsonl", "margins.jsonl")),
+    *(f"outputs/omission/{d}/*.json{l}" for d in ("self", "synth", "synth/v2", "vpfc") for l in ("", "l")),
     "outputs/readback/*/results.json", "outputs/readback/*/test_scores.npz", "outputs/rethink/*/scores/*.jsonl",
 ]
-EXCLUDE = re.compile(r"__pycache__|om_cor|om_woodpecker|om_complete|om_package|om_detect_vocab|amber_metric")
+EXCLUDE = re.compile(r"__pycache__|om_cor|om_woodpecker|om_complete|om_package|_limit|om_detect_vocab|amber_metric")
 
 README = """Missed but Still Readable -- anonymized supplement (ICML 2027 submission)
 
@@ -64,6 +69,12 @@ Token sufficiency (T0-T4, S):   python scripts/om_w1_plan.py (plan; SHA-256 in t
                                  --model qwen (GPU), then python scripts/om_w1_eval.py
 Leakage, second null, link (C, N, K): python scripts/om_w1b_plan.py, python scripts/om_w1b_gpu.py --model qwen
                                  (GPU), then python scripts/om_w1b_eval.py
+Restoration (A1-A6) and VQA:     scripts/om_restore*.py, om_vqa*.py (GPU, then eval), tables: om_tables_restore.py, om_tables_vqa.py
+Object erased, context (O, X):   python scripts/om_controls.py plan|gpu|eval, then python scripts/om_tables_controls.py
+Self-located boost (L0-L5):      python scripts/om_self.py, then python scripts/om_tables_self.py
+Pasted objects (S0-S4):          python scripts/om_synth.py, then python scripts/om_tables_synth.py
+VPFC reimplementation (V0-V4):   python scripts/om_vpfc.py gpu|choose|eval
+Review re-analyses (H1-H4):      results/omission/review/response, tables: om_tables_response.py
 Re-run the read-out controls:    python scripts/om_baselines_gpu.py --model qwen  (GPU)  then
                                  python scripts/om_baselines_eval.py
 Raw features (~650 GB of hidden states) are not included; scripts/readback_extract.py and scripts/om_run.py
@@ -106,6 +117,11 @@ def main():
             if data.count(b"\\usepackage[preprint]{icml2027}") != 1:
                 raise SystemExit("icml.tex: expected one [preprint] option to switch to review mode")
             data = data.replace(b"\\usepackage[preprint]{icml2027}", b"\\usepackage{icml2027}")
+            # no "Preprint" subject, no creation date (its time zone hints at the authors' country), no figure paths (they hold the user name)
+            data = data.replace(b",pdfsubject={Preprint}", b"").replace(
+                b"\\begin{document}", b"\\ifdefined\\pdfinfoomitdate\\pdfinfoomitdate=1\\pdfsuppressptexinfo=-1\\pdftrailerid{}\\fi\n\\begin{document}", 1)
+        if rel.endswith(".pdf"):  # same length, so the file's offsets stay valid
+            data = re.sub(rb"(/(?:Creation|Mod)Date \(D:\d{14})[+-]\d\d'\d\d'", rb"\1+00'00'", data)
         if IDENTIFYING.search(data) and not rel.endswith(".pdf"):
             raise SystemExit(f"identifying strings in paper source {rel}")
         paper["where_omission_is_born/" + rel.removeprefix("paper/")] = data
