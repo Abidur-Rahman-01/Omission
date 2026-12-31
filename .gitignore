@@ -26,3 +26,6 @@ paper/*.fdb_latexmk
 paper/*.fls
 paper/*.log
 paper/*.out
+
+build/server.log
+.vscode/settings.json
