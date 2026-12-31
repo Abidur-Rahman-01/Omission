@@ -15,6 +15,7 @@ outputs/**
 models/
 checkpoints/
 .env
+.env.*
 .superpowers/
 
 # LaTeX build artifacts

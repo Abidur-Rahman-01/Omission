@@ -29,6 +29,7 @@ MODEL = "gpt-6-luna"
 MODELS = ["llava", "qwen", "qwen7b", "internvl"]
 RESTORE = ROOT / "outputs/omission/restore"
 OUT = ROOT / "outputs/omission/luna/answers.jsonl"
+RESULT = ROOT / "outputs/omission/luna_audit.json"  # scripts/om_frontier.py redirects OUT and RESULT
 SCHEMA = {"type": "object", "properties": {"answer": {"type": "string", "enum": ["yes", "no", "uncertain"]}},
           "required": ["answer"], "additionalProperties": False}
 
@@ -180,7 +181,7 @@ def evaluate():
         holds = {r: all(g["lo"] > 0 and (g["estimate"] >= 10 or "rand" in n) for n, g in gaps.items() if n.startswith(r)) for r in ("A1", "A4")}
         out[m] = {"passed": {r: 100 * float(ok[d["role"] == r].mean()) for r in ("miss", "hit", "negative")},
                   "pairs_kept": int(keep.sum() // 2), "misses_kept": int((d["role"][idx] == "miss").sum()), "gaps": gaps, "holds": holds}
-    write_json(ROOT / "outputs/omission/luna_audit.json", out)
+    write_json(RESULT, out)
     print(json.dumps(out, indent=1))
 
 
