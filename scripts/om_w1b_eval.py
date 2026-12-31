@@ -24,6 +24,9 @@ POWERED = ["llava", "qwen", "qwen7b"]
 N_BOOT, SEED = 2000, 17
 
 
+from om_w1_eval import out_of_view_groups  # noqa: E402
+
+
 def main():
     from fcct.io import write_json
     from fcct.om_analysis import threshold_at_fpr
@@ -31,7 +34,7 @@ def main():
 
     boot = lambda fn, g: cluster_bootstrap(fn, g, n=N_BOOT, seed=SEED)
     fresh = json.loads((ROOT / "outputs/omission/fresh_readout.json").read_text(encoding="utf-8"))
-    out, link_rows = {}, []
+    out, link_rows, front_share = {}, [], {}
     for model in MODELS:
         d = ROOT / "outputs/omission/review/w1" / model
         plan = json.loads((d / "plan.json").read_text(encoding="utf-8"))
@@ -108,6 +111,18 @@ def main():
                        "inside_T_CI": bool(t_ci["lo"] <= r_ne_m["estimate"] <= t_ci["hi"]),
                        "hits_meannull": boot(rate(meannull, hit, tau_m), group)}
 
+        # Post hoc: om_w1_eval's measured front-end share with the mean null (out of view + not readable, over true misses).
+        oov_groups = out_of_view_groups(model)
+        n_q, every = len(qs), np.concatenate([group, np.array(oov_groups, dtype=group.dtype)])
+
+        def front(i):
+            iq = i[i < n_q]
+            oov, m = len(i) - len(iq), iq[miss[iq]]
+            if (len(m) + oov) == 0 or not neg[iq].any():
+                raise ValueError("empty")
+            return 100 * (oov + int((meannull[m] <= tau_m(iq)).sum())) / (len(m) + oov)
+        front_share[model] = boot(front, every)
+
         # K: item-level link to the read-out Q on the POPE test.
         test = json.loads("[" + ",".join((ROOT / "data/fcct/pope.jsonl").read_text(encoding="utf-8").splitlines()) + "]")
         saved = np.load(ROOT / "outputs/readback" / model / "test_scores.npz")
@@ -151,6 +166,7 @@ def main():
                                                           (out[m]["K"]["recovered_unreadable"] or 0) for m in MODELS}}
         out["n_C1_powered"] = sum(out[m]["C1"]["holds"] for m in POWERED)
         out["C1_outcome"] = "own tokens" if out["n_C1_powered"] >= 2 else "context"
+        out["front_share_meannull_posthoc"] = front_share
         out["n_N1_outside"] = sum(not out[m]["N1"]["inside_T_CI"] for m in MODELS)
         print(f"K1 pooled {k['estimate']:+.1f} [{k['lo']:+.1f}, {k['hi']:+.1f}] holds={out['K1']['holds']}; "
               f"C1 holds in {out['n_C1_powered']} of 3 powered models -> {out['C1_outcome']}; N1 outside T CI in "
