@@ -218,13 +218,13 @@ def ci(pair, other=None):
 def evaluate():
     import numpy as np
     from fcct.io import write_json
-    from fcct.om_restore_gen import vqa_accuracy
+    from fcct.om_restore_gen import normalise, vqa_accuracy
     from om_w1_eval import holm
     repope, out, invalid = read(DATA / "repope_labels.json"), {}, {}
     areas = {k: v for f in ("object_areas", "fresh_areas", "fresh2_areas", "fresh4_areas") for k, v in read(DATA / f"{f}.json").items()}
-    p = {"main": {}, "additional": {}}
+    p = {"main": {}}
     for label, names in SETS.items():
-        rows, luna, margins = [], {}, {m: {} for m in (*MAIN, *MORE)}
+        rows, luna, margins = [], {}, {m: {} for m in MAIN}  # amendment 2: the additional models were dropped
         for n in names:
             answers = {r["id"]: r["answer"] for r in lines(OUT / f"luna_{n}.jsonl")}
             qs = questions(n)
@@ -267,7 +267,7 @@ def evaluate():
             matched = boot.matched(s, y, said)
             entry["models"][m]["recall_at_luna_false_yes"] = ci(matched)
             entry["luna_minus"][m] = {**{k: ci(L[k], M[k]) for k in L}, "recall_matched": ci(boot.mean(said.astype(float), y), matched)}
-            p["main" if m in MAIN else "additional"][f"{label}|{m}"] = entry["luna_minus"][m]["accuracy"]["p"]
+            p["main"][f"{label}|{m}"] = entry["luna_minus"][m]["accuracy"]["p"]
         out[label] = entry
         if label == "POPE":  # secondary: the benchmark's own 9,000 rows and labels
             every = lines(DATA / "pope.jsonl")
@@ -297,6 +297,9 @@ def evaluate():
         if m != "luna":
             entry["luna_minus"][m] = {k: ci(boot.mean(S["luna"], v), boot.mean(S[m], v)) for k, v in masks.items()}
             p["main"][f"VQA v2|{m}"] = entry["luna_minus"][m]["accuracy"]["p"]
+    zero = [i for i, s, k in zip(ids, S["luna"], kind) if k == "open" and s == 0]
+    words = lambda t: set(normalise(str(t)).split())
+    entry["luna_open_zero"] = {"n": len(zero), "shares_a_word": sum(any(words(luna[i]) & words(a) for a in qs[i]["answers"]) for i in zero)}
     out["VQA v2"] = entry
     for family in p.values():
         for k, v in holm(family).items():

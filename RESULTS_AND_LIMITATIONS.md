@@ -60,7 +60,7 @@ VQA v2 accuracy, boost minus unedited, points. G0 (fidelity) 20 of 20 in every m
 
 ## 5. Not done
 
-- GPT-6 Luna label audit: **run on 31 December 2026**, see `reports/gpt6_luna_results.md`. Its context test failed its control and supports no claim.
+- GPT-6 Luna label audit: **run on 31 December 2026**, see `reports/gpt6_luna_results.md`. Its context test failed its control and supports no claim. Against the four main models on every test set it wins 8, loses 10 and ties 6 of 24 comparisons (same report, section 4).
 - New architectures: running. Synthetic token coverage, matched nulls, label-free correction: not run.
 - `tests/test_readback.py::test_registry_keys_and_windows` fails: its expected model list predates `qwen3b_int8`. No result depends on it.
 

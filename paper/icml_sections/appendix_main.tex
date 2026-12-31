@@ -409,7 +409,7 @@ nothing here shows that this model encodes an object it misses. COCO images may 
 objects more often (\res{luna}{misssmall} against \res{luna}{missrest}\%; \res{luna}{smallgap} points), so this rule holds. We then showed it its missed objects with the rest of the image
 gray (\cref{tab:frontier}); \res{luna}{tested} of \res{luna}{misses} misses could be tested, and the other \res{luna}{dropped} are too large for an equal window elsewhere. It finds more of them than when asked again about the unchanged image (\res{luna}{isorepeat} points) or
 shown an equal window elsewhere (\res{luna}{isoshift}). But it also says ``yes'' to \res{luna}{isoabsent}\% of absent objects in the same gray pictures, above the 10\% limit fixed in advance.
-\textbf{The control fails, so by our rule this test supports no claim that context hides objects from this model.}
+\textbf{The control fails, so by our rule this test supports no claim that context hides objects from this model.} \Cref{app:compare} compares its accuracy with the open models'.
 
 \begin{table}[h]
 \centering\small
@@ -433,6 +433,38 @@ In the full image it finds \res{luna}{seenMin}--\res{luna}{seenMax}\% of the obj
 the pairs with both labels confirmed.}
 \label{tab:frontier-audit}
 \resizebox{\textwidth}{!}{\input{tables/frontier_audit}}
+\end{table*}
+
+\section{GPT-6 Luna against the open models on every test set}
+\label{app:compare}
+How do our four main models compare with a closed one? GPT-6 Luna (as in \cref{app:frontier}) answered the paper's test questions, worded exactly as for the open models:
+POPE with RePOPE labels, our three sets of fresh COCO images, DASH-B, AMBER object questions, AMBER attribute, number, action and relation questions, and VQA v2 (the questions all four
+open models answered). The open models' saved answers were used. The rules were committed before Luna's answers to this run; its results on some of the COCO images were already known (\cref{app:frontier}). Accuracy is compared on the same questions with an
+image-clustered bootstrap, Holm-corrected over \res{compare}{mainn} comparisons. All of its answers were valid.
+
+\textbf{Luna is not more accurate overall}: it is better in \res{compare}{mainbetter} comparisons, worse in \res{compare}{mainworse}, and not clearly different in \res{compare}{maintie} (\cref{tab:compare}). Our rule for a general claim
+(better than all four models on at least four of six sets, and never worse) is not met: it beats all four on \res{compare}{cTwoSets} set and loses to at least one on \res{compare}{cTwoLosses}. Its clear strength is attributes and relations, by
+\res{compare}{attrMin} to \res{compare}{attrMax} points. On COCO it misses fewer objects than LLaVA-1.5 and the Qwen models, small ones included, but more than InternVL3-8B (\cref{tab:compare-errors}). Part of this comes
+from saying ``yes'' more often: with each open model's threshold moved to Luna's false-yes rate, its recall on COCO differs by \res{compare}{llavaMatched} (LLaVA-1.5), \res{compare}{qwenMatched} (Qwen2.5-VL-3B),
+\res{compare}{qwen7bMatched} (-7B) and \res{compare}{internvlMatched} points (InternVL3-8B).
+
+\textbf{Limits.} VQA v2 scoring needs almost the annotators' wording, and Luna answers in longer phrases (``A black wetsuit'' for ``wetsuit''): of its \res{compare}{zero} open answers that score zero, \res{compare}{zeroWord}
+share a word with an annotator's answer. The VQA column should not be read as a difference in what the models see. The images may be in any model's training data, and Luna's size and image processing are not public,
+so we name no cause for any difference. Two choices were made after answers had been obtained: the smallest fifth on POPE is taken over objects with a COCO box, as elsewhere in this paper, and
+SmolVLM and Idefics3-8B, planned as additional models, were dropped before their answers were complete. On POPE, the only set they had finished, neither differed clearly from Luna.
+
+\begin{table*}[h]
+\centering\small
+\caption{Accuracy (\%; VQA v2: VQA accuracy) on the same questions. $+$: Luna is better than this model; $-$: Luna is worse (Holm-adjusted $p<0.05$); no mark: no clear difference.}
+\label{tab:compare}
+\input{tables/compare}
+\end{table*}
+
+\begin{table*}[h]
+\centering\small
+\caption{Errors on the yes/no sets (\%): present objects (or true statements) answered ``no'', and absent ones (or false statements) answered ``yes'', at each model's own threshold. Right: share missed among the smallest fifth of present objects.}
+\label{tab:compare-errors}
+\resizebox{\textwidth}{!}{\input{tables/compare_errors}}
 \end{table*}
 
 \section{Pre-registration and amendments}

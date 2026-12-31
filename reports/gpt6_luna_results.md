@@ -77,6 +77,31 @@ A1 (boosting attention to the object) and A4 (isolating it) hold in 4 of 4 model
 **Does Luna see what the open models missed?** In the full image it says "yes" to 57.2% (LLaVA-1.5), 50.3% (Qwen 3B), 53.8% (Qwen 7B) and 22.0%
 (InternVL3) of their misses.
 
+## 4. Luna against the four main open models, on every test set
+
+Rules: `docs/superpowers/specs/2026-12-31-luna-comparison.md` (committed as `6a49238` before these answers). 32,775 questions, 0 invalid, $1.68.
+Every model is scored on the same questions. The open models' saved answers were used.
+
+| Test set | Questions | Luna | LLaVA-1.5-7B | Qwen2.5-VL-3B | Qwen2.5-VL-7B | InternVL3-8B |
+|---|---|---|---|---|---|---|
+| POPE (RePOPE labels) | 4,779 | 92.5 | 92.7 = | 94.3 ▼ | 94.7 ▼ | 93.7 ▼ |
+| COCO (`fresh`, `fresh2`, `fresh4`) | 15,000 | 88.7 | 87.7 ▲ | 90.5 ▼ | 89.5 ▼ | 91.6 ▼ |
+| DASH-B | 2,682 | 74.4 | 57.5 ▲ | 77.2 ▼ | 72.8 = | 67.2 ▲ |
+| AMBER, objects | 5,966 | 93.0 | 91.0 ▲ | 92.7 = | 92.9 = | 93.0 = |
+| AMBER, attributes and relations | 3,000 | 89.5 | 74.5 ▲ | 84.6 ▲ | 83.5 ▲ | 85.7 ▲ |
+| VQA v2, open and counting | 634 | 80.0 | 82.4 = | 89.2 ▼ | 91.4 ▼ | 91.5 ▼ |
+
+▲ Luna better, ▼ Luna worse, = no clear difference (Holm-adjusted p < 0.05 over 24 comparisons). **Luna wins 8, loses 10, ties 6.**
+
+- "Luna is more accurate than the open models" **cannot be claimed**: the rule needed wins over all four on at least 4 of 6 sets and no loss. It has 1 such set and
+  a loss on 4.
+- Small objects missed: Luna 20.8% on POPE and 25.3% on COCO; InternVL3 6.2% and 9.5%; the other three 31.9-35.4% and 36.0-42.8%.
+- Luna says "yes" to absent objects more often than LLaVA and Qwen on COCO (10.5% against 7.1%, 4.4% and 3.4%).
+- **VQA v2 is unfair to Luna**: it words answers differently from the annotators. Of its 66 open answers that score zero, 35 share a word with a human answer.
+- SmolVLM and Idefics3-8B were planned and then dropped at the authors' request. On POPE, the only set they had finished, they scored 92.5% and 93.2%, no clear
+  difference from Luna.
+- `scripts/om_compare_verify.py` recounts accuracies, errors and intervals: 95 of 95 checks agree.
+
 ## Limits
 
 - The API shows only answers. These tests say nothing about what Luna encodes internally.
@@ -97,4 +122,5 @@ A1 (boosting attention to the object) and A4 (isolating it) hold in 4 of 4 model
 
 - Answers and scores: `outputs/omission/frontier/gpt-6-luna/` (**not in git**; keep a backup)
 - Rules: `docs/superpowers/specs/2026-12-31-frontier-model.md`, `2026-12-29-luna-label-audit.md`
-- Paper: appendix "A closed model, and a blind check of the labels", with one sentence in Section 4, two in Limitations, and the AI disclosure
+- Comparison: `outputs/omission/compare/` (**not in git**; keep a backup)
+- Paper: appendices "GPT-6 Luna against the open models on every test set" and "A closed model, and a blind check of the labels", with one sentence in Section 4, two in Limitations, and the AI disclosure

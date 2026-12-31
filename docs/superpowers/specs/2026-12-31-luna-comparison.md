@@ -39,3 +39,11 @@ a difference has no known cause. Luna is not OpenAI's strongest model. The main 
 
 74 of the 1,203 RePOPE positives have no COCO box and so no size. For C3 the smallest fifth on POPE is taken over the 1,129 with a box, as in
 the paper's own analysis (`om_analyze.py`). C1, C2 and C4 are unchanged.
+
+## Amendment 2 (2026-12-31, after the main comparison had been seen)
+
+At the authors' request the two additional models, SmolVLM and Idefics3-8B, are dropped; their local runs were stopped. Known at that point:
+Luna against the four main models on every set, and against the two additional models on POPE only, the one set they had completed (accuracy
+92.5% for SmolVLM and 93.2% for Idefics3-8B against Luna's 92.5%, no clear difference). No other result of theirs was computed. The 24 main
+comparisons and their Holm correction are a separate family and do not change.
+Added after the scores, descriptive: how many open VQA answers of Luna that score zero share a word with an annotator's answer.
