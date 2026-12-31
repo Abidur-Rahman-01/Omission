@@ -198,7 +198,7 @@ def ask(payload, key):
             except (ValueError, KeyError, AttributeError):
                 code = None
             reason = f"HTTP {e.code} {code}"
-            if code == "insufficient_quota" or e.code in (400, 401, 403, 404):
+            if code in ("insufficient_quota", "credit_balance_exhausted") or e.code in (400, 401, 403, 404):
                 raise Stop(reason) from None
         except OSError as e:  # URLError, timeouts, dropped connections
             reason = type(e).__name__
