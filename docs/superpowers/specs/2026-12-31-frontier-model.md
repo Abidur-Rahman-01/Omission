@@ -33,3 +33,9 @@ gave an answer. Rules L0–L2 are unchanged. Unlike when that spec was written, 
 An answer that is empty, refused or cut off is saved as `invalid`, counted as not yes, and its number is reported.
 Results are reported whichever way they fall. No rule is scored on an incomplete stage. COCO images may be in the
 model's training data; COCO labels contain errors, which stage 3 only partly measures.
+
+## Amendment 1 (2026-12-31, before any answer of any model)
+
+The authors chose `gpt-6-luna`, OpenAI's low-cost model, in place of `gpt-6.3-astra`, with a spending limit of $10.
+Everything else is unchanged, including reasoning effort `low`. Luna is not OpenAI's flagship, so its results must not be
+described as those of the strongest available model. The name of this file is kept.
