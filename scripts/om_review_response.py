@@ -137,11 +137,48 @@ def h2(_):
     return out
 
 
+def adequacy(tok, la, miss, g):
+    """Curvature, calibration and held-out loss of the coverage curve for one configuration."""
+    from fcct.om_analysis import coverage_x, logistic_fit
+    from fcct.rb_metrics import cluster_bootstrap
+    x = coverage_x(tok)
+    x0 = x - x.mean()
+    one = np.ones_like(x)
+    lin, quad, both = np.stack([one, x0], 1), np.stack([one, x0, x0 ** 2], 1), np.stack([one, x0, la - la.mean()], 1)
+    curve = cluster_bootstrap(lambda i: logistic_fit(quad[i], miss[i])["coef"][2], g, n=B, seed=17)
+    order = np.argsort(x, kind="stable")
+    bins = np.array_split(order, 10)
+    p = sig(lin @ logistic_fit(lin, miss)["coef"])
+
+    def chi(p, m):
+        return sum((m[b].sum() - p[b].sum()) ** 2 / max((p[b] * (1 - p[b])).sum(), 1e-9) for b in bins)
+    rng = np.random.default_rng(17)
+    sims = []
+    for _ in range(B):
+        m = (rng.random(len(p)) < p).astype(float)
+        sims.append(chi(sig(lin @ logistic_fit(lin, m)["coef"]), m))
+    gaps = [100 * abs(miss[b].mean() - p[b].mean()) for b in bins]
+    names = np.unique(g)
+    fold = dict(zip(rng.permutation(names), np.arange(len(names)) % 5))
+    f = np.array([fold[a] for a in g])
+
+    def loss(X):
+        total = 0.0
+        for k in range(5):
+            z = X[f == k] @ logistic_fit(X[f != k], miss[f != k])["coef"]
+            total += float(np.sum(np.logaddexp(0, z) - miss[f == k] * z))
+        return total / len(miss)
+    base = loss(lin)
+    return {"n": len(x), "misses": int(miss.sum()), "quadratic": curve, "calibration_max_gap": max(gaps), "calibration_mean_gap": float(np.mean(gaps)),
+              "chi2": float(chi(p, miss)), "chi2_p": float((np.array(sims) >= chi(p, miss)).mean()),
+              "bins": [{"k": float(np.median(tok[b])), "observed": 100 * float(miss[b].mean()), "predicted": 100 * float(p[b].mean())} for b in bins],
+              "cv_logloss": base, "cv_constant": loss(one[:, None]), "cv_linear_minus_quadratic": base - loss(quad), "cv_linear_minus_with_area": base - loss(both)}
+
+
 def h3(model):
-    from fcct.om_analysis import coverage_x, logistic_fit, unique_first
+    from fcct.om_analysis import unique_first
     from fcct.om_views import CONFIGS
     from fcct.rb_data import question_object
-    from fcct.rb_metrics import cluster_bootstrap
     from om_analyze import decision_margin, load_rows, margins
     data = load_rows()["test"]
     repope, areas = read(ROOT / "data/fcct/repope_labels.json"), read(ROOT / "data/fcct/object_areas.json")
@@ -157,41 +194,10 @@ def h3(model):
         tok = np.array([obj[i]["tokens"] for i, s in zip(ids, sel) if s], float)
         la = np.log2(np.array([areas.get(i, np.nan) for i, s in zip(ids, sel) if s], float))
         miss, g = (decision_margin(model, c, margins(model, c, "test", data)) <= 0)[sel].astype(float), group[sel]
-        x = coverage_x(tok)
-        x0 = x - x.mean()
-        one = np.ones_like(x)
-        lin, quad, both = np.stack([one, x0], 1), np.stack([one, x0, x0 ** 2], 1), np.stack([one, x0, la - la.mean()], 1)
-        curve = cluster_bootstrap(lambda i: logistic_fit(quad[i], miss[i])["coef"][2], g, n=B, seed=17)
-        order = np.argsort(x, kind="stable")
-        bins = np.array_split(order, 10)
-        p = sig(lin @ logistic_fit(lin, miss)["coef"])
-
-        def chi(p, m):
-            return sum((m[b].sum() - p[b].sum()) ** 2 / max((p[b] * (1 - p[b])).sum(), 1e-9) for b in bins)
-        rng = np.random.default_rng(17)
-        sims = []
-        for _ in range(B):
-            m = (rng.random(len(p)) < p).astype(float)
-            sims.append(chi(sig(lin @ logistic_fit(lin, m)["coef"]), m))
-        gaps = [100 * abs(miss[b].mean() - p[b].mean()) for b in bins]
-        names = np.unique(g)
-        fold = dict(zip(rng.permutation(names), np.arange(len(names)) % 5))
-        f = np.array([fold[a] for a in g])
-
-        def loss(X):
-            total = 0.0
-            for k in range(5):
-                z = X[f == k] @ logistic_fit(X[f != k], miss[f != k])["coef"]
-                total += float(np.sum(np.logaddexp(0, z) - miss[f == k] * z))
-            return total / len(miss)
-        base = loss(lin)
-        out[c] = {"n": int(sel.sum()), "misses": int(miss.sum()), "quadratic": curve, "calibration_max_gap": max(gaps), "calibration_mean_gap": float(np.mean(gaps)),
-                  "chi2": float(chi(p, miss)), "chi2_p": float((np.array(sims) >= chi(p, miss)).mean()),
-                  "bins": [{"k": float(np.median(tok[b])), "observed": 100 * float(miss[b].mean()), "predicted": 100 * float(p[b].mean())} for b in bins],
-                  "cv_logloss": base, "cv_constant": loss(one[:, None]), "cv_linear_minus_quadratic": base - loss(quad), "cv_linear_minus_with_area": base - loss(both)}
+        out[c] = adequacy(tok, la, miss, g)
         e = out[c]
-        print(f"H3 {model} {c}: curvature {show(curve)}; calibration gap mean {e['calibration_mean_gap']:.1f}, max {e['calibration_max_gap']:.1f} points; "
-              f"chi2 {e['chi2']:.1f} p={e['chi2_p']:.3f}; cv logloss {base:.4f} (constant {e['cv_constant']:.4f}, quadratic saves {e['cv_linear_minus_quadratic']:+.4f}, "
+        print(f"H3 {model} {c}: curvature {show(e['quadratic'])}; calibration gap mean {e['calibration_mean_gap']:.1f}, max {e['calibration_max_gap']:.1f} points; "
+              f"chi2 {e['chi2']:.1f} p={e['chi2_p']:.3f}; cv logloss {e['cv_logloss']:.4f} (constant {e['cv_constant']:.4f}, quadratic saves {e['cv_linear_minus_quadratic']:+.4f}, "
               f"area saves {e['cv_linear_minus_with_area']:+.4f})", flush=True)
     return out
 
