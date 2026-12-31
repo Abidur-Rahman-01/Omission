@@ -34,3 +34,8 @@ C3 and C4 are descriptive. All results are reported whichever way they fall.
 
 **Limits known now.** COCO and VQA images may be in any model's training data. Luna's size, resolution handling and training are not public, so
 a difference has no known cause. Luna is not OpenAI's strongest model. The main models of 7–8B run in int8.
+
+## Amendment 1 (2026-12-31, after Luna's answers; total accuracy, miss and false-yes rates per set had been seen, no comparison and no C3 value)
+
+74 of the 1,203 RePOPE positives have no COCO box and so no size. For C3 the smallest fifth on POPE is taken over the 1,129 with a box, as in
+the paper's own analysis (`om_analyze.py`). C1, C2 and C4 are unchanged.

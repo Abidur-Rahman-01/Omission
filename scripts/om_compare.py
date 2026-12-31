@@ -243,9 +243,10 @@ def evaluate():
         area = np.array([areas.get(i, np.nan) if t and label in ("POPE", "COCO") else np.nan for i, t in zip(ids, y)])
         small = np.zeros(len(y), bool)
         if label in ("POPE", "COCO"):
-            if np.isnan(area[y]).any():
-                sys.exit(f"{label}: a present object has no area")
-            small = y & (area < np.quantile(area[y], 0.2))
+            sized = y & np.isfinite(area)  # as in om_analyze.py: some RePOPE positives have no COCO box
+            if label == "COCO" and (sized != y).any():
+                sys.exit("COCO: a present object has no area")
+            small = sized & (area < np.quantile(area[sized], 0.2))
 
         def scores(yes, wrong=None):
             right = (yes == y) & (True if wrong is None else ~wrong)
