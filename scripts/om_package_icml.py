@@ -43,6 +43,7 @@ SUPPLEMENT_GLOBS = [
     "outputs/omission/review/response/*.json", "outputs/omission/restore/alpha*.json", "outputs/omission/vqa/alpha.json",
     *(f"outputs/omission/{d}/*/{s}_{f}" for d in ("restore", "vqa", "controls") for s in ("dev", "test") for f in ("plan.json", "results.jsonl", "margins.jsonl")),
     *(f"outputs/omission/{d}/*.json{l}" for d in ("self", "synth", "synth/v2", "vpfc") for l in ("", "l")),
+    "outputs/omission/frontier/*/*.json", "outputs/omission/frontier/*/*.jsonl",
     "outputs/readback/*/results.json", "outputs/readback/*/test_scores.npz", "outputs/rethink/*/scores/*.jsonl",
 ]
 EXCLUDE = re.compile(r"__pycache__|om_cor|om_woodpecker|om_complete|om_package|_limit|om_detect_vocab|amber_metric")
@@ -74,6 +75,7 @@ Object erased, context (O, X):   python scripts/om_controls.py plan|gpu|eval, th
 Self-located boost (L0-L5):      python scripts/om_self.py, then python scripts/om_tables_self.py
 Pasted objects (S0-S4):          python scripts/om_synth.py, then python scripts/om_tables_synth.py
 VPFC reimplementation (V0-V4):   python scripts/om_vpfc.py gpu|choose|eval
+GPT-6 Luna and label check:      python scripts/om_frontier.py run|eval (OpenAI key), then om_frontier_verify.py, om_tables_frontier.py
 Review re-analyses (H1-H4):      results/omission/review/response, tables: om_tables_response.py
 Re-run the read-out controls:    python scripts/om_baselines_gpu.py --model qwen  (GPU)  then
                                  python scripts/om_baselines_eval.py

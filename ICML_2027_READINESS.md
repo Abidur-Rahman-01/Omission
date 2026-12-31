@@ -14,10 +14,11 @@ Deadlines: abstract 14 January 2027, paper 22 January 2027 (AoE). **Verdict: not
 | Object-removal and graded-context controls (O1, X1) | Done: O1 holds in 4 of 4, X1 with X2 in 3 of 4 (not LLaVA-1.5) |
 | Closest prior work, 2026 | ICML 2026 route gating added; "Arbitration Failure, Not Perceptual Blindness" (arXiv 2604.09364) has a near-identical message, on the official COLM 2026 accepted list (checked 2026-12-31); Salazar et al. is a NeurIPS 2026 poster; only VPFC and VELens are still cited as preprints |
 | **VPFC (arXiv 2509.00371)**: encoded-but-unsure omissions and an attention boost | Closest prior to A1; cited as a preprint (user-approved exception); baseline done: no clear difference from our self-located boost, and no gain over the unedited model in 4 of 4 (`2026-12-30-vpfc-baseline.md`) (`2026-12-30-related-work-check.md`) |
-| Label validity of misses and absent objects | **Blocked**: OpenAI credits |
+| Label validity of misses and absent objects | Done with GPT-6 Luna (31 Dec): A1 and A4 hold in 4 of 4 on confirmed pairs; 15-39% of misses are not confirmed, by label or by checker error. No human check |
+| Closed model | Done, behaviour only: small objects missed more (G1 holds); the context test **failed its control** (17.0% "yes" on absent objects, limit 10%), so no claim (`reports/gpt6_luna_results.md`) |
 | Label-free use of the finding | Done, **negative**: the self-located boost helps in 0 of 4 models |
-| Anonymous PDF | Trial build of 2026-12-30 passes: compiled from the packaged source, no names, dates, time zones or file paths. Rebuild after the last paper change; `paper/icml.pdf` shows the authors |
-| AI disclosure | Must add GPT-6 Luna if its audit is ever run and reported |
+| Anonymous PDF | Trial build of 2026-12-30 passes: compiled from the packaged source, no names, dates, time zones or file paths. **Now out of date (paper changed 31 Dec)**: rebuild; `paper/icml.pdf` shows the authors |
+| AI disclosure | GPT-6 Luna added |
 
 Likely objections: (1) the boost needs ground-truth boxes; (2) attention-boosting methods exist, so novelty rests on the
 controls and the misses, not on the edit; (3) COCO labels; (4) six models, none above 8B;

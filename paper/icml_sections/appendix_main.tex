@@ -398,6 +398,43 @@ over ten bins (points); bootstrap $p$ of the fit; held-out log-loss.}
 \resizebox{\linewidth}{!}{\input{tables/response_fit}}
 \end{table}
 
+\section{A closed model, and a blind check of the labels}
+\label{app:frontier}
+We asked GPT-6 Luna\footnote{\url{https://developers.openai.com/api/docs/models/gpt-6-luna}} (OpenAI's low-cost model, not its strongest; API, 31 December 2026, reasoning effort low)
+presence questions, each in a separate call with one picture. The API returns no hidden states, attention or image tokens, so our probes and edits cannot be run: these are tests of behaviour, and
+nothing here shows that this model encodes an object it misses. COCO images may be in its training data. All calls returned a valid answer.
+
+\textbf{Closed model.} The rules were committed before any of its answers (G0--G3 in that spec; unrelated to G1 and G2 above). On 500 COCO images (1{,}500 present and 1{,}500 absent objects) its accuracy is
+\res{luna}{accuracy}\%; it misses \res{luna}{missrate}\% of present objects and says ``yes'' to \res{luna}{falseyes}\% of absent ones. It misses the smallest fifth of
+objects more often (\res{luna}{misssmall} against \res{luna}{missrest}\%; \res{luna}{smallgap} points), so this rule holds. We then showed it its missed objects with the rest of the image
+gray (\cref{tab:frontier}); \res{luna}{tested} of \res{luna}{misses} misses could be tested, and the other \res{luna}{dropped} are too large for an equal window elsewhere. It finds more of them than when asked again about the unchanged image (\res{luna}{isorepeat} points) or
+shown an equal window elsewhere (\res{luna}{isoshift}). But it also says ``yes'' to \res{luna}{isoabsent}\% of absent objects in the same gray pictures, above the 10\% limit fixed in advance.
+\textbf{The control fails, so by our rule this test supports no claim that context hides objects from this model.}
+
+\begin{table}[h]
+\centering\small
+\caption{GPT-6 Luna on \res{luna}{tested} objects it had missed: share answered ``yes'' (\%), with 95\% image-clustered CIs. The absent objects are ones it had rejected in the full image.}
+\label{tab:frontier}
+\input{tables/frontier}
+\end{table}
+
+\textbf{Label check.} The same model was asked about the objects of A1's test, in the full image and, for present objects, in a crop around the object (yes, no or uncertain). It was not told the label, the tested models
+or their answers. These rules were committed before any A1 test score; the replies were obtained after those scores were known, and the prompt settings were fixed then. A present object is \emph{confirmed} if either picture gets ``yes'', an absent one if the full image gets
+``no''. The check passes its own test: on crops it says ``yes'' to \res{luna}{audithit}\% of objects that are always hits (at least 90\% required) and to \res{luna}{auditabsent}\% of absent ones (at most 10\%).
+
+It does not confirm \res{luna}{nomissMin}--\res{luna}{nomissMax}\% of misses, \res{luna}{nohitMin}--\res{luna}{nohitMax}\% of hits and \res{luna}{noabsentMin}--\res{luna}{noabsentMax}\% of absent objects
+(\cref{tab:frontier-audit}). These can be label errors or its own errors, and we cannot tell which. We rescored A1 and A4 without every pair in which either object is unconfirmed.
+\textbf{Both still hold in all four models}, and A1's gain over the moved footprint is \res{luna}{agapMin} to \res{luna}{agapMax} points. The scores on all pairs remain the primary ones.
+In the full image it finds \res{luna}{seenMin}--\res{luna}{seenMax}\% of the objects that an open model had missed.
+
+\begin{table*}[h]
+\centering\small
+\caption{Label check by GPT-6 Luna. Share of labels it confirms, and gains of A1 and A4 over the same edit on the moved footprint (points, 95\% image-clustered CIs), on all pairs and on
+the pairs with both labels confirmed.}
+\label{tab:frontier-audit}
+\resizebox{\textwidth}{!}{\input{tables/frontier_audit}}
+\end{table*}
+
 \section{Pre-registration and amendments}
 \label{app:amendments}
 The design, including R1--R5, their thresholds and the probe grids, was written before any test-set evaluation.

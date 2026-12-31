@@ -1,0 +1,12 @@
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{3}{c}{Label confirmed (\%)} & & \multicolumn{2}{c}{A1: own $-$ shifted} & \multicolumn{2}{c}{A4: own $-$ shifted} \\
+\cmidrule(lr){2-4}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Model & misses & hits & absent & misses kept & all pairs & confirmed & all pairs & confirmed \\
+\midrule
+LLaVA-1.5-7B & 84.8 & 96.5 & 87.0 & 337 of 460 & +39.1 \scriptsize[+30.6, +44.2] & +38.0 \scriptsize[+25.8, +44.4] & +22.6 \scriptsize[+17.1, +27.5] & +21.4 \scriptsize[+13.9, +27.4] \\
+Qwen2.5-VL-3B & 82.7 & 97.3 & 89.3 & 359 of 485 & +38.8 \scriptsize[+28.1, +45.3] & +45.4 \scriptsize[+32.8, +52.9] & +37.1 \scriptsize[+27.9, +42.2] & +36.5 \scriptsize[+29.3, +47.0] \\
+Qwen2.5-VL-7B & 84.3 & 98.3 & 87.5 & 350 of 483 & +40.4 \scriptsize[+31.4, +53.8] & +43.1 \scriptsize[+32.2, +63.2] & +39.8 \scriptsize[+26.2, +48.2] & +39.1 \scriptsize[+15.8, +51.4] \\
+InternVL3-8B & 60.8 & 96.2 & 89.0 & 111 of 209 & +46.4 \scriptsize[+31.5, +59.3] & +62.2 \scriptsize[+43.0, +72.7] & +46.4 \scriptsize[+37.3, +56.7] & +63.1 \scriptsize[+50.0, +74.4] \\
+\bottomrule
+\end{tabular}
