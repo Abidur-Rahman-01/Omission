@@ -48,7 +48,7 @@ def rows_of(files):
     from fcct.rb_data import question_object
     repope = read(DATA / "repope_labels.json")
     return [{"id": r["sample_id"], "image": r["image"], "image_id": r["image_id"], "object": question_object(r), "question": r["question"] + " Please answer this question with one word.",
-             "present": (repope[r["sample_id"]] if f == "pope" else r["label"]) == "yes"} for f in files for r in C.questions(f) if f != "pope" or r["sample_id"] in repope]
+             "present": (repope[r["sample_id"]] if f == "pope" else r["label"]) == "yes"} for f in files for r in (lines(DATA / "fresh3.jsonl") if f == "fresh3" else C.questions(f)) if f != "pope" or r["sample_id"] in repope]
 
 
 def call_all(todo, path, cap, workers=64):
