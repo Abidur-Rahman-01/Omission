@@ -17,7 +17,7 @@ Deadlines: abstract 14 January 2027, paper 22 January 2027 (AoE). **Verdict: not
 | Label validity of misses and absent objects | Done with GPT-6 Luna (31 Dec): A1 and A4 hold in 4 of 4 on confirmed pairs; 15-39% of misses are not confirmed, by label or by checker error. No human check |
 | Closed model | Done, behaviour only: small objects missed more (G1 holds); the context test **failed its control** (17.0% "yes" on absent objects, limit 10%), so no claim (`reports/gpt6_luna_results.md`) |
 | Label-free use of the finding | Done, **negative**: the self-located boost helps in 0 of 4 models |
-| Anonymous PDF | Trial build of 2026-12-30 passes: compiled from the packaged source, no names, dates, time zones or file paths. **Now out of date (paper changed 31 Dec)**: rebuild; `paper/icml.pdf` shows the authors |
+| Anonymous PDF | Build of 2026-12-31 (with the GPT-6 Luna results) passes: compiled from the packaged source, no names, dates, time zones or file paths. Rebuild after the last paper change; `paper/icml.pdf` shows the authors |
 | AI disclosure | GPT-6 Luna added |
 
 Likely objections: (1) the boost needs ground-truth boxes; (2) attention-boosting methods exist, so novelty rests on the
