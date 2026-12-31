@@ -217,7 +217,7 @@ def tasks(data, model, stage):
     return data.followup(bench)[0]
 
 
-def call(data, model, key, cap, stage, limit=None):
+def call(data, model, key, cap, stage, limit=None, workers=WORKERS):
     every = tasks(data, model, stage)
     if every is None:
         raise Stop("the bench stage must be complete first")
@@ -248,7 +248,7 @@ def call(data, model, key, cap, stage, limit=None):
             if len(done) % 250 == 0:
                 print(f"[{stage}] {len(done)}/{len(every)}  ${total[0]:.2f}", flush=True)
 
-    with ThreadPoolExecutor(WORKERS) as pool:
+    with ThreadPoolExecutor(workers) as pool:
         list(pool.map(one, todo))
     if why:
         raise Stop(why[0])
@@ -314,6 +314,8 @@ def main():
     p.add_argument("step", choices=["status", "pilot", "run", "eval"])
     p.add_argument("--model", help="overrides OPENAI_MODEL")
     p.add_argument("--max-usd", type=float, help="overrides OPENAI_MAX_USD")
+    p.add_argument("--stage", choices=STAGES, help="run only this stage; bench and audit may run side by side, each with its own limit")
+    p.add_argument("--workers", type=int, default=WORKERS)
     a = p.parse_args()
     step, (key, model, cap) = a.step, settings(a.model, a.max_usd)
     data = Data()
@@ -335,8 +337,8 @@ def main():
             print(f"mean cost per call ${cost(model, done.values()) / len(done):.5f} over {len(done)} calls; "
                   f"invalid {sum(r['answer'] == 'invalid' for r in done.values())}; served {sorted({str(r['model']) for r in done.values()})}")
         else:
-            for s in STAGES:
-                call(data, model, key, cap, s)
+            for s in [a.stage] if a.stage else STAGES:
+                call(data, model, key, cap, s, workers=a.workers)
     except Stop as e:
         sys.exit(f"FRONTIER_STOPPED {e}")
     print("FRONTIER_COMPLETE")
