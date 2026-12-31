@@ -42,7 +42,7 @@ class Stop(RuntimeError):
     pass
 
 
-def settings():
+def settings(model=None, cap=None):
     env = {}
     path = ROOT / ".env"
     if path.exists():
@@ -50,10 +50,10 @@ def settings():
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.split("=", 1)
                 env[k.strip()] = v.strip().strip("\"'")
-    model = env.get("OPENAI_MODEL", "")
+    model = model or env.get("OPENAI_MODEL", "")
     if model not in PRICES:
         sys.exit(f"OPENAI_MODEL must be one of {list(PRICES)}")
-    return env.get("OPENAI_API_KEY", ""), model, float(env.get("OPENAI_MAX_USD", 0))
+    return env.get("OPENAI_API_KEY", ""), model, float(env.get("OPENAI_MAX_USD", 0) if cap is None else cap)
 
 
 def out_dir(model):
@@ -312,8 +312,10 @@ def evaluate(data, model):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("step", choices=["status", "pilot", "run", "eval"])
-    step = p.parse_args().step
-    key, model, cap = settings()
+    p.add_argument("--model", help="overrides OPENAI_MODEL")
+    p.add_argument("--max-usd", type=float, help="overrides OPENAI_MAX_USD")
+    a = p.parse_args()
+    step, (key, model, cap) = a.step, settings(a.model, a.max_usd)
     data = Data()
     if step == "eval":
         return evaluate(data, model)
@@ -328,6 +330,8 @@ def main():
     try:
         if step == "pilot":
             done = call(data, model, key, cap, "bench", 20)
+            if sum(r["answer"] == "invalid" for r in done.values()) > 1:
+                raise Stop("more than 1 of the pilot answers is invalid")
             print(f"mean cost per call ${cost(model, done.values()) / len(done):.5f} over {len(done)} calls; "
                   f"invalid {sum(r['answer'] == 'invalid' for r in done.values())}; served {sorted({str(r['model']) for r in done.values()})}")
         else:
