@@ -110,3 +110,15 @@ is not clear at margin 0 for Qwen2.5-VL-7B (+1.1 [-0.9, 3.2]). Version 1 failed 
 O1, O2, X2 hold in 4 of 4, X1 in 3 of 4 (Holm). With the object erased the boost still recovers 5.1, 5.6, 6.0 and 11.5%: an upper bound of the context's part.
 Weak spots: in InternVL3-8B isolation "recovers" 31.1% with the object erased; the fall with context is not monotone (LLaVA-1.5 and Qwen2.5-VL-3B peak at 25%);
 same misses as A1, so this explains A1 and does not replicate it. Deviation: the first scoring omitted the Holm correction the spec requires; added afterwards, no verdict changed.
+
+## 9. VPFC, our reimplementation (`outputs/omission/vpfc.json`; spec `2026-12-30-vpfc-baseline.md`): no clear difference
+
+| Model | Recall unedited | Self-located | VPFC tuned | V1: self minus VPFC | V2: VPFC minus unedited |
+|---|---|---|---|---|---|
+| LLaVA-1.5-7B | 82.7 | 81.8 | 83.0 | -1.2 [-2.3, 0.2] | +0.3 [-0.4, 0.8] |
+| Qwen2.5-VL-3B | 85.2 | 84.0 | 84.4 | -0.4 [-1.4, 2.1] | -0.8 [-3.7, 0.3] |
+| Qwen2.5-VL-7B | 81.9 | 81.9 | 81.5 | +0.5 [-1.2, 3.3] | -0.5 [-2.8, 0.9] |
+| InternVL3-8B | 96.8 | 96.9 | 96.9 | +0.0 [-0.5, 0.4] | +0.1 [-0.3, 0.3] |
+
+V0 passes in 4 of 4; V1 is unclear in 4 of 4; V2 holds in 0 of 4. Neither box-free method raises recall at matched FPR. No public code: head choice and steering
+on all text tokens are ours. A separate scorer agrees on tuned VPFC exactly and on published VPFC within 0.3 points (it puts the cutoff at the edge, not the middle, of the same gap).

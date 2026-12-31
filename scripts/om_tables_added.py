@@ -1,4 +1,4 @@
-"""Text numbers of the object-erased, context, self-located and pasted-object tests -> paper/tables/macros_added.tex.  .venv/Scripts/python.exe scripts/om_tables_added.py"""
+"""Text numbers of the object-erased, context, self-located, pasted-object and VPFC tests -> paper/tables/macros_added.tex.  .venv/Scripts/python.exe scripts/om_tables_added.py"""
 import json
 from pathlib import Path
 
@@ -26,5 +26,13 @@ span("sDetail", [e["S3"]["estimate"] for e in Y.values()], 0)
 span("sRatio", [e["S3"]["estimate"] / e["S1"]["estimate"] for e in Y.values()])
 put("all", "sTokensP", f"{max(e['S1']['p_holm'] for e in Y.values()):.3f}")
 span("selfDev", L["dev_gain"].values())
+V = read("vpfc.json")
+put("all", "nVBetter", sum(e["holds"]["V1"] == "better" for e in V.values()))
+put("all", "nVGain", sum(e["holds"]["V2"] for e in V.values()))
+put("all", "vGainUpper", f"{max(e['V2']['hi'] for e in V.values()):.1f}")
+span("vMiss", [e["V3"]["misses_to_yes"] for e in V.values()])
+span("vNo", [e["V3"]["correct_no_to_yes"] for e in V.values()])
+span("vRegion", [e["V4"]["region"] for e in V.values()], 0)
+span("vChance", [e["V4"]["chance"] for e in V.values()], 0)
 (ROOT / "paper/tables/macros_added.tex").write_text("\n".join(M + ["\\makeatother", ""]), encoding="utf-8")
 print("\n".join(M))
