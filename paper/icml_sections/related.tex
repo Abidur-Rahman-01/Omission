@@ -6,9 +6,7 @@ vision encoders on vision-centric tasks; \citet{liu2025visualreps} find percepti
 model's visual key--value tokens that the output does not surface; \citet{li2026trainingbias} locate a training bias in the LM head, which our head refit tests for omission (B8);
 \citet{theodoridis2026probing} separate concepts that are not encoded from concepts encoded but answered wrongly;
 information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. \citet{liu2026seeing} report that deeper layers often attend to the
-right region while the answer is wrong, and that highlighting that region in the image improves accuracy. Two preprints separate evidence that is encoded from
-evidence that is used, for attributes in conflict with prior knowledge~\citep{nooralahzadeh2026arbitration} and with probe-based bounds on the share
-of errors~\citep{veikherman2026velens}. Closest to our boost, \citet{si2025vpfc} (preprint) argue that omitted objects are often encoded with low confidence, and
+right region while the answer is wrong, and that highlighting that region in the image improves accuracy. Others separate failures to see from failures to know~\citep{vo2027failing}, or encoded from used evidence, for attributes in conflict with prior knowledge~\citep{nooralahzadeh2026arbitration} and with probe-based bounds on the share of errors~\citep[preprint]{veikherman2026velens}. Closest to our boost, \citet{si2025vpfc} (preprint) argue that omitted objects are often encoded with low confidence, and
 raise attention around the region the model already attends to; they report that this favours ``yes'' whether or not the object is present. That
 omissions can be encoded, and that attention can reduce them, is thus not new. We measure how many natural misses recover, and control
 for location and for a ``yes'' bias with absent objects under the same edit. The encoder has blind spots of its own~\citep{tong2024eyes}. Yet VLMs classify images far worse
@@ -28,7 +26,7 @@ last position~\citep{zhang2025crossmodal}, mostly in the middle layers~\citep{ka
 attention without carrying relevant content~\citep{kang2025sink} and many can be dropped after the early
 layers~\citep{chen2024fastv}. \citet{cheng2026crg} suppress the text route of attention heads when it overrides the visual
 route, to reduce hallucination. Under ablation a model can fall back on another route, so interventions show what it could do, not what it normally
-does~\citep[preprint]{salazar2026pathways}; this holds for our tests too. Ablation shows that
+does~\citep{salazar2026pathways}; this holds for our tests too. Ablation shows that
 an object's tokens are necessary for a hit; we ask the converse about misses: do they suffice, in isolation (T) and within the full image once the
 question attends to them (A1)?
 

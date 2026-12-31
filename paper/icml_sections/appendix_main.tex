@@ -330,8 +330,8 @@ A1 is told where the object is. Here the model chooses the tokens, for present a
 margin with respect to a bias on the attention from the question to each token, or the log-probability of the object's name when a token's state is read through the
 output matrix. The question's attention to the top 1 or 4\% of tokens is multiplied by $\alpha$. Map, share and score type were chosen on 250 development
 images for all models together, $\alpha$ per model (gradient, 4\%, mean of the unedited and boosted margins). The rules were fixed before the runs: on 500 new images,
-recall at the unedited answer's FPR must exceed both the unedited answer and a boost of all visual tokens (L1), and boosts of the tokens chosen for another question or at
-random (L2). \textbf{L1 and L2 hold in no model} (\cref{tab:self}), and nothing is gained on AMBER. For missed objects the chosen tokens lie on the object more often
+recall at the unedited answer's FPR must exceed both the unedited answer and a boost of all visual tokens (SL1), and boosts of the tokens chosen for another question or at
+random (SL2). \textbf{SL1 and SL2 hold in no model} (\cref{tab:self}), and nothing is gained on AMBER. For missed objects the chosen tokens lie on the object more often
 than chance, but most lie elsewhere. The small development gains (\res{all}{selfDevMin} to \res{all}{selfDevMax} points) did not replicate. Choosing the tokens without the box does not work with the two maps we tried.
 
 \begin{table*}[h]

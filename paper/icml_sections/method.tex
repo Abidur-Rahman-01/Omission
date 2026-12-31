@@ -3,7 +3,7 @@
 \begin{table*}[t]
 \centering\small
 \setlength{\tabcolsep}{5pt}
-\caption{Every rule at a glance, grouped by the question it addresses. Pre: the rule's spec has a git commit dated before its
+\caption{The main rules at a glance, grouped by the question they address; later controls and comparisons are in \cref{app:controls,app:self,app:vpfc,app:synth}. Pre: the rule's spec has a git commit dated before its
 scores (\checkmark); for the others the spec was written first but committed with the results. Outcomes count
 models (of 4 unless stated).}
 \label{tab:rules}
@@ -34,7 +34,7 @@ R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
 F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
 F2--F3 & Does answering from Q raise small-object recall at a development threshold? & yes, 4 of 4, overall FPR not higher & \checkmark \\
 K1 & Does Q recover the misses readable from their own tokens more often? & yes, but not beyond shared difficulty & \checkmark \\
-B1 & \ldots beyond the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
+B1 & Does Q beat the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
 B8, M1 & Does Q beat refitting the yes/no rows; is there evidence the answer cannot read? & refit matches Q; yes, \res{all}{nHOne} of 4 & \\
 B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
 \bottomrule
@@ -94,4 +94,4 @@ own language model as the reader. \textbf{R5} tests an escalation policy (\cref{
 fresh-image rules F1--F5 are given with their test in \cref{sec:readout}. A \emph{development threshold} is fixed on other images, so its FPR on the
 test images can differ and is reported; \emph{matched} FPR means that the threshold is set on the test's own absent objects, inside every resample. Because a probe that sees the asked
 category can learn which categories are usually present, we also report \emph{within-category} AUROC, which counts
-only (positive, negative) pairs of the same category and cannot be won by a category prior. \Cref{tab:rules} lists every rule and its outcome.
+only (positive, negative) pairs of the same category and cannot be won by a category prior. \Cref{tab:rules} lists the main rules and their outcomes.

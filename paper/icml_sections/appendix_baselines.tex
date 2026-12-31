@@ -337,7 +337,7 @@ above zero (none).}
 \label{app:leak}
 The rules, the question plans and the scoring procedure were fixed and time-stamped before any forward pass of these tests. One amendment, made after building the plan and before any forward,
 replaced the other-object control by the \emph{shifted footprint} as the primary control: another object from the
-same coverage bin exists for only 35\% of targets, so that control is not size-matched. The shifted footprint is the
+same coverage bin exists for only \res{all}{binMatched}\% of targets, so that control is not size-matched. The shifted footprint is the
 target's own cell set translated to another place in the image (same count and shape, no cell overlapping the
 target; for InternVL3-8B the tiles are translated together on the tile canvas and the thumbnail separately); it is
 scored against T's threshold, unchanged. Recomputed isolation margins reproduce T's exactly in every model (C0). The
