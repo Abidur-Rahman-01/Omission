@@ -1,0 +1,19 @@
+\begin{tabular}{llccccc}
+\toprule
+ & & \multicolumn{2}{c}{At matched false-positive rate} & \multicolumn{3}{c}{At the model's own threshold} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-7}
+Set & Question & recovered (\%) & gain over asking again & missed: ``yes'' (\%) & absent: ``yes'' (\%) & AUROC \\
+\midrule
+COCO (717) & asked again & 5.6 \scriptsize[2.9, 12.1] & -- & 4.2 \scriptsize[2.8, 5.7] & 12.3 \scriptsize[9.9, 14.8] & 68.8 \\
+ & coordinates of the object & 30.3 \scriptsize[24.5, 35.3] & \textbf{+24.7 \scriptsize[+17.1, +29.7]} & 15.9 \scriptsize[13.3, 18.7] & 7.4 \scriptsize[5.5, 9.4] & 70.1 \\
+ & coordinates elsewhere & 23.0 \scriptsize[18.0, 28.8] & -- & 9.3 \scriptsize[7.2, 11.6] & 5.6 \scriptsize[4.1, 7.3] & 65.7 \\
+ & outline on the object & 56.9 \scriptsize[48.8, 62.9] & \textbf{+51.3 \scriptsize[+40.8, +57.4]} & 53.4 \scriptsize[49.7, 57.2] & 11.7 \scriptsize[9.4, 14.2] & 82.3 \\
+ & outline elsewhere & 23.4 \scriptsize[17.3, 27.6] & -- & 5.4 \scriptsize[3.9, 7.2] & 3.6 \scriptsize[2.4, 5.0] & 61.7 \\
+\midrule
+POPE (68) & asked again & 1.5 \scriptsize[0.0, 14.9] & -- & 1.5 \scriptsize[0.0, 4.5] & 5.9 \scriptsize[1.4, 11.9] & 71.1 \\
+ & coordinates of the object & 36.8 \scriptsize[1.5, 48.5] & +35.3 \scriptsize[+0.0, +46.4] & 11.8 \scriptsize[4.5, 20.0] & 2.9 \scriptsize[0.0, 7.5] & 74.0 \\
+ & coordinates elsewhere & 14.7 \scriptsize[0.0, 37.3] & -- & 2.9 \scriptsize[0.0, 7.5] & 2.9 \scriptsize[0.0, 7.5] & 66.6 \\
+ & outline on the object & 38.2 \scriptsize[17.6, 60.0] & \textbf{+36.8 \scriptsize[+13.2, +57.6]} & 47.1 \scriptsize[35.3, 58.8] & 11.8 \scriptsize[4.4, 21.4] & 84.2 \\
+ & outline elsewhere & 13.2 \scriptsize[0.0, 28.8] & -- & 5.9 \scriptsize[1.4, 12.3] & 1.5 \scriptsize[0.0, 4.5] & 60.4 \\
+\bottomrule
+\end{tabular}

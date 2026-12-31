@@ -37,7 +37,7 @@ Bold: CI above zero.}
 \paragraph{What the read-out recovers.} Answering ``yes'' when $Q>\tau_Q$, with $\tau_Q$ set on the
 development set at the answer's FPR, recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qwen7b}{fRecall} and
 \res{internvl}{fRecall} points of small-object recall (F2) at the cost of one dot product per
-question (\cref{tab:fresh-main}). The realised FPR on the test images is no higher overall, but its make-up changes: it rises by
+question (\cref{tab:fresh-main}). Its recall exceeds GPT-6 Luna's, which had no such training, in \res{luna}{qBetter} of 4 models (\cref{tab:five}). The realised FPR on the test images is no higher overall, but its make-up changes: it rises by
 \res{all}{fprRandomMin} to \res{all}{fprRandomMax} points on random absent objects and falls on adversarial ones (\cref{tab:response-fpr}). It recovers misses that are readable from their own tokens (T) more often than others, by \res{all}{kOne}~\res{all}{kOneCI} points (K1), but
 most of this is shared difficulty: given the original margin, coverage and category, \res{all}{kAdjCat}~\res{all}{kAdjCatCI} points
 remain (post hoc, \cref{app:leak}), so K1 does not show that both tests find the same evidence. At the operating point, however, most of the recall gain is also available from recalibrating the

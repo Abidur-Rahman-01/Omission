@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+import om_luna_rows as luna
+
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {"llava": "LLaVA-1.5-7B", "qwen": "Qwen2.5-VL-3B", "qwen7b": "Qwen2.5-VL-7B", "internvl": "InternVL3-8B"}
 source, out = (Path(p) for p in sys.argv[1:3]) if len(sys.argv) > 2 else (ROOT / "outputs/omission/vpfc.json", ROOT / "paper/tables")
@@ -21,6 +23,7 @@ for m, name in NAMES.items():
     rows.append(" & ".join([name, *(f"{e['recall'][k]:.1f}" for k in ("unedited", "self", "tuned", "published")), cell(e["V1"]), cell(e["V2"]),
                             f"{e['V3']['misses_to_yes']:.1f}", f"{e['V3']['correct_no_to_yes']:.1f}", f"{e['V4']['region']:.0f} / {e['V4']['chance']:.0f}"]) + r" \\")
 rows[0] = r"\begin{tabular}{lccccccccc}"
+rows += luna.end([luna.row(f"{luna.recall('fresh4'):.1f}", *luna.dashes(8))])
 (out / "vpfc.tex").write_text("\n".join([*rows, r"\bottomrule", r"\end{tabular}", ""]), encoding="utf-8")
 
 calls = [e["holds"]["V1"] for e in d.values()]

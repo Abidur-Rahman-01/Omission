@@ -90,7 +90,7 @@ thresholds each score so that its false-positive rate on the evaluation set equa
 \centering\small
 \caption{B1--B4 levels (percent). B1: small-object recall at development thresholds (O at its own threshold 0).
 B2, B3: small-object recall at matched FPR. B4: AMBER recall, answer $\to$ Q at matched FPR, and Q minus answer
-within-category AUROC.}
+within-category AUROC. \lunadash}
 \label{tab:baselines-detail}
 \IfFileExists{tables/baselines_detail.tex}{\resizebox{\linewidth}{!}{\input{tables/baselines_detail}}}{\emph{pending}}
 \end{table}
@@ -147,7 +147,7 @@ non-COCO objects; and folds by object category, so that every test category is u
 \centering
 \includegraphics[width=0.62\linewidth]{readout_recall.pdf}
 \caption{Small-object recall on fresh images, every score thresholded at the answer's false-positive rate on those
-images. Answer + category prior is O+prior (B1). At matched FPR, VCD's recall is no higher than the answer's. The probe beats the
+images. Answer + category prior is O+prior (B1). At matched FPR, VCD's recall is no higher than the answer's. GPT-6 Luna: its answer only, at its own FPR of \res{luna}{freshFpr}\%. The probe beats the
 recalibrated answer clearly only in the two Qwen2.5-VL models.}
 \label{fig:readout}
 \end{figure}
@@ -278,6 +278,18 @@ for both masks together, without random cells. \textbf{A6}: on hits, margin drop
 random cells, CI above zero. A2 (harm to hits) and A5 (depth) are descriptive. A finding is general if it holds in at least three
 models. A second implementation that shares no scoring code reproduces every A1 and A4 estimate within 0.5 points.
 
+\begin{table*}[h]
+\centering\small
+\caption{In-context restoration. Share of in-view misses recovered when attention from the question to the object's tokens
+is boosted (A1), and gains in points over the unedited model and over the same edit on the footprint moved elsewhere.
+$\Delta$AUROC: misses against absent objects, minus the unedited model. A4: isolation by masking attention, with no null
+token. A3: question reads only the object, minus object shielded from the rest. Thresholds: matched false-positive
+rate under the same edit. Brackets: 95\% image-clustered CIs; bold: CI above zero. InternVL3-8B misses the fidelity rule
+(V0) by \res{internvl}{rVShort} points.}
+\label{tab:restore}
+\resizebox{\textwidth}{!}{\input{tables/restore}}
+\end{table*}
+
 \begin{table}[h]
 \centering\scriptsize
 \caption{Every edit of the restoration test: misses recovered (\%, 95\% CI) and hits kept (\%) at the matched false-positive rate.}
@@ -328,7 +340,7 @@ points on open questions in every model: these answers need the rest of the imag
 \begin{table}[h]
 \centering\scriptsize
 \caption{Restoration on VQA v2 questions (accuracy in \%, differences in points). Brackets: 95\% image-clustered CIs; bold: CI
-above zero (none).}
+above zero (none). GPT-6 Luna: unedited only, on the questions that all four models answered.}
 \label{tab:restore-vqa}
 \resizebox{\linewidth}{!}{\input{tables/restore_vqa}}
 \end{table}

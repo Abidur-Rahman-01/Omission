@@ -4,6 +4,8 @@
 """
 import json
 
+import om_luna_rows as luna
+
 from om_tables_review import MODELS, NAMES, ROOT, TAB, cell
 
 V = json.loads((ROOT / "outputs/omission/vqa.json").read_text(encoding="utf-8"))
@@ -60,6 +62,10 @@ for m in MODELS:
         acc = e["accuracy"]
         T.append(f"{NAMES[m] + f' ({a})' if kind == 'open' else ''} & {label} & {e['n']} & {acc['sham']:.1f} & {acc[f'boost:own:x{a}']:.1f} & "
                  f"{acc[f'boost:shift:x{a}']:.1f} & {cell(e['own_minus_sham'])} & {cell(e['own_minus_shift'])} & {cell(e['read_only_minus_sham'])} \\\\")
+v = luna.COMPARE["VQA v2"]
+T.append("\\midrule")
+for kind, label in (("open", "open"), ("count", "counting")):
+    T.append(f"{luna.NAME if kind == 'open' else ''} & {label} & {v[kind]} & {v['models']['luna'][kind + '_accuracy']['estimate']:.1f} & " + " & ".join(luna.dashes(5)) + " \\\\")
 (TAB / "restore_vqa.tex").write_text("\n".join(T + ["\\bottomrule", "\\end{tabular}"]) + "\n", encoding="utf-8")
 (TAB / "macros_vqa.tex").write_text("\n".join(M + ["\\makeatother"]) + "\n", encoding="utf-8")
 print("TABLES_VQA_COMPLETE")

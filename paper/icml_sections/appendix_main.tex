@@ -7,7 +7,7 @@ give every stage and configuration with its confidence intervals.
 \centering\small
 \caption{Image configurations. Tokens per image: median LLM visual tokens over all 5{,}182 study images (summed
 over passes). Tokens per object: median token coverage of COCO-annotated present objects. Out of view: share of
-those objects with less than 10\% of their area inside the model input.}
+those objects with less than 10\% of their area inside the model input. GPT-6 Luna: documented image patches, medians over the 500 POPE images and their present objects.}
 \label{tab:configs}
 \resizebox{\linewidth}{!}{\input{tables/configs}}
 \end{table}
@@ -32,7 +32,7 @@ Bold would mark a stage that meets R1; none does.}
 \begin{table}[h]
 \centering\small
 \caption{R3. Interventions against each default configuration: recall of the two smallest area fifths and FPR at
-margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3.}
+margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3. \lunadash}
 \label{tab:r3}
 \setlength{\tabcolsep}{9pt}
 \input{tables/r3_resolution}
@@ -58,7 +58,7 @@ from the default configuration's fit against the observed rate (with its CI).}
 \begin{table}[h]
 \centering\small
 \caption{R4. Misses of RePOPE-confirmed objects in each default configuration (share, 95\% CI), classified with the
-pre-registered encoder probe. InternVL3-8B misses only 19 objects, so its shares are imprecise.}
+pre-registered encoder probe. InternVL3-8B misses only 19 objects, so its shares are imprecise. \lunadash}
 \label{tab:r4}
 \resizebox{\linewidth}{!}{\input{tables/r4_taxonomy}}
 \end{table}
@@ -154,7 +154,7 @@ slightly.
 \begin{table}[h]
 \centering\small
 \caption{Captions (500 POPE images, greedy). CHAIR and object recall per configuration, slope of the omission trend
-on $\log_2(1+k)$, and the change from the cheaper to the richer configuration.}
+on $\log_2(1+k)$, and the change from the cheaper to the richer configuration. GPT-6 Luna's captions are cut to 256 tokens of the Qwen2.5 tokenizer.}
 \label{tab:captions}
 \IfFileExists{tables/captions.tex}{\resizebox{\linewidth}{!}{\input{tables/captions}}}{\emph{pending}}
 \end{table}
@@ -286,7 +286,7 @@ answer (AUROC points), within category and pooled. Brackets: 95\% image-clustere
 \centering\small
 \caption{Post hoc, fresh set: false-positive rate by negative type and recall over all positives, answer $\to$
 probe read-out Q (percent). Guessing from scene context would raise the false-positive rate on adversarial
-(co-occurring) negatives.}
+(co-occurring) negatives. \lunadash}
 \label{tab:fresh-posthoc}
 \IfFileExists{tables/fresh_posthoc.tex}{\resizebox{\linewidth}{!}{\input{tables/fresh_posthoc}}}{\emph{pending}}
 \end{table}
@@ -295,7 +295,7 @@ probe read-out Q (percent). Guessing from scene context would raise the false-po
 \centering\small
 \caption{Realised false-positive rates on the fresh images (post hoc). Q answers ``yes'' above its development threshold, the
 answer at margin $>0$. Right: small-object recall at that threshold, and with Q's threshold set to the answer's realised FPR on the test
-images inside every resample. Brackets: 95\% image-clustered CIs; bold: CI above zero, which for an FPR is a cost.}
+images inside every resample. Brackets: 95\% image-clustered CIs; bold: CI above zero, which for an FPR is a cost. \lunadash}
 \label{tab:response-fpr}
 \resizebox{\textwidth}{!}{\input{tables/response_fpr}}
 \end{table*}
@@ -336,7 +336,7 @@ than chance, but most lie elsewhere. The small development gains (\res{all}{self
 
 \begin{table*}[h]
 \centering\small
-\caption{Self-located boost on 500 new images (3,000 questions) at matched FPR, and on AMBER. Differences in recall (points) with 95\% image-clustered CIs.}
+\caption{Self-located boost on 500 new images (3,000 questions) at matched FPR, and on AMBER. Differences in recall (points) with 95\% image-clustered CIs. GPT-6 Luna: recall at its own threshold only.}
 \label{tab:self}
 \resizebox{\textwidth}{!}{\input{tables/self_boost}}
 \end{table*}
@@ -355,7 +355,7 @@ reimplementation does not show that the original fails on its own benchmarks.
 
 \begin{table*}[h]
 \centering\small
-\caption{Self-located boost and our reimplementation of VPFC on 500 new images (3,000 questions). Differences with 95\% image-clustered CIs.}
+\caption{Self-located boost and our reimplementation of VPFC on 500 new images (3,000 questions). Differences with 95\% image-clustered CIs. GPT-6 Luna: recall at its own threshold only.}
 \label{tab:vpfc}
 \resizebox{\textwidth}{!}{\input{tables/vpfc}}
 \end{table*}
@@ -376,7 +376,7 @@ foreign backgrounds; and the encoder sees an enlarged picture at another scale, 
 
 \begin{table*}[h]
 \centering\small
-\caption{Pasted objects: reduction in the miss rate (points) with 95\% item-clustered CIs, 300 items. S2 compares equal token counts on the object.}
+\caption{Pasted objects: reduction in the miss rate (points) with 95\% item-clustered CIs, 300 items. S2 compares equal token counts on the object. GPT-6 Luna gives answers, not scores, so only its own threshold exists (last column).}
 \label{tab:synth}
 \resizebox{\textwidth}{!}{\input{tables/synth}}
 \end{table*}
@@ -393,7 +393,7 @@ a common slope is rejected once SmolVLM is added.
 \begin{table}[h]
 \centering\small
 \caption{Adequacy of the coverage curve. Quadratic term with 95\% image-clustered CI; absolute gap between predicted and observed miss rate
-over ten bins (points); bootstrap $p$ of the fit; held-out log-loss.}
+over ten bins (points); bootstrap $p$ of the fit; held-out log-loss. GPT-6 Luna was added later and is not among the ten fits of the text.}
 \label{tab:response-fit}
 \resizebox{\linewidth}{!}{\input{tables/response_fit}}
 \end{table}
@@ -449,7 +449,7 @@ from saying ``yes'' more often: with each open model's threshold moved to Luna's
 \res{compare}{qwen7bMatched} (-7B) and \res{compare}{internvlMatched} points (InternVL3-8B).
 
 \textbf{Limits.} VQA v2 scoring needs almost the annotators' wording, and Luna answers in longer phrases (``A black wetsuit'' for ``wetsuit''): of its \res{compare}{zero} open answers that score zero, \res{compare}{zeroWord}
-share a word with an annotator's answer. The VQA column should not be read as a difference in what the models see. The images may be in any model's training data, and Luna's size and image processing are not public,
+share a word with an annotator's answer. The VQA column should not be read as a difference in what the models see. The images may be in any model's training data, and Luna's size and training are not public,
 so we name no cause for any difference. Two choices were made after answers had been obtained: the smallest fifth on POPE is taken over objects with a COCO box, as elsewhere in this paper, and
 SmolVLM and Idefics3-8B, planned as additional models, were dropped before their answers were complete. On POPE, the only set they had finished, neither differed clearly from Luna.
 
@@ -466,6 +466,81 @@ SmolVLM and Idefics3-8B, planned as additional models, were dropped before their
 \label{tab:compare-errors}
 \resizebox{\textwidth}{!}{\input{tables/compare_errors}}
 \end{table*}
+
+\section{Does GPT-6 Luna fail to use evidence it has?}
+\label{app:use}
+This is the paper's main question, asked of a closed model. Its API returns neither attention nor hidden states, so the boost, the probes and token isolation cannot be run, and nothing here measures its attention or its
+representations. One step can be observed: with reasoning effort \texttt{none} the API gives the probability of the answer token, from which we form the yes-minus-no score. The rules were committed before any test answer.
+
+\textbf{Design.} Luna answered all 12{,}000 questions about the 2{,}000 images of A1's test, and POPE. It missed \res{luna}{useMissed} present objects on COCO; \res{luna}{useN} have room for an equal region elsewhere. Each gets an absent object of the same image,
+drawn whatever Luna had answered. We then ask again; state the object's box in the question (``Look at the region [\ldots] in pixels''), which leaves the image unchanged; state an equal box elsewhere; or draw a thin red outline outside the box, on the object or elsewhere. As in A1, each arm's
+threshold is set on the absent objects in that arm, at the false-positive rate of the first answers. \textbf{U1}: directing to the object recovers at least 10 points more than asking again and than directing elsewhere, CIs above zero; coordinates are the primary test, the outline the secondary one.
+The wording of the coordinates was chosen between two on other images.
+
+\textbf{Results} (\cref{tab:luna-use,fig:five}). \textbf{With coordinates U1 fails}: the gain over asking again is \res{luna}{useCueMinusAgain} points, but only \res{luna}{useCueMinusElse} over coordinates elsewhere, so most of it does not depend on the place. \textbf{With the outline U1 holds}: \res{luna}{useLineMinusAgain} and
+\res{luna}{useLineMinusElse}. At Luna's own threshold the outline turns \res{luna}{useLineYes}\% of misses into ``yes'', against \res{luna}{useAgainYes}\% when asked again and \res{luna}{useLineElseYes}\% with an outline elsewhere, while absent objects get ``yes'' \res{luna}{useLineAbsent}\% of the time, as when asked again (\res{luna}{useAgainAbsent}\%).
+\textbf{Decision step (U3).} Coordinates do not separate missed from absent objects better than asking again (AUROC \res{luna}{useCueMinusAgainAuc}), so U3 fails; the outline does (\res{luna}{useLineMinusAgainAuc}).
+\textbf{Evidence available (U2).} Asked to find the object it had denied, Luna puts a box in the right place in \res{luna}{useFindlocated}\% of cases (chance \res{luna}{useFindchance}\%), so U2 holds; it also ``finds'' \res{luna}{useFindfoundabsent}\% of the absent objects. On POPE (\res{luna}{usePN} misses) the verdicts are the same, with wide intervals.
+
+\textbf{Reading.} The outline leaves the object's own pixels as they were and still recovers more than half of the misses, so many of these objects are recognisable to Luna and not reported. But a drawn line changes the picture around the object, and a model may treat marked regions in a special way. By the rule we fixed in advance we therefore do not count Luna as a fifth
+model that shows the effect. \Cref{fig:luna-examples} shows examples.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.86\linewidth]{five_models.pdf}
+\caption{Misses recovered at a matched false-positive rate when a model is directed to the object, elsewhere, or not at all (bars: 95\% image-clustered CIs). Left of the line attention is edited inside the model; right of it only the question or the picture can be changed.}
+\label{fig:five}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{GPT-6 Luna directed to its own misses (number of misses in parentheses; 95\% image-clustered CIs; bold: CI above zero). AUROC: missed against absent objects.}
+\label{tab:luna-use}
+\resizebox{\linewidth}{!}{\input{tables/luna_use}}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{luna_examples.pdf}
+\caption{Objects that GPT-6 Luna denied twice, with the outline it was then shown (crops for display; it saw whole images). Taken in a random order from COCO misses in images without people that an outline elsewhere did not change: the first four that the outline recovered and the first two that it did not.}
+\label{fig:luna-examples}
+\end{figure}
+
+\FloatBarrier
+\section{Can GPT-6 Luna find what the open models omit?}
+\label{app:find}
+Here none of our edits is used; Luna is simply asked (rules J1--J3, committed before the answers of J2 and J3).
+
+\textbf{Asked by name.} On POPE and our 2{,}500 COCO images Luna says ``yes'' to \res{luna}{plainFindsMin}--\res{luna}{plainFindsMax}\% of the objects an open model missed (\cref{tab:luna-find}). Any second model looks good on objects chosen because the first one missed them: the open models in turn find \res{luna}{theyFindMin}--\res{luna}{theyFindMax}\% of Luna's misses.
+\textbf{Asked to point.} The centre of its box falls on the object for \res{luna}{boxFindsMin}--\res{luna}{boxFindsMax}\% of these misses, far above chance, but our bar of more than half is met for \res{luna}{boxHolds} of 4 models only, so \textbf{we do not claim that Luna finds the omissions in general}. Of the objects that all four models missed it locates \res{luna}{boxAll}\%, and of those that all four found, \res{luna}{boxHits}\%.
+It also claims to find \res{luna}{boxAbsent}\% of absent objects.
+\textbf{Asked for the omission.} Shown a POPE image with an open model's description and asked what the description leaves out, Luna names \res{luna}{omitMin}--\res{luna}{omitMax}\% of the annotated objects that are missing (\cref{tab:luna-omit}). This is \res{luna}{omitGainMin} to \res{luna}{omitGainMax} points more than its own description of the image mentions, a gain for \res{luna}{omitHolds} of 4 models; \res{luna}{omitRightMin}--\res{luna}{omitRightMax}\% of the COCO objects it names are in the image.
+
+\begin{table}[h]
+\centering\small
+\caption{GPT-6 Luna on objects that an open model missed (\%, 95\% image-clustered CIs). Right place: the centre of its box lies in a box of the object. Chance: share of the image that the object covers.}
+\label{tab:luna-find}
+\resizebox{\linewidth}{!}{\input{tables/luna_find}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{GPT-6 Luna asked which visible objects a description leaves out (500 POPE images; COCO objects matched with the CHAIR lists).}
+\label{tab:luna-omit}
+\resizebox{\linewidth}{!}{\input{tables/luna_omit}}
+\end{table}
+
+\FloatBarrier
+\section{GPT-6 Luna in the other tests}
+\label{app:lunacover}
+\textbf{Which tests it can take.} Luna's rows appear in every table whose test needs only answers. Probes (R1, R4, F1--F5, B1--B10), attention edits and token isolation (A1--A6, T, C, N, O, X), AUROC over all questions and escalation (R5) need scores or internals that its API does not return at the settings used there; those entries are marked ``--'' or the model is left out.
+
+\textbf{Coverage.} OpenAI documents that images are covered by $32{\times}32$-pixel patches, without enlarging, up to 2{,}500 per image\footnote{\url{https://developers.openai.com/api/docs/guides/images-vision}}. The page describes the model family and does not list GPT-6 Luna by name, so we checked it: when the same question is asked at two resolutions, the billed tokens change by exactly the documented amount, within one token, for every question.
+We asked all POPE questions again at $\times0.5$ and $\times2$. The slopes of misses on $\log_2(1+k)$ are \res{luna}{covHalf} ($\times0.5$), \res{luna}{covBase} (native) and \res{luna}{covHigh} ($\times2$), so R2's rule holds in all three (\cref{fig:law,tab:r2}), and a common slope with the four open models is not rejected ($p=\res{luna}{covSlopeP}$). The curve is a poorer summary than for the open models: at native resolution its
+fit is rejected (\cref{tab:response-fit}); for example, Luna misses \res{luna}{covBigMiss}\% of the \res{luna}{covBigN} objects that cover more than 256 patches.
+
+\textbf{Resolution.} At $\times2$ recall of the two smallest fifths rises by \res{luna}{resRecallHigh} points and the false-positive rate changes by \res{luna}{resFprHigh}: the only $\times2$ configuration that meets R3 (\cref{tab:r3}). \textbf{Pasted objects.} At its own threshold, more tokens on the same picture reduce Luna's misses by \res{luna}{synOne} points and more detail by \res{luna}{synThree}; relative size has no clear effect (\res{luna}{synTwo}).
+\textbf{Captions.} Its descriptions omit objects along the same trend (\cref{tab:captions}).
 
 \section{Pre-registration and amendments}
 \label{app:amendments}

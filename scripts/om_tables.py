@@ -17,6 +17,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import numpy as np
 
+import om_luna_rows as luna
+
 OUT = ROOT / "outputs/omission"
 TABLES = ROOT / "paper/tables"
 MODELS = ["llava", "qwen", "qwen7b", "internvl"]
@@ -31,6 +33,8 @@ DESCRIPTION = {
     ("qwen", "high"): r"native resolution $\times2$ (cap 4096 tokens)",
     ("internvl", "low"): r"one $448{\times}448$ view", ("internvl", "base"): "HF default: up to 12 tiles + thumbnail",
 }
+DESCRIPTION |= {("luna", "half"): r"native resolution $\times0.5$", ("luna", "base"): r"native resolution, $32{\times}32$-pixel patches",
+                ("luna", "high"): r"native resolution $\times2$"}
 for c in ("half", "base", "high"):
     DESCRIPTION[("qwen7b", c)] = DESCRIPTION[("qwen", c)]
 
@@ -70,6 +74,10 @@ def table_configs():
         rows.append(r"\midrule")
     if not rows:
         return
+    cover = luna.R
+    for c in luna.CONFIGS:
+        rows.append(f"{luna.NAME} & {CFG[c]} & {DESCRIPTION[('luna', c)]} & {cover['patches_per_image'][c]:.0f} & {cover['R2'][c]['median_tokens']:.0f} & -- \\\\")
+    rows.append(r"\midrule")
     write("configs", [r"\begin{tabular}{llp{5.2cm}rrr}", r"\toprule",
                       r"Model & Config & Image $\to$ tokens & Tokens / image & Tokens / object & Out of view (\%) \\",
                       r"\midrule", *rows[:-1], r"\bottomrule", r"\end{tabular}"])
@@ -110,6 +118,14 @@ def table_r2(A, uni):
                          f"{t['slope']:+.2f} \\scriptsize[{t['slope_lo']:+.2f}, {t['slope_hi']:+.2f}] & "
                          f"{t['loglik'] - ar['loglik']:+.1f} & {pred} \\\\")
         lines.append(r"\midrule")
+    for c in luna.CONFIGS:
+        e, oos = luna.R["R2"][c], luna.R["out_of_sample"].get(c)
+        t, ar = e["tokens_law"], e["area_law"]
+        pred = (f"{oos['predicted_miss_rate']:.1f} / {oos['observed']['estimate']:.1f} "
+                f"\\scriptsize[{oos['observed']['lo']:.1f}, {oos['observed']['hi']:.1f}]") if oos else "--"
+        lines.append(f"{luna.NAME if c == 'half' else ''} & {CFG[c]} & {t['n']} & {t['miss_rate']:.1f} & {t['slope']:+.2f} "
+                     f"\\scriptsize[{t['slope_lo']:+.2f}, {t['slope_hi']:+.2f}] & {t['loglik'] - ar['loglik']:+.1f} & {pred} \\\\")
+    lines.append(r"\midrule")
     lines[-1] = r"\bottomrule"
     write("r2_law", lines + [r"\end{tabular}"])
     if uni:
@@ -136,6 +152,9 @@ def table_r3(A):
             lines.append(f"{NAMES[m] if k == 0 else ''} & {CFG[c]} & {bold_if(ci(e['recall_q1q2']['delta']), e['repairs_omissions'])} & "
                          f"{ci(e['fpr']['delta'])} & {ci(e['auroc_repope_all']['delta'], 2)} & {ci(e['auroc_dashb']['delta'], 2)} \\\\")
         lines.append(r"\midrule")
+    for c, e in luna.R["R3"].items():
+        lines.append(f"{luna.NAME if c == 'half' else ''} & {CFG[c]} & {bold_if(ci(e['recall_q1q2']), e['repairs_omissions'])} & {ci(e['fpr'])} & -- & -- \\\\")
+    lines.append(r"\midrule")
     lines[-1] = r"\bottomrule"
     write("r3_resolution", lines + [r"\end{tabular}"])
 
@@ -149,6 +168,7 @@ def table_r4(A):
             continue
         cell = lambda k: f"{cl[k]['share']['estimate']:.0f}\\% \\scriptsize[{cl[k]['share']['lo']:.0f}, {cl[k]['share']['hi']:.0f}]"
         lines.append(f"{NAMES[m]} & {a['R4']['n_true_misses']} & {cell('out_of_view')} & {cell('not_encoded')} & {cell('lost_downstream')} \\\\")
+    lines += luna.end([luna.row(str(round(luna.R["R2"]["base"]["tokens_law"]["miss_rate"] * luna.R["R2"]["base"]["n"] / 100)), *luna.dashes(3))])
     write("r4_taxonomy", lines + [r"\bottomrule", r"\end{tabular}"])
 
 
@@ -194,6 +214,12 @@ def table_captions(C):
                          f"{e['object_recall']:.1f} & {law['slope']:+.2f} \\scriptsize[{law['slope_lo']:+.2f}, {law['slope_hi']:+.2f}] \\\\")
         lines.append(f" & $\\Delta$ & & {ci(d['CHAIR_i'], 2)} & {ci(d['object_recall'])} & \\\\")
         lines.append(r"\midrule")
+    K = luna.R["captions"]
+    for c in ("base", "high"):
+        e, law = K[c], K[c]["omission_law"]
+        lines.append(f"{luna.NAME if c == 'base' else ''} & {CFG[c]} & {e['CHAIR_s']:.1f} & {e['CHAIR_i']:.2f} & {e['object_recall']:.1f} & "
+                     f"{law['slope']:+.2f} \\scriptsize[{law['slope_lo']:+.2f}, {law['slope_hi']:+.2f}] \\\\")
+    lines += [f" & $\\Delta$ & & {ci(K['delta']['CHAIR_i'], 2)} & {ci(K['delta']['object_recall'])} & \\\\", r"\midrule"]
     lines[-1] = r"\bottomrule"
     write("captions", lines + [r"\end{tabular}"])
 
@@ -346,6 +372,9 @@ def table_review(A):
                 cell = lambda d: f"{d['O']:.1f} $\\to$ {d['Q']:.1f}"
                 lines.append(f"{NAMES[m]} & " + " & ".join(cell(p["fpr_by_negative_type"][k]) for k in
                                                          ("random", "popular", "adversarial")) + f" & {cell(p['recall_all'])} \\\\")
+            only = lambda v: f"{v:.1f} $\\to$ --"
+            q = luna.R["fresh"]
+            lines += luna.end([luna.row(*(only(q["fpr"][k]) for k in ("random", "popular", "adversarial")), only(q["recall_all"]))])
             write("fresh_posthoc", lines + [r"\bottomrule", r"\end{tabular}"])
         enc = [m for m in MODELS if m in F and "encoder" in F[m]]
         if enc:

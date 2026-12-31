@@ -154,6 +154,8 @@ def main():
         "\\cmidrule(lr){3-4}\\cmidrule(lr){6-7}\n"
         "Model & Q $-$ O+prior & native $\\Delta$rec / $\\Delta$FPR & Q $-$ VCD & Q$_2$ $-$ O$_2$ & Q $-$ O, all & Q $-$ O, non-COCO \\\\\n"
         "\\midrule\n" + "\n".join(main_rows) + "\n\\bottomrule\n\\end{tabular}\n", encoding="utf-8")
+    import om_luna_rows as luna  # only the answer at its own threshold exists for Luna
+    detail_rows += luna.end([luna.row(f"{luna.R['fresh']['recall_small']:.1f}", *luna.dashes(9))])
     (out / "baselines_detail.tex").write_text(
         "\\begin{tabular}{lcccccccccc}\n\\toprule\n"
         " & \\multicolumn{3}{c}{B1 (dev thresholds)} & \\multicolumn{2}{c}{B2 (matched FPR)} & \\multicolumn{2}{c}{B3 (matched FPR)} "

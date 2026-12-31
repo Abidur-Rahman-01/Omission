@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 STAMP = (2027, 1, 1, 0, 0, 0)
-IDENTIFYING = re.compile(rb"khaled|zinnurine|abidur|sadik|ruet|nahiduzzaman|rajshahi|rmit|USERAS|@gmail|\.ac\.bd", re.IGNORECASE)
+IDENTIFYING = re.compile(rb"khaled|zinnurine|abidur|sadik|ruet|nahiduzzaman|rajshahi|(?<![a-z])rmit|USERAS|@gmail|\.ac\.bd", re.IGNORECASE)
 # The submission sources keep the anonymous author block that the template prints in review mode.
 ANON_AUTHORS = (b"    \\icmlauthor{Anonymous Authors}{anon}\n  \\end{icmlauthorlist}\n"
                 b"  \\icmlaffiliation{anon}{Anonymous Institution}\n"
@@ -44,6 +44,7 @@ SUPPLEMENT_GLOBS = [
     *(f"outputs/omission/{d}/*/{s}_{f}" for d in ("restore", "vqa", "controls") for s in ("dev", "test") for f in ("plan.json", "results.jsonl", "margins.jsonl")),
     *(f"outputs/omission/{d}/*.json{l}" for d in ("self", "synth", "synth/v2", "vpfc") for l in ("", "l")),
     "outputs/omission/frontier/*/*.json", "outputs/omission/frontier/*/*.jsonl",
+    *(f"outputs/omission/{d}/*.json{l}" for d in ("luna_cover", "luna_find", "luna_use") for l in ("", "l")),
     "outputs/omission/compare/results.json", "outputs/omission/compare/luna_*.jsonl",
     "outputs/readback/*/results.json", "outputs/readback/*/test_scores.npz", "outputs/rethink/*/scores/*.jsonl",
 ]
@@ -78,6 +79,8 @@ Pasted objects (S0-S4):          python scripts/om_synth.py, then python scripts
 VPFC reimplementation (V0-V4):   python scripts/om_vpfc.py gpu|choose|eval
 GPT-6 Luna and label check:      python scripts/om_frontier.py run|eval (OpenAI key), then om_frontier_verify.py, om_tables_frontier.py
 GPT-6 Luna on every test set:    python scripts/om_compare.py run|eval, then om_compare_verify.py, om_tables_compare.py
+GPT-6 Luna, coverage/omissions/use: python scripts/om_luna_cover.py, om_luna_find.py, om_luna_use.py (run, eval), then om_luna_cover_verify.py,
+                                 om_luna_use_verify.py, om_tables_luna.py, om_fig_luna.py, om_fig_coverage.py
 Review re-analyses (H1-H4):      results/omission/review/response, tables: om_tables_response.py
 Re-run the read-out controls:    python scripts/om_baselines_gpu.py --model qwen  (GPU)  then
                                  python scripts/om_baselines_eval.py

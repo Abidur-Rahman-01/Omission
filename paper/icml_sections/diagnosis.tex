@@ -24,7 +24,7 @@ this is a causal test, not a method.
 
 The boost recovers \res{llava}{rBoost}, \res{qwen}{rBoost}, \res{qwen7b}{rBoost} and \res{internvl}{rBoost}\% of misses in
 LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B and InternVL3-8B, a gain of \res{all}{rGainMin}--\res{all}{rGainMax} points over
-the unedited model (A1 holds in \res{all}{nAOne} of 4, Holm-adjusted $p<0.001$; \cref{tab:restore}). It is specific:
+the unedited model (A1 holds in \res{all}{nAOne} of 4, Holm-adjusted $p<0.001$; \cref{tab:five,tab:restore}). It is specific:
 the same boost recovers \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% on the footprint moved elsewhere,
 \res{all}{rBoostRandMin}--\res{all}{rBoostRandMax}\% on as many random tokens and
 \res{all}{rBoostOtherMin}--\res{all}{rBoostOtherMax}\% on another object. It is not a bias towards ``yes'': at the model's own
@@ -37,6 +37,10 @@ below our 99\% fidelity rule (V0), so its result is supportive only. The other t
 our bar for a general finding. A1 also holds in a fifth and a sixth model from another family, SmolVLM and Idefics3-8B, which
 pass V0 and recover \res{smolvlm}{rBoost} and \res{idefics3}{rBoost}\% (\cref{app:restore-arch}).
 A1 also holds in \res{luna}{holdsAOne} of 4 on only the pairs whose labels GPT-6 Luna confirms blind (\cref{app:frontier}).
+
+\paragraph{A closed model gives a mixed answer.} GPT-6 Luna's API returns no attention or hidden states, so we direct it from outside (U1; \cref{app:use}). On \res{luna}{useN} of its
+misses, stating the object's coordinates in the question recovers \res{luna}{useCue}\%, against \res{luna}{useAgain}\% when asked again, but coordinates elsewhere recover \res{luna}{useCueElse}\%: the
+difference is below our 10-point bar and the primary rule fails. A red outline, our secondary test, recovers \res{luna}{useLine}\% against \res{luna}{useLineElse}\% elsewhere. As it changes the picture, this suggests, but does not show, the same failure.
 
 \paragraph{The evidence loses a competition when the question reads the image.} Two edits separate the ways in which
 context could hide an object. If the question may read no visual token but the object's, \res{all}{rReadMin}--\res{all}{rReadMax}\% of
@@ -55,14 +59,10 @@ helps in \res{all}{nGOne} of 4 models on open questions, where accuracy changes 
 
 \begin{table*}[t]
 \centering\small
-\caption{In-context restoration. Share of in-view misses recovered when attention from the question to the object's tokens
-is boosted (A1), and gains in points over the unedited model and over the same edit on the footprint moved elsewhere.
-$\Delta$AUROC: misses against absent objects, minus the unedited model. A4: isolation by masking attention, with no null
-token. A3: question reads only the object, minus object shielded from the rest. Thresholds: matched false-positive
-rate under the same edit. Brackets: 95\% image-clustered CIs; bold: CI above zero. InternVL3-8B misses the fidelity rule
-(V0) by \res{internvl}{rVShort} points.}
-\label{tab:restore}
-\resizebox{\textwidth}{!}{\input{tables/restore}}
+\caption{Five models directed to objects they had missed (recovered at matched false-positive rate). Open models: attention boost (A1; more in \cref{tab:restore}). GPT-6 Luna: coordinates in the question, or a red outline (U1; \cref{app:use}). \emph{Not}: unedited, or asked again. Right: 1{,}000 fresh images;
+Q was trained on 9{,}000 such questions with labels, Luna was not. Brackets: 95\% image-clustered CIs; bold: above zero; ``--'': not possible through Luna's API.}
+\label{tab:five}
+\resizebox{\textwidth}{!}{\input{tables/five}}
 \end{table*}
 
 \paragraph{Asking the model to read the object's own tokens.}
@@ -127,7 +127,7 @@ df~\uniSlopeDf, $p=\uniSlopeP$; post hoc, \cref{app:amendments}), whereas on rel
 (\cref{app:smolvlm}), follows the trend (slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}) but with a shallower slope,
 so a common slope is rejected for five models ($p=\res{all}{uniFiveSlopeP}$): how many tokens an object needs
 depends on how much each token compresses. Each model's default fit predicts the sign of every
-intervention's change in miss rate (\res{all}{nOos} of \res{all}{nOos}) and its size within the CI in \res{all}{nOosHolds}; extra tokens help less than predicted. In greedy captions, too, an object is less likely
+intervention's change in miss rate (\res{all}{nOos} of \res{all}{nOos}) and its size within the CI in \res{all}{nOosHolds}; extra tokens help less than predicted. GPT-6 Luna shows the trend at three resolutions (\cref{app:lunacover}). In greedy captions, too, an object is less likely
 to be left out the more tokens it covers (\res{all}{nCapLawHolds} of \res{all}{nCapLaw} configurations;
 \cref{app:chair}).
 
@@ -135,11 +135,11 @@ to be left out the more tokens it covers (\res{all}{nCapLawHolds} of \res{all}{n
 \centering
 \includegraphics[width=\textwidth]{coverage_law.pdf}
 \caption{Miss rate of RePOPE-confirmed objects against token coverage $k$, per configuration (points: binned rates;
-lines: logistic fits on $\log_2(1+k)$).}
+lines: logistic fits on $\log_2(1+k)$). GPT-6 Luna: documented image patches.}
 \label{fig:law}
 \end{figure*}
 
-\paragraph{More tokens are not a free fix.}
+\paragraph{More tokens are rarely a free fix.}
 \label{sec:r3}
 \label{sec:more-tokens}
 R3 changes the image-to-token configuration within a model (\cref{tab:r3}). This changes coverage together with
@@ -148,10 +148,10 @@ relative size and detail held fixed, by \res{all}{sTokensMin} to \res{all}{sToke
 smallest area fifths drops by \res{qwen}{recall@half}~\res{qwen}{recall@halfCI} points for Qwen2.5-VL-3B and
 \res{qwen7b}{recall@half}~\res{qwen7b}{recall@halfCI} for the 7B model while the FPR does not move; one tile instead
 of InternVL3's tiling costs \res{internvl}{recall@low}~\res{internvl}{recall@lowCI}. Adding tokens raises recall,
-but the one configuration that repairs omissions under R3 pays for it: LLaVA-1.5 with $2{\times}2$ tiles recovers
+but the one open-model configuration that repairs omissions under R3 pays for it: LLaVA-1.5 with $2{\times}2$ tiles recovers
 \res{llava}{recall@tiles}~\res{llava}{recall@tilesCI} points of small-object recall and raises the FPR by
 \res{llava}{fpr@tiles}~\res{llava}{fpr@tilesCI}; Qwen2.5-VL at $\times2$ gains less than the 5-point bar
-(\res{qwen}{recall@high}, \res{qwen7b}{recall@high}) and loses DASH-B AUROC. The one free fix is undoing a default:
+(\res{qwen}{recall@high}, \res{qwen7b}{recall@high}) and loses DASH-B AUROC. GPT-6 Luna at $\times2$ is an exception (\res{luna}{resRecallHigh}, FPR \res{luna}{resFprHigh}). Another free fix is undoing a default:
 the Hugging Face LLaVA-1.5 processor centre-crops, which removes the objects behind \res{llava}{outofview}\% of that
 model's misses, and padding instead recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} points at no FPR cost.\label{sec:r5}
 Spending the rich view only where the cheap margin is uncertain (R5, \cref{app:ebr}) works in \res{all}{nEbrWorks} of

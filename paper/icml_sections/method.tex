@@ -2,17 +2,19 @@
 \label{sec:method}
 \begin{table*}[t]
 \centering\small
-\setlength{\tabcolsep}{5pt}
+\setlength{\tabcolsep}{4pt}
 \caption{The main rules at a glance, grouped by the question they address; later controls and comparisons are in \cref{app:controls,app:self,app:vpfc,app:synth,app:frontier}. Pre: the rule's spec has a git commit dated before its
 scores (\checkmark); for the others the spec was written first but committed with the results. Outcomes count
 models (of 4 unless stated).}
 \label{tab:rules}
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.46\textwidth}>{\raggedright\arraybackslash}p{0.33\textwidth}c@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.53\textwidth}>{\raggedright\arraybackslash}p{0.365\textwidth}c@{}}
 \toprule
 Rule & Question & Outcome & Pre \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{Are missed objects still readable, and where are they lost?}} \\
 A1 & Does boosting attention to a missed object recover it in the full image? & yes, \res{all}{nAOne} of 4 (one misses V0); also 2 further & \checkmark \\
+U1 & Does directing GPT-6 Luna to a missed object recover it? & coordinates: no; outline (secondary): yes & \checkmark \\
 A3 & Is it hidden at reading, or by mixing among visual tokens? & at reading, \res{all}{nAThreeRead} of 4 & \checkmark \\
 A4, A6 & Is it readable in isolation without a null; are its tokens needed for hits? & yes, \res{all}{nAFour}, \res{all}{nASix} of 4 & \checkmark \\
 G1, G2 & Does the boost also improve open and counting answers? & no, \res{all}{nGOne} and \res{all}{nGTwo} of 4 & \checkmark \\
@@ -26,8 +28,8 @@ F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3
 R4 & Is each miss cropped, not encoded or lost later? & probe: mostly cropped or not encoded & \checkmark \\
 \addlinespace
 \multicolumn{4}{@{}l}{\emph{Does token coverage predict which objects are missed?}} \\
-R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM & \checkmark \\
-R3 & Does more resolution repair omissions? & one configuration, with more false positives & \checkmark \\
+R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM, Luna & \checkmark \\
+R3 & Does more resolution repair omissions? & one, with more false positives; Luna $\times2$, without & \checkmark \\
 R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
 \addlinespace
 \multicolumn{4}{@{}l}{\emph{What does the read-out leave behind?}} \\
@@ -38,7 +40,7 @@ B1 & Does Q beat the answer recalibrated per category? & \res{all}{nB1} of 4 (Qw
 B8, M1 & Does Q beat refitting the yes/no rows; is there evidence the answer cannot read? & refit matches Q; yes, \res{all}{nHOne} of 4 & \\
 B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table*}
 
 
@@ -50,7 +52,7 @@ InternVL3-8B~\citep{chen2024internvl,chen2026revisiting} (dynamic $448{\times}44
 7--8B models run in LLM.int8~\citep{dettmers2022llmint8} with vision tower, projector and unembedding in bf16
 (a control on Qwen2.5-VL-3B is in \cref{app:int8}). A \emph{configuration} fixes how an image becomes tokens
 (\cref{tab:configs}); \texttt{base} is each model's Hugging Face default. The HF LLaVA-1.5 processor resizes the
-short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of its width (the original pads:\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}} \texttt{pad}); the HF InternVL3 processor tiles by default, so one tile is its intervention.
+short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of its width (the original pads:\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}} \texttt{pad}); the HF InternVL3 processor tiles by default, so one tile is its intervention. GPT-6 Luna (OpenAI API) joins every test that needs only answers (\cref{app:lunacover}).
 
 \paragraph{Data and labels.}
 Presence questions follow POPE~\citep{li2023pope}. Probes are fitted on 9{,}000 POPE-style questions about 1{,}500

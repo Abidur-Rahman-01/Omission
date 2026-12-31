@@ -1,6 +1,8 @@
 """Macros and tables for the re-analyses H1-H4 (outputs/omission/review/response).  .venv/Scripts/python.exe scripts/om_tables_response.py"""
 import json
 
+import om_luna_rows as luna
+
 from om_tables_review import MODELS, NAMES, ROOT, TAB, cell, sgn
 
 D = ROOT / "outputs/omission/review/response"
@@ -39,6 +41,7 @@ for m in MODELS:
     f, r = R["h4"][m]["fpr"], R["h4"][m]["recall_small"]
     T.append(f"{NAMES[m]} & " + " & ".join([f"{f['all']['answer']['estimate']:.1f} $\\to$ {f['all']['Q']['estimate']:.1f}"] + [cell(f[k]["difference"]) for k in ("all", "random", "adversarial")])
              + f" & {cell(r['dev_threshold'])} & {cell(r['test_matched'])} \\\\")
+T += luna.end([luna.row(f"{luna.R['fresh']['fpr']['all']:.1f} $\\to$ --", *luna.dashes(5))])
 (TAB / "response_fpr.tex").write_text("\n".join(T + ["\\bottomrule", "\\end{tabular}"]) + "\n", encoding="utf-8")
 
 label = {("llava", "base"): "base", ("llava", "pad"): "pad", "half": "$\\times0.5$", "high": "$\\times2$", "low": "1 tile", "base": "base"}
@@ -46,6 +49,10 @@ T = ["\\begin{tabular}{llccccc}", "\\toprule", "Model & Config & misses & quadra
 for m in MODELS:
     for i, (c, e) in enumerate(R["h3"][m].items()):
         T.append(f"{NAMES[m] if not i else ''} & {label.get((m, c), label.get(c, c))} & {e['misses']} & {cell(e['quadratic'], 2)} & {e['calibration_mean_gap']:.1f} / {e['calibration_max_gap']:.1f} & "
-                 f"{e['chi2_p']:.2f} & {e['cv_constant']:.3f} / {e['cv_logloss']:.3f} / {e['cv_logloss'] - e['cv_linear_minus_quadratic']:.3f} \\\\")
+                 f"{'$<$0.01' if e['chi2_p'] < 0.005 else format(e['chi2_p'], '.2f')} & {e['cv_constant']:.3f} / {e['cv_logloss']:.3f} / {e['cv_logloss'] - e['cv_linear_minus_quadratic']:.3f} \\\\")
+for i, c in enumerate(luna.CONFIGS):
+    e = luna.R["fit"][c]
+    T.append(f"{luna.NAME if not i else ''} & {label[c]} & {e['misses']} & {cell(e['quadratic'], 2)} & {e['calibration_mean_gap']:.1f} / {e['calibration_max_gap']:.1f} & "
+             f"{'$<$0.01' if e['chi2_p'] < 0.005 else format(e['chi2_p'], '.2f')} & {e['cv_constant']:.3f} / {e['cv_logloss']:.3f} / {e['cv_logloss'] - e['cv_linear_minus_quadratic']:.3f} \\\\")
 (TAB / "response_fit.tex").write_text("\n".join(T + ["\\bottomrule", "\\end{tabular}"]) + "\n", encoding="utf-8")
 print("TABLES_RESPONSE_COMPLETE")

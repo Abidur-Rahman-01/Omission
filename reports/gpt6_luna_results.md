@@ -124,3 +124,43 @@ Every model is scored on the same questions. The open models' saved answers were
 - Rules: `docs/superpowers/specs/2026-12-31-frontier-model.md`, `2026-12-29-luna-label-audit.md`
 - Comparison: `outputs/omission/compare/` (**not in git**; keep a backup)
 - Paper: appendices "GPT-6 Luna against the open models on every test set" and "A closed model, and a blind check of the labels", with one sentence in Section 4, two in Limitations, and the AI disclosure
+
+## 5. Is Luna failing to use evidence it has?
+
+Rules: `docs/superpowers/specs/2026-12-31-luna-evidence-use.md`. The API returns no attention and no hidden states, so **nothing here measures Luna's attention or representation**.
+We could only direct it from outside, and read its answer probability (its decision step).
+
+Of 717 COCO objects that Luna had missed, recovered at a matched false-positive rate:
+
+| How Luna was asked | Recovered (%) | Object minus elsewhere (points) |
+|---|---|---|
+| Asked again | 5.6 | - |
+| Coordinates of the object / of another place (primary) | 30.3 / 23.0 | +7.3 [+2.1, +11.7]: **below the 10-point bar, U1 fails** |
+| Red outline on the object / elsewhere (secondary) | 56.9 / 23.4 | +33.5 [+25.7, +40.5]: **U1 holds** |
+
+- The verdict is mixed. The paper does not count Luna as a fifth model that shows the effect.
+- Asked to find the object, Luna puts a box in the right place for 20.7% (chance 3.9%), but also "finds" 17.7% of absent objects.
+- Same verdicts on POPE (68 misses), with wide intervals.
+
+**Our read-out Q against Luna's answer on small objects** (Q was trained on 9,000 labelled questions, Luna was not):
+
+| Model | Q recall / false "yes" | Luna | Recall difference |
+|---|---|---|---|
+| LLaVA-1.5-7B | 72.7 / 5.7 | 70.8 / 10.4 | +1.8 [-2.1, +6.0] |
+| Qwen2.5-VL-3B | 80.0 / 4.4 | 70.8 / 10.4 | +9.2 [+5.4, +13.1] |
+| Qwen2.5-VL-7B | 81.0 / 3.8 | 70.8 / 10.4 | +10.2 [+6.6, +14.1] |
+| InternVL3-8B | 94.7 / 13.3 | 70.8 / 10.4 | +23.8 [+20.2, +27.8] |
+
+## 6. Can Luna find what the open models missed?
+
+Rules: `docs/superpowers/specs/2026-12-31-luna-find.md`. It puts a box on 55.2% (LLaVA), 45.2% (Qwen 3B), 45.8% (Qwen 7B) and 23.5% (InternVL3) of their misses.
+The bar was more than half, so this holds for 1 of 4 models: **not a general claim**. On objects all four missed: 18.8%. It also "finds" 22.5% of absent objects.
+Asked what a description leaves out, it names 22-38% of the missing objects, 5-10 points more than its own description mentions (4 of 4 models).
+
+## 7. Coverage, resolution, captions, pasted objects
+
+Rules: `docs/superpowers/specs/2026-12-31-luna-coverage.md`. The coverage trend holds at all three resolutions, but the logistic curve is rejected at native resolution (p < 0.01).
+Doubling the resolution adds +6.0 points [+2.9, +9.2] of small-object recall at no false-"yes" cost, which made us weaken "more tokens are not a free fix" to "rarely a free fix".
+
+Checks: `om_luna_cover_verify.py` 71 of 71, `om_luna_use_verify.py` 73 of 73 (sections 5 and 6; the "what is left out" numbers use a second word matcher and agree within 2 points).
+Total Luna spending over all runs: $6.07.
