@@ -1,70 +1,136 @@
-# Semantic causal pathway: where object evidence is lost in vision-language models
+# Omission
 
-This repository holds three connected studies of how vision-language models (VLMs) handle object presence, from
-pixels to the yes/no answer. Each one grew out of the result of the one before:
+**Missed but Still Readable: Vision-Language Models Lose Encoded Objects in Context**
 
-1. **FCCT / IRI reproduction.** An independent reconstruction of *Causal Tracing of Object Representations in
-   Large Vision Language Models* ([arXiv:2511.05923v3](https://arxiv.org/abs/2511.05923v3), AAAI 2026) on
-   LLaVA-1.5-7B. The tracing reproduces, but the hallucination-mitigation gain does not.
-2. **Evidence read-back and latent-knowledge audit.** Do VLMs encode object presence that the answer fails to
-   report, and can reading it back help? A pre-registered test on LLaVA-1.5-7B and Qwen2.5-VL-3B returns NO-GO,
-   which led to a label-corrected audit of the "model knows more than it says" claims.
-3. **Where omission is born** (the paper, branch `omission`). A pre-registered, stage-by-stage study of object
-   omission in four VLMs that use three different image front-ends.
+This repository holds the code, pre-registration specs and LaTeX source for a study of *object omission*: a
+vision-language model (VLM) answers "no" although the object is visible in the image.
 
-The protocols distinguish prespecified tests from exploratory analyses and amendments. The [Bangla code guide](docs/architecture_bn.md) follows all three studies from data preparation through caption evaluation.
+## The question
 
-## Headline results
+When a VLM denies a visible object, was the object never encoded, or was it encoded and then not used? The two cases
+need different fixes: more or better pixels in the first, a better way of reading the image in the second. An encoder
+probe cannot settle this, because a probe that fails may simply be a weak reader. So we test the model itself.
 
-### 1. FCCT / IRI reproduction ([docs/fcct_reproduction.md](docs/fcct_reproduction.md))
+We keep the image, every visual token and the question unchanged, and raise **only the attention that the question
+pays to the missed object's visual tokens**. The tokens are located with ground-truth COCO boxes.
 
-- **FCCT (paper Fig. 3): reproduced qualitatively.** Last-token MHSA peaks in the middle layers (L13–16). The MLP
-  shows a visual → textual → last-token progression. Hidden states shift from object-visual tokens (L0–10) to the
-  last token (L15–31).
-- **POPE baseline (paper Table 2, Regular): within 1 point on all six numbers.** Accuracy 83.47 / 82.03 / 79.90
-  vs. the paper's 83.29 / 81.88 / 78.96 (random / popular / adversarial).
-- **IRI gain: not reproduced at the paper's scale.** The paper's equations with raw RR weights give +0.1 to
-  +0.3 points (not significant). Order-1 weights (the paper's "w/o RRs") give +1.1 to +1.8 points (p < 0.003).
-  The paper reports about +6 points.
+## Main findings
 
-### 2. Evidence read-back and audit ([docs/readback.md](docs/readback.md))
+1. **Many missed objects are still readable.** The attention boost recovers 42–44% of in-view misses in the three
+   open models that pass the fidelity check (57% in InternVL3-8B, which narrowly fails it), against 0–3% without the
+   edit. The same boost on a same-shaped footprint elsewhere recovers 3–11%.
+2. **The rest of the image competes with the object.** Letting the question read only the object's tokens recovers
+   31–61% of misses. Stopping those tokens from reading the other visual tokens recovers only 1–5%.
+3. **Token coverage predicts misses.** The more visual tokens an object covers, the less likely it is to be missed, in
+   all 10 image configurations.
+4. **Part of the evidence reaches the last prompt token but is not read.** A linear probe there recovers small objects,
+   but it needs labels from the target domain, and per-category recalibration gets much of the same gain.
 
-- **Pre-registered verdict: NO-GO on both models.** The read-back method ERB-P adds +0.77 AUROC on adversarial
-  POPE, but +0.06 (LLaVA) and −0.00 (Qwen) under the corrected RePOPE labels. The rule required +2.0.
-- **Apparent gains are a benchmark prior.** On POPE's popular split, a classifier that sees only the object's
-  identity, never the image, reaches 86.2 AUROC.
-- **Fewer than half of POPE's "missed objects" are real misses** once RePOPE labels are applied.
-- **IRI-family interventions leave discrimination unchanged, and VCD lowers it.**
-- **The "encoded but disconnected" measurement is not diagnostic** once wrong-answer and label-error nulls are
-  added.
+This is a causal finding about yes/no presence questions. It is **not a repair**: the boost needs ground-truth boxes,
+and it does not carry over to open or counting VQA questions.
 
-### 3. Where omission is born ([docs/omission.md](docs/omission.md), [paper/](paper/))
+### Misses recovered at a matched false-positive rate
 
-Models: LLaVA-1.5-7B, Qwen2.5-VL-3B, Qwen2.5-VL-7B, InternVL3-8B. Results on POPE with RePOPE labels, plus DASH-B.
+| Model | Misses | No edit | Boost elsewhere | Boost on the object |
+|---|---:|---:|---:|---:|
+| LLaVA-1.5-7B | 460 | 0% | 3% | **42%** |
+| Qwen2.5-VL-3B | 485 | 1% | 5% | **44%** |
+| Qwen2.5-VL-7B | 483 | 1% | 3% | **43%** |
+| InternVL3-8B (fails fidelity check) | 209 | 3% | 11% | **57%** |
 
-| Rule | Verdict | Key evidence |
-|---|---|---|
-| R1 localisation | **No matched reader meets the R1 ranking criterion** | With matched supervision, every token stage ranks presence below the answer (encoder: −1.8 to −3.2 AUROC points). The last-token probe matches the answer within 0.5 points. |
-| R2 coverage law | **Holds in 10 of 10 configurations** | Miss probability falls log-linearly with the number of visual tokens on the object. One common slope fits all four front-ends (p = 0.34), but intercepts differ. On the same images, 3 of 6 transferred predictions fall inside the observed intervals. |
-| R3 resolution | **Paired view changes** | Halving Qwen's resolution cuts small-object recall by 15.3 (3B) and 14.6 (7B) points with FPR unchanged. LLaVA `tiles` adds +21.0 recall but +7.7 FPR. |
-| R4 taxonomy | **Visible and at or below the E threshold is the largest group** | For 37% of LLaVA misses, the centre crop retains less than 10% of the box mask. |
-| R5 method (EBR) | **Does not work, 0 of 4 models (reported as negative)** | Repaired misses and new false "yes" answers fall in the same uncertainty band. |
+SmolVLM and Idefics3-8B pass the fidelity check and each recover 40%.
 
-On 1,000 additional COCO images, the supervised final-prompt reader increases small-object recall by
-13.5, 17.5, 23.8 and 5.0 points in model order. Aggregate FPR falls while random-negative FPR rises
-for each model. Three models meet the within-category ranking criterion. The caption editor improves COCO
-recall by 6.4, 22.4 and 20.4 points for LLaVA and the two Qwen models. On AMBER the same comparison yields
-+12.5, −2.0 and −3.0 points. InternVL caption recovery and Woodpecker remain unreported.
+GPT-6 Luna, a closed model, can only be directed from outside. Stating the object's coordinates recovers 30% of its
+misses against 23% for another object's coordinates, below the 10-point gap set in advance, so the primary test fails.
+A red outline (secondary test) recovers 57% against 23%, but it changes the image, so it is only suggestive.
 
-The coverage law carries over to free-form captions (8 of 8 configurations). Rerunning the probes on a wider L2
-grid changes no R1 verdict.
+## Methodology
 
-## Branches
+```mermaid
+flowchart LR
+    V["V: image after<br>resize / crop / tile"] --> E["E: vision<br>encoder"]
+    E --> P["P: projector"]
+    P --> I["I: LLM image<br>tokens"]
+    I --> Q["Q: last prompt<br>token"]
+    Q --> O["O: yes / no<br>answer"]
+```
 
-| Branch | Content |
+### Models
+
+| Model | Image front end |
 |---|---|
-| `omission` | This branch: the FCCT / IRI reproduction, the read-back study and audit, the omission study and the paper |
-| `main` | FCCT / IRI reproduction, plus a separate evaluation matrix of the FCCT paper's tables (`bench.py`) that is not on this branch |
+| LLaVA-1.5-7B | CLIP encoder, fixed 336×336 input, 576 tokens |
+| Qwen2.5-VL-3B and 7B | Native resolution, one token per 28×28 pixels |
+| InternVL3-8B | Dynamic 448×448 tiles plus a thumbnail, 256 tokens per tile |
+
+The 7–8B models run in LLM.int8, with a bf16 control on Qwen2.5-VL-3B.
+
+### Data
+
+| Split | Content | Use |
+|---|---|---|
+| Probe training | 9,000 presence questions, 1,500 COCO val2014 images | Fit probes |
+| Development | 2,252 questions, 500 images | Select settings and thresholds |
+| POPE test, RePOPE labels | 500 images, 4,779 unique questions | Main test |
+| Fresh COCO | 1,000 new images (restoration uses 2,000 held-out images) | Pre-specified confirmation |
+| DASH-B | 2,682 verified questions | Transfer check |
+
+### Steps
+
+1. **Measure each miss.** The answer margin is the log-sum of the "yes" token logits minus that of the "no" tokens.
+2. **Token coverage `k`.** Push each object's box mask through the configuration's exact resize, crop and tiling, and
+   count the visual tokens it touches.
+3. **Stage probes.** Linear probes read presence at E, P, I and Q. Token stages use multi-instance pooling, so one
+   token can carry a small object. A probe only gives a lower bound on the evidence present.
+4. **Attention restoration (main test).** In every decoder layer, multiply the text-to-object attention weights by
+   α (16–64, fixed on separate images) before normalisation. A miss is recovered if its margin passes a threshold set
+   on absent objects that receive the same edit, at the unedited model's false-positive rate.
+5. **Controls.** The same footprint moved elsewhere, as many random tokens, another object's tokens, the object
+   erased from the image, and an unedited rerun that must repeat the saved answers (at least 99%).
+6. **Isolation.** Keep the object's tokens and replace all other visual tokens with those of a blank image. This shows
+   whether the object's tokens can support the answer on their own.
+7. **Read-out test.** A probe on the last prompt token is compared with the answer on small objects, within category,
+   on fresh images.
+
+Confidence intervals are 95% image-clustered paired bootstraps (2,000 resamples). Decision rules were committed
+before their tests were scored, and amendments are listed in the paper's appendix. Git commit order is the only
+evidence of timing; no external registry was used. The specs are in
+[docs/superpowers/specs](docs/superpowers/specs/).
+
+### Code for the main tests
+
+| Test | Scripts |
+|---|---|
+| Token geometry | `om_geometry.py` |
+| Attention restoration | `om_restore_plan.py`, `om_restore_gpu.py`, `om_restore_eval.py`, `om_restore_verify.py` |
+| Isolation | `om_w1_plan.py`, `om_w1_gpu.py`, `om_w1_eval.py` |
+| Read-out on fresh images | `om_data_fresh.py`, `om_fresh_eval.py` |
+| Read-out baselines and transfer | `om_baselines_gpu.py`, `om_baselines_eval.py` |
+| GPT-6 Luna evidence use | `om_luna_use.py` |
+
+All are in [scripts/](scripts/). Each file's header gives its command and the spec it follows.
+
+## Limitations
+
+- The restoration test uses ground-truth boxes, so it shows cause and gives no deployable gain.
+- Results cover yes/no presence questions; the coverage trend is measured on COCO only.
+- InternVL3-8B narrowly misses the fidelity rule (98.7% agreement), so its result is supportive only.
+- The read-out repair needs about a thousand labelled questions from the target domain.
+
+The full list is in the paper's limitations section. The manuscript is [paper/icml.tex](paper/icml.tex).
+
+## Earlier studies in this repository
+
+The omission study grew out of two earlier ones:
+
+- **FCCT / IRI reproduction** on LLaVA-1.5-7B ([docs/fcct_reproduction.md](docs/fcct_reproduction.md)). The causal
+  tracing reproduces qualitatively and the POPE baseline is within 1 point, but the mitigation gain does not
+  reproduce (+0.1 to +1.8 points against about +6 reported).
+- **Evidence read-back and latent-knowledge audit** ([docs/readback.md](docs/readback.md)). The pre-registered verdict
+  is NO-GO on both models, and fewer than half of POPE's "missed objects" are real misses under RePOPE labels.
+
+The first omission analyses (R1–R5) are described in [docs/omission.md](docs/omission.md). The
+[Bangla code guide](docs/architecture_bn.md) follows the code from data preparation through caption evaluation.
 
 ## Installation
 
@@ -110,7 +176,7 @@ tracing images (1,371 object questions) and 500 disjoint POPE images (9,000 ques
 The audit extension (`readback_claims.py`, `readback_dashb.py`, `readback_swaps.py`, `readback_eas.py`) and the
 decoding comparison (`rethink.py`) are described in `docs/readback.md`.
 
-### 3. Where omission is born
+### 3. Omission
 
 These are the original R1–R5 stages. For the fresh test and caption editor, follow the [code guide](docs/architecture_bn.md).
 
@@ -186,14 +252,3 @@ release/                      Packaged paper (zip)
 reports/, research_notes/     Novelty audit and related-work notes
 FCCT_IRI_paper.md             Reference text of the reproduced paper
 ```
-
-## Limitations
-
-- **Probe scope.** A negative comparison applies to the tested reader, training data and metric.
-- **Object presence on COCO only.** The coverage law needs COCO boxes and a spatial token grid, and the R1
-  comparison is run on POPE, where answer AUROC is already 96–99.
-- **Scale and setup.** Models are 3–8B, the 7–8B language backbones use LLM.int8, and the primary captions use greedy decoding.
-- **FCCT.** The original author subset, corruption details and evaluation artifacts are needed to justify an exact
-  reproduction claim.
-
-Details are in each study's document and in the paper's limitations section.
