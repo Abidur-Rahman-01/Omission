@@ -210,8 +210,7 @@ The packaging script writes two archives under release/.
 - icml2027_paper.zip includes the anonymized source, bibliography, style files, tables and figures.
 - icml2027_supplement.zip includes the anonymized code, tests, settings, pre-registration specs and derived results.
 
-`icml.tex` is a named preprint (authors shown, no line numbers): 12 pages of text and references, then the appendix. The packaging script switches its copy to ICML's
-anonymous review mode and leaves the named PDF out.
+`icml.tex` currently builds the anonymous review version. The built PDF is [paper/icml.pdf](paper/icml.pdf).
 
 Page breaks depend on the TeX engine and fonts. Check the page limit in the final build.
 
