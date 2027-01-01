@@ -1,284 +1,261 @@
-# FCCT / IRI reproduction and the R-FCCT reliability extension
+# Omission
 
-This repository contains three parts:
+**Missed but Still Readable: Vision-Language Models Lose Encoded Objects in Context**
 
-* **Part A, FCCT/IRI reproduction** (`fcct.py`, `src/fcct/`). An independent reconstruction of
-  *Causal Tracing of Object Representations in Large Vision Language Models: Mechanistic
-  Interpretability and Hallucination Mitigation* (Li et al., AAAI-26,
-  [arXiv:2511.05923v3](https://arxiv.org/abs/2511.05923v3)) on LLaVA-1.5-7B with COCO POPE. The
-  authors' repository is empty, so unpublished settings are reconstructed and documented.
-* **Part B, R-FCCT** (`rfcct.py`, `src/rfcct/`). An extension that leaves FCCT's definitions and
-  IRI's equations untouched. It addresses the limitations found in Part A: contrastive
-  (present + absent object) decision-margin tracing, stable causal layer selection, held-out
-  strength tuning, protocol-matched evaluation, and prior-shift controls.
-* **Part C, paper evaluation matrix** (`bench.py`, `src/bench/`). Every LLaVA-1.5-7B number in the
-  paper's Tables 1, 2, 3, 4, 6 and 7, measured with the official metric code (POPE parser, MME
-  acc + acc+, OPERA `chair.py`, MMHal `eval_gpt4.py`) for Regular, VCD, IRI and R-FCCT. Both
-  decoding protocols are run, because the paper does not state which one it used.
+This repository holds the code, pre-registration specs and LaTeX source for a study of *object omission*: a
+vision-language model (VLM) answers "no" although the object is visible in the image.
 
-**Read first:** [`docs/RESEARCH_REPORT.md`](docs/RESEARCH_REPORT.md) covers the paper's novelty,
-the reproduction verdict, the seven issues found, related peer-reviewed work, and the R-FCCT
-hypotheses with their failure criteria.
+## The question
 
-## Headline status
+When a VLM denies a visible object, was the object never encoded, or was it encoded and then not used? The two cases
+need different fixes: more or better pixels in the first, a better way of reading the image in the second. An encoder
+probe cannot settle this, because a probe that fails may simply be a weak reader. So we test the model itself.
 
-| | Result |
+We keep the image, every visual token and the question unchanged, and raise **only the attention that the question
+pays to the missed object's visual tokens**. The tokens are located with ground-truth COCO boxes.
+
+## Main findings
+
+1. **Many missed objects are still readable.** The attention boost recovers 42–44% of in-view misses in the three
+   open models that pass the fidelity check (57% in InternVL3-8B, which narrowly fails it), against 0–3% without the
+   edit. The same boost on a same-shaped footprint elsewhere recovers 3–11%.
+2. **The rest of the image competes with the object.** Letting the question read only the object's tokens recovers
+   31–61% of misses. Stopping those tokens from reading the other visual tokens recovers only 1–5%.
+3. **Token coverage predicts misses.** The more visual tokens an object covers, the less likely it is to be missed, in
+   all 10 image configurations.
+4. **Part of the evidence reaches the last prompt token but is not read.** A linear probe there recovers small objects,
+   but it needs labels from the target domain, and per-category recalibration gets much of the same gain.
+
+This is a causal finding about yes/no presence questions. It is **not a repair**: the boost needs ground-truth boxes,
+and it does not carry over to open or counting VQA questions.
+
+### Misses recovered at a matched false-positive rate
+
+| Model | Misses | No edit | Boost elsewhere | Boost on the object |
+|---|---:|---:|---:|---:|
+| LLaVA-1.5-7B | 460 | 0% | 3% | **42%** |
+| Qwen2.5-VL-3B | 485 | 1% | 5% | **44%** |
+| Qwen2.5-VL-7B | 483 | 1% | 3% | **43%** |
+| InternVL3-8B (fails fidelity check) | 209 | 3% | 11% | **57%** |
+
+SmolVLM and Idefics3-8B pass the fidelity check and each recover 40%.
+
+GPT-6 Luna, a closed model, can only be directed from outside. Stating the object's coordinates recovers 30% of its
+misses against 23% for another object's coordinates, below the 10-point gap set in advance, so the primary test fails.
+A red outline (secondary test) recovers 57% against 23%, but it changes the image, so it is only suggestive.
+
+## Methodology
+
+```mermaid
+flowchart LR
+    V["V: image after<br>resize / crop / tile"] --> E["E: vision<br>encoder"]
+    E --> P["P: projector"]
+    P --> I["I: LLM image<br>tokens"]
+    I --> Q["Q: last prompt<br>token"]
+    Q --> O["O: yes / no<br>answer"]
+```
+
+### Models
+
+| Model | Image front end |
 |---|---|
-| Part A pipeline | Ran end to end on LLaVA-1.5-7B POPE (9,000 paired answers, 1,371 traces); integrity verified |
-| Paper reproduced? | **No.** Greedy baseline is 4–6 pp above the paper; the IRI gain is +0.3/+1.5/+2.1 pp versus the paper's +6.5/+5.8/+6.2 |
-| Main explanation found | The paper's "Regular" POPE row equals the VCD paper's *sampling* baseline to two decimals |
-| Part B | Implemented and tested end to end on a tiny model. **Not yet run on the 7B model; no R-FCCT results exist yet** |
-| Part C | Implemented; metric code checked against the official files and real MME data; 55 tests pass. **Not yet run on the 7B model** |
+| LLaVA-1.5-7B | CLIP encoder, fixed 336×336 input, 576 tokens |
+| Qwen2.5-VL-3B and 7B | Native resolution, one token per 28×28 pixels |
+| InternVL3-8B | Dynamic 448×448 tiles plus a thumbnail, 256 tokens per tile |
 
-## The whole pipeline, in order
+The 7–8B models run in LLM.int8, with a bf16 control on Qwen2.5-VL-3B.
 
-Each step depends on the ones before it (later steps refuse to start otherwise):
+### Data
 
-```bash
-# 0. new PC: clone, create .venv, install torch for your GPU, then requirements (section 1 has the exact commands)
-git clone https://github.com/Abidur-Rahman-01/semantic-causal-pathway.git && cd semantic-causal-pathway
-python -m pip install -r requirements.txt       # after installing torch (section 1)
-python scripts/setup_fcct.py --paper --pope --annotations-fast --model
-python fcct.py prepare --download-images
-python -m unittest discover -s tests            # 55 tests; 3 run once the Part C assets are present
-python scripts/smoke_pipeline.py                # REQUIRED before long runs: real-model check of every new code path (minutes)
+| Split | Content | Use |
+|---|---|---|
+| Probe training | 9,000 presence questions, 1,500 COCO val2014 images | Fit probes |
+| Development | 2,252 questions, 500 images | Select settings and thresholds |
+| POPE test, RePOPE labels | 500 images, 4,779 unique questions | Main test |
+| Fresh COCO | 1,000 new images (restoration uses 2,000 held-out images) | Pre-specified confirmation |
+| DASH-B | 2,682 verified questions | Transfer check |
 
-# A. FCCT/IRI reproduction -> outputs/fcct/   (IRI's RR profile)
-python -u fcct.py run
+### Steps
 
-# B. R-FCCT -> outputs/rfcct/                 (needs outputs/fcct/profile.json)
-python rfcct.py prepare --download-images
-python -u rfcct.py run
+1. **Measure each miss.** The answer margin is the log-sum of the "yes" token logits minus that of the "no" tokens.
+2. **Token coverage `k`.** Push each object's box mask through the configuration's exact resize, crop and tiling, and
+   count the visual tokens it touches.
+3. **Stage probes.** Linear probes read presence at E, P, I and Q. Token stages use multi-instance pooling, so one
+   token can carry a small object. A probe only gives a lower bound on the evidence present.
+4. **Attention restoration (main test).** In every decoder layer, multiply the text-to-object attention weights by
+   α (16–64, fixed on separate images) before normalisation. A miss is recovered if its margin passes a threshold set
+   on absent objects that receive the same edit, at the unedited model's false-positive rate.
+5. **Controls.** The same footprint moved elsewhere, as many random tokens, another object's tokens, the object
+   erased from the image, and an unedited rerun that must repeat the saved answers (at least 99%).
+6. **Isolation.** Keep the object's tokens and replace all other visual tokens with those of a blank image. This shows
+   whether the object's tokens can support the answer on their own.
+7. **Read-out test.** A probe on the last prompt token is compared with the answer on small objects, within category,
+   on fresh images.
 
-# C. paper evaluation matrix -> outputs/bench/ (needs A for IRI rows, B for R-FCCT rows and CHAIR selection)
-python scripts/setup_bench.py --mme --chair --mmhal
-python bench.py prepare --download-images
-python -u bench.py run
-python bench.py judge && python bench.py report   # optional GPT judge for MMHal-Bench (OPENAI_API_KEY)
-```
+Confidence intervals are 95% image-clustered paired bootstraps (2,000 resamples). Decision rules were committed
+before their tests were scored, and amendments are listed in the paper's appendix. Git commit order is the only
+evidence of timing; no external registry was used. The specs are in
+[docs/superpowers/specs](docs/superpowers/specs/).
 
-## Hardware and runtime
+### Code for the main tests
 
-* NVIDIA GPU, 24 GB recommended (FP16 LLaVA-1.5-7B with eager attention peaks at about 14.6 GB).
-  `fcct.py check` refuses to start with less than 14 GiB free (override with the `MIN_GPU_FREE_BYTES`
-  environment variable). Tested on RTX 3090 (24 GB) and RTX 5080. CPU/Apple Silicon only run the tests.
-* Disk: at least 40 GB free (details in section 1).
-* Runtimes below are rough planning figures derived from forward-pass counts, not measurements:
-  Part A takes about 1–2 days. Part B (8 stages) takes about 12–16 GPU-hours on a 3090: tracing about
-  181k forward passes, tuning about 145k, greedy evaluation about 42k short generations, sampling about
-  54k. Part C is the largest: about 2–3 GPU-days on a 3090 with the default config (POPE and MME
-  with 1 greedy + 3 sampled runs for 4 methods, VCD costing two forward passes per token; 500 CHAIR
-  captions of up to 512 tokens per cell; 12 ablations). Trim `runs`/`methods` in
-  `configs/bench_llava15.json` to fit your budget. Every stage resumes: rerun the same command after
-  an interruption.
+| Test | Scripts |
+|---|---|
+| Token geometry | `om_geometry.py` |
+| Attention restoration | `om_restore_plan.py`, `om_restore_gpu.py`, `om_restore_eval.py`, `om_restore_verify.py` |
+| Isolation | `om_w1_plan.py`, `om_w1_gpu.py`, `om_w1_eval.py` |
+| Read-out on fresh images | `om_data_fresh.py`, `om_fresh_eval.py` |
+| Read-out baselines and transfer | `om_baselines_gpu.py`, `om_baselines_eval.py` |
+| GPT-6 Luna evidence use | `om_luna_use.py` |
 
-## 1. Setting up a new PC
+All are in [scripts/](scripts/). Each file's header gives its command and the spec it follows.
 
-**Prerequisites:** Git, Python 3.11 (exactly 3.11), an NVIDIA driver recent enough for your CUDA
-build, at least 40 GB free disk (model 14 GB, COCO images and annotations about 1.5 GB, MME about
-1.8 GB, MMHal 0.4 GB, outputs a few GB), and internet access to github.com, huggingface.co,
-s3.amazonaws.com (COCO) and raw.githubusercontent.com (NLTK data, OPERA, POPE).
+## Limitations
 
-```bash
-git clone https://github.com/Abidur-Rahman-01/semantic-causal-pathway.git
-cd semantic-causal-pathway
-```
+- The restoration test uses ground-truth boxes, so it shows cause and gives no deployable gain.
+- Results cover yes/no presence questions; the coverage trend is measured on COCO only.
+- InternVL3-8B narrowly misses the fidelity rule (98.7% agreement), so its result is supportive only.
+- The read-out repair needs about a thousand labelled questions from the target domain.
 
-Create the environment. **Install torch first**, choosing the build for your GPU; `requirements.txt`
-deliberately does not pin torch, so it will not replace it.
+The full list is in the paper's limitations section. The manuscript is [paper/icml.tex](paper/icml.tex).
 
-Linux (bash):
+## Earlier studies in this repository
 
-```bash
-python3.11 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124   # RTX 30/40-series
-# RTX 50-series (Blackwell) instead: pip install torch --index-url https://download.pytorch.org/whl/cu128
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-```
+The omission study grew out of two earlier ones:
 
-Windows (PowerShell):
+- **FCCT / IRI reproduction** on LLaVA-1.5-7B ([docs/fcct_reproduction.md](docs/fcct_reproduction.md)). The causal
+  tracing reproduces qualitatively and the POPE baseline is within 1 point, but the mitigation gain does not
+  reproduce (+0.1 to +1.8 points against about +6 reported).
+- **Evidence read-back and latent-knowledge audit** ([docs/readback.md](docs/readback.md)). The pre-registered verdict
+  is NO-GO on both models, and fewer than half of POPE's "missed objects" are real misses under RePOPE labels.
+
+The first omission analyses (R1–R5) are described in [docs/omission.md](docs/omission.md). The
+[Bangla code guide](docs/architecture_bn.md) follows the code from data preparation through caption evaluation.
+
+## FCCT evaluation matrix
+
+[fcct_matrix/](fcct_matrix/) holds a second, separate FCCT / IRI implementation with an evaluation matrix of the FCCT
+paper's tables (`bench.py`) and the `rfcct` package. It was developed on `main` before the omission work was merged, and
+it is kept whole: it has its own `src/`, `configs/`, `tests/` and [README](fcct_matrix/README.md). Run its commands from
+inside that folder.
+
+## Installation
+
+Python 3.12. Install the PyTorch CUDA build for your GPU first, then the pinned requirements. The tested build is
+Windows, PyTorch 2.7.0 with CUDA 12.8 (needed for RTX 50-series GPUs) on one 16 GB RTX 5080.
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\.venv\Scripts\python.exe -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cu124   # RTX 30/40-series
-# RTX 50-series (Blackwell) instead: ... install torch --index-url https://download.pytorch.org/whl/cu128
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.7.0 --index-url https://download.pytorch.org/whl/cu128
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+.\.venv\Scripts\python.exe scripts/setup_fcct.py --paper --pope --annotations-fast --model
+.\.venv\Scripts\python.exe fcct.py prepare --download-images
 ```
 
-The last line must print `True` and your GPU name. Below, `python` means the virtual-environment
-interpreter (`.venv/bin/python` or `.\.venv\Scripts\python.exe`). Close other GPU programs
-(for example Ollama) first: at least 14 GiB of GPU memory must be free.
+Asset checksums are recorded in `docs/fcct_*lock.json`. The extended experiments require additional model checkpoints, benchmark data and dependencies. See the [architecture guide](docs/architecture_bn.md) for the prerequisites.
 
-**Moving from the old PC.** Everything under `data/`, `outputs/` and `.venv/` is local and is not in
-Git, so a fresh clone downloads and regenerates it. Optional shortcuts:
+## Running the studies
 
-* Copy `.venv/hf_home/` from the old PC to skip the 14 GB model download, then still run
-  `setup_fcct.py --model` (it finds the cached files). `scripts/smoke_pipeline.py` compares every model
-  file with the pinned checksums in `docs/fcct_model.lock.json`.
-* Copy the old `outputs/fcct/profile.json` to `outputs/fcct/profile.json` to reuse Part A's 1–2-day
-  run, and then **skip `python -u fcct.py run`**. Parts B and C only read `profile.json`. Running
-  `fcct.py run` on top of copied Part A outputs is refused, because they were produced on another
-  machine (see the next point); delete `outputs/fcct/` first if you want to rerun Part A.
-* Do **not** carry over a *partially finished* stage: every output records the code, config and
-  environment (GPU, package versions) that produced it, and resuming on a different machine is
-  refused by design. Finish each stage on one machine, or delete its output and rerun it.
+### 1. FCCT / IRI
 
-## 2. Assets (shared by all parts)
+```powershell
+.\.venv\Scripts\python.exe fcct.py check            # needs >= 14 GiB free GPU memory
+.\.venv\Scripts\python.exe -u fcct.py run           # trace, fit recovery rates, POPE regular + IRI, report
+.\.venv\Scripts\python.exe -u fcct.py ablate --rr-weighting uniform --protocol vcd_sampling
+```
+
+`run` peaks at 13.8 GiB in FP16 and resumes after an interruption. Code, configuration, package or dataset changes
+refuse resume. On one RTX 5080, tracing takes 3.5 h and each POPE protocol about 55 min. The dataset has 500
+tracing images (1,371 object questions) and 500 disjoint POPE images (9,000 questions). Results go to
+`outputs/fcct/report/` and `outputs/fcct/ablations/summary.json`.
+
+### 2. Evidence read-back and audit
+
+```powershell
+.\.venv\Scripts\python.exe -u scripts/readback_data.py                      # requires val.jsonl from study.build_valset
+.\.venv\Scripts\python.exe -u scripts/readback_extract.py --model llava     # also --model qwen
+.\.venv\Scripts\python.exe -u scripts/readback_analysis.py --model llava    # dev selection + one test evaluation
+.\.venv\Scripts\python.exe -u scripts/readback_diagnosis.py --model llava   # RePOPE audit, size, yes-shift
+.\.venv\Scripts\python.exe -u scripts/readback_generate.py --model llava    # live generation check
+.\.venv\Scripts\python.exe scripts/readback_report.py                       # outputs/readback/summary.md
+```
+
+The audit extension (`readback_claims.py`, `readback_dashb.py`, `readback_swaps.py`, `readback_eas.py`) and the
+decoding comparison (`rethink.py`) are described in `docs/readback.md`.
+
+### 3. Omission
+
+These are the original R1–R5 stages. For the fresh test and caption editor, follow the [code guide](docs/architecture_bn.md).
 
 ```bash
-python scripts/setup_fcct.py --paper --pope --annotations-fast --model   # paper PDF, POPE, COCO val2014 annotations, pinned LLaVA weights
-python fcct.py prepare --download-images                                 # 500 tracing + 500 POPE images, frozen manifests
-python -m unittest discover -s tests -v                                  # 55 tests: math, hooks, metrics, tiny-model pipelines
+.venv/Scripts/python.exe -u scripts/om_geometry.py      # 1. token geometry (CPU)
+bash scripts/om_queue.sh                                 # 2. stage capture, every model:config (GPU, resumable)
+bash scripts/om_queue2.sh                                # 3. probes, int8 control, captions (GPU)
+bash scripts/om_finalize.sh                              # 4. all analyses, report, tables, figures (CPU)
 ```
 
-The model is pinned to `llava-hf/llava-1.5-7b-hf@b234b804…` with SHA-256 locks
-(`docs/fcct_model.lock.json`). The Hugging Face cache lives in `.venv/hf_home`.
+`om_finalize.sh` runs the unit tests and recomputes the token geometry of every configuration, which must equal
+the saved files exactly. It then regenerates R1–R5, the caption metrics, `outputs/omission/summary.md`, the figures
+and the tables supported by the available saved stores. Later GPU queues (`om_queue3.sh`, `om_queue4.sh`,
+`om_queue_int8_dashb.sh`) add the 7–8B models and the int8 DASH-B scoring. See `docs/omission.md` for the per-step
+commands, implementation checks and probe settings.
 
-## 3. Part A — FCCT/IRI reproduction
-
-`fcct.py check` prints a JSON readiness report and exits with code 2 while anything is missing (for
-example, GPU memory still held by another program); `issues` lists what to fix.
+## Paper
 
 ```bash
-python fcct.py check          # assets, checksums, GPU memory
-python -u fcct.py run         # trace -> profile -> paired regular/IRI POPE -> report
-python fcct.py ablations --all   # optional: Table 6 controls (about 12 x 3,000 generations)
+cd paper && latexmk -pdf icml.tex                         # paper/icml.pdf
+cd .. && .venv/Scripts/python.exe scripts/om_package_icml.py
 ```
 
-Outputs: `outputs/fcct/{trace.jsonl, profile.json, pope.jsonl}` and
-`outputs/fcct/report/{report.md, comparison.json, fcct_curves.png}`.
-The completed run is archived under `analysis/latest_archive/` (git-ignored) and audited by
-`analysis/audit_latest.py`, whose output is `analysis/latest_audit_metrics.json`.
-Part B's `paper_iri` variant reads `outputs/fcct/profile.json`. If you only have the archive, copy
-`analysis/latest_archive/outputs/fcct/profile.json` to `outputs/fcct/profile.json` first.
+The manuscript is the ICML 2027 paper, [paper/icml.tex](paper/icml.tex), with its text in
+[paper/icml_sections](paper/icml_sections/) and its bibliography in [paper/refs.bib](paper/refs.bib). The tables and
+the numbers in the text come from the generated files in [paper/tables](paper/tables/). It also builds with Tectonic
+(`tectonic --keep-intermediates icml.tex`, which keeps the `.bbl` that packaging needs).
 
-## 4. Part B — R-FCCT pipeline
+The packaging script writes two archives under release/.
 
-One command runs everything in order:
+- icml2027_paper.zip includes the anonymized source, bibliography, style files, tables and figures.
+- icml2027_supplement.zip includes the anonymized code, tests, settings, pre-registration specs and derived results.
 
-```bash
-python rfcct.py prepare --download-images   # contrastive-trace / calibration / test manifests (+200 new COCO images)
-python -u rfcct.py run                      # all stages below, then the report
+`icml.tex` currently builds the anonymous review version. The built PDF is [paper/icml.pdf](paper/icml.pdf).
+
+Page breaks depend on the TeX engine and fonts. Check the page limit in the final build.
+
+## Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Or stage by stage (same result; each stage checks that its inputs are complete and unchanged):
+- `tests/test_fcct.py` covers numerical recovery, IRI normalisation and caching, real tiny-Transformer decoder
+  integration, dataset isolation, download integrity and reporting.
+- `tests/test_readback.py` covers metrics, bootstrap and stacking, split disjointness and the exact reproduction
+  of the dev set, residual capture, the RePOPE label audit, the EAS test, DASH-B and image swaps.
+- `tests/test_omission.py` covers token geometry, prefix-cached capture, the multi-instance probes and the analyses.
 
-| # | Command | Data used | Output (`outputs/rfcct/`) | Purpose |
-|---|---|---|---|---|
-| 1 | `rfcct.py noise` | 200 tracing questions | `noise_calibration.json` | Pick σ by a pre-declared "measurable drop" criterion |
-| 2 | `rfcct.py trace` | 500 tracing images, about 2,742 questions (present + absent) | `contrastive_trace.jsonl` | Clean/corrupted/patched decision margins, last-token MHSA & MLP, 32 layers |
-| 3 | `rfcct.py select` | traces | `plans.json` | Ratio-of-means scores, bootstrap stability, reachable plans for 5 variants |
-| 4 | `rfcct.py tune` | 200 calibration images (1,200 Q) | `tune_margins.jsonl` | Score the λ grid for every variant |
-| 5 | `rfcct.py freeze` | tune results | `frozen.json` | Choose λ (max accuracy, recall loss ≤ 1 pp) and threshold controls |
-| 6 | `rfcct.py evaluate` | POPE test (9,000 Q; about 6,000 unique prompts) | `greedy.jsonl` | Greedy generation + first-token margin for 7 methods |
-| 7 | `rfcct.py sample` | POPE test | `sampling.jsonl` | VCD protocol: temperature 1, top-p 1, top-k 50, 3 seeds |
-| 8 | `rfcct.py report` | all of the above | `report/report.md`, `report/results.json` | Tables, paired McNemar + cluster-bootstrap CIs, Holm, paper comparison |
+Engineering checks do not establish the reproduction of benchmark results. The trained 7B checkpoint check is
+saved in `outputs/fcct_engineering_smoke.json`.
 
-`--limit N` on stages 2, 4, 6 and 7 processes N more items, for quick checks. Later stages refuse
-to start until earlier ones are complete. `rfcct.py run --skip-sampling` omits stage 7.
-To recompute a stage after changing settings, delete that stage's output file. Resumption is
-refused, never silently mixed, when code, config, inputs or environment change.
-
-**Data roles never overlap:** tracing images, calibration images and POPE test images are
-disjoint (checked in `prepare`). Every choice (σ, layers, λ, thresholds) is made before the
-test set is touched.
-
-### Methods compared
-
-| Method | Layers from | λ |
-|---|---|---|
-| `regular` | — | — |
-| `paper_iri@paper` | Part A RR profile, paper rule | paper (0.26, 0.16) |
-| `paper_iri@tuned` | same | calibration-tuned |
-| `faithful_rr@tuned` | paper Eq. 2 restricted to measurable drops | tuned |
-| `riri_present_only@tuned` | R-FCCT without absent objects | tuned |
-| `riri_no_stability@tuned` | R-FCCT without bootstrap | tuned |
-| `riri@tuned` | **full R-FCCT** | tuned |
-| `threshold_control` | regular decoding + a calibrated yes/no margin threshold | — |
-
-The primary, Holm-corrected comparisons are `riri@tuned` against `regular`, `paper_iri@paper`,
-`paper_iri@tuned`, and `threshold_control`. All settings live in
-[`configs/rfcct_llava15.json`](configs/rfcct_llava15.json). Freeze it before running.
-
-## 5. Part C — paper evaluation matrix (Tables 1–4, 6, 7)
-
-```bash
-python scripts/setup_bench.py --mme --chair --mmhal   # pinned MME parquet, OPERA chair.py + COCO 2014 captions/instances + NLTK data, MMHal-Bench
-python bench.py prepare --download-images             # POPE / MME / CHAIR (500 COCO images, seed 927) / MMHal manifests
-python -u bench.py run                                # all generation cells, Table 6 ablations, Table 7 latency, report
-python bench.py judge                                 # optional: MMHal GPT judge (sends the 96 answers to the OpenAI API)
-python bench.py report                                # outputs/bench/report/report.md and results.json
-```
-
-The judge needs an API key in the environment: `export OPENAI_API_KEY=...` (bash) or
-`$env:OPENAI_API_KEY="..."` (PowerShell). Its model is `mmhal.judge_model` in
-`configs/bench_llava15.json` (default `gpt-4-0314`, the official judge; if your account cannot use it,
-set another model and report that the judge differs from the paper's).
-
-`bench.py prepare` needs `rfcct.py prepare` first: CHAIR images are drawn from COCO val2014
-excluding the tracing and R-FCCT calibration images, so the subset never depends on run order.
-The IRI rows need `outputs/fcct/profile.json` (Part A) and the `riri` rows need a completed
-`rfcct.py run` (Part B). Individual cells:
-`python bench.py generate --benchmarks pope --methods regular iri --protocols greedy`.
-
-| Paper table | Benchmark / metric (official definition) | Implemented as |
-|---|---|---|
-| 1 | MME hallucination subset: existence, count, position, color = acc + acc+ | `mme_scores` (oracle = 200 per subtask; checked on the real 2,374 questions) |
-| 2 | POPE COCO random/popular/adversarial: Acc, F1 (+ precision, recall, yes%) | AoiDragon POPE parser |
-| 3 | CHAIR_s, CHAIR_i, Recall, Len (512 new tokens) | OPERA `chair.py`, pinned by SHA-256, imported unmodified |
-| 4 | MMHal-Bench score and hallucination rate | `eval_gpt4.py` prompt extracted verbatim; same rating parse; judge model configurable |
-| 6 | 12 ablations on POPE adversarial | `fcct.core.IRI` with the paper's per-row λ/k/layer settings |
-| 7 | TTFT, TPOT, adversarial accuracy | CUDA-synchronized timing, 64 forced new tokens |
-
-### Can every number match the paper exactly? No, and here is why
-
-The code reproduces the paper's *metrics and procedure* exactly where they are published. Several
-paper numbers cannot be matched digit for digit by anyone without the authors' artifacts:
-
-| Paper number | Why an exact match is impossible | What the code does |
-|---|---|---|
-| Regular/VCD rows of Tables 1–2 | Copied from the VCD paper (sampled decoding, mean over runs, original LLaVA code base, SD up to ±19.6 on MME count) | Runs the same sampling protocol over several seeds; compare mean ± SD |
-| IRI rows | Decoding protocol, POPE prompt and RR profile unpublished; author code empty | Runs greedy and sampling; IRI uses your reproduced RR profile |
-| Table 3 | Image subset, seed and prompt unpublished; Regular row matches neither PAI nor OPERA | 500 COCO val2014 images (seed 927, PAI's prompt), OPERA evaluator |
-| Table 4 | Judge `gpt-4-0314` may no longer be served; judge output is non-deterministic | Same prompt/parse; judge model recorded in every output file |
-| MHumanEval (Table 4) | Three human annotators | Not automatable; not implemented |
-| OPERA, PAI, VTI rows | Separate methods with their own code | Reported as paper values only |
-| Table 5, other model columns | Need Qwen-VL-Chat, LLaVA-NeXT, Qwen2-VL, InternVL2 adapters and per-model tracing | Not implemented |
-| Table 7 | Hardware-dependent (paper: A100 80GB) | Measured on your GPU; compare ratios to Regular |
-
-## 6. Interpreting results
-
-* Compare against the *protocol-matched* baseline. The paper's Regular numbers come from sampling
-  and should be compared with the sampling section of the report, not with greedy rows.
-* Report recall and yes-rate alongside accuracy. A method that only says "No" more often is matched
-  by `threshold_control`.
-* POPE splits share their 1,500 positive questions, so the three splits are not independent
-  replications.
-* Hypotheses and pre-declared failure conditions are in `docs/RESEARCH_REPORT.md` §5.
-
-## Repository layout
+## Project layout
 
 ```text
-fcct.py, src/fcct/            Part A: FCCT tracing, IRI, POPE evaluation, report (unchanged)
-bench.py, src/bench/          Part C: decoding.py (protocols, VCD), data.py, metrics.py (official metrics),
-                              runner.py (cells, judge, latency), report.py (paper tables)
-rfcct.py, src/rfcct/          Part B: data.py (manifests), tracing.py (contrastive tracing, noise),
-                              stats.py (estimators, bootstrap, McNemar, Holm), plan.py (PlannedIRI),
-                              pipeline.py (stages), report.py
-configs/                      fcct_llava15.json (A), rfcct_llava15.json (B), bench_llava15.json (C),
-                              paper_tables_llava15.json (all LLaVA numbers of Tables 1-4, 7; verified
-                              against the PDF text), fcct_paper_targets.json, fcct_ablation_plan.json
-scripts/setup_fcct.py         Pinned downloads with checksums (Parts A/B)
-scripts/setup_bench.py        Pinned MME / CHAIR / MMHal assets (Part C)
-tests/                        test_fcct.py (30), test_rfcct.py (12), test_bench.py (13)
-docs/RESEARCH_REPORT.md       Findings, literature, hypotheses
-docs/fcct_reproduction.md     Part A protocol details and reconstruction choices
-analysis/                     audit_latest.py + latest_audit_metrics.json: integrity audit of the completed Part A run
-scripts/smoke_pipeline.py     Real-model integration check for Parts B/C (writes outputs/smoke_pipeline.json)
-scripts/smoke_fcct.py         Optional one-image check of Part A tracing hooks on the real 7B model
-data/, outputs/               Generated (git-ignored)
+fcct.py                       FCCT command line
+src/fcct/                     Library code
+  core.py, experiment.py,       FCCT tracing, IRI, provenance, reporting
+  llava.py, report.py, ...
+  vlm.py, qwen.py               Model backends (fp16/bf16 and LLM.int8)
+  study.py                      Multi-model "rethink" stages (decoding comparison)
+  rb_*.py                       Read-back study and audit
+  om_*.py                       Omission study: views, capture, probes, analysis, CHAIR
+scripts/                      Entry points: setup_fcct, readback_*, rethink*, om_*
+configs/                      Frozen settings and published comparison values
+tests/                        Unit tests for all three studies
+docs/                         Per-study results and protocols; asset locks
+docs/superpowers/specs/       Pre-registered designs, with amendment logs
+docs/superpowers/plans/       Implementation plans
+paper/                        LaTeX source, result tables and publication figures
+release/                      Packaged paper (zip)
+fcct_matrix/                  Separate FCCT evaluation matrix, with its own code and tests
+reports/, research_notes/     Novelty audit and related-work notes
+FCCT_IRI_paper.md             Reference text of the reproduced paper
 ```

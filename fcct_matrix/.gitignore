@@ -1,0 +1,21 @@
+.venv/
+.agents/
+__pycache__/
+
+*.py[cod]
+.ipynb_checkpoints/
+data/**
+!data/README.md
+outputs/**
+!outputs/.gitkeep
+
+
+models/
+checkpoints/
+.env
+
+# Generated output archives (keep local copies out of Git).
+/analysis/latest_archive/
+/outputs*.zip
+.DS_Store
+.vscode/

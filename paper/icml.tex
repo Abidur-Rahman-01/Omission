@@ -1,0 +1,94 @@
+\documentclass{article}
+% ICML 2027 format, anonymous submission for double-blind review. Build: latexmk -pdf icml.tex
+% The [preprint] option is omitted so that the author block stays anonymous.
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2027}
+% Tectonic/XeTeX has no ptm text font: load Times by name. pdfLaTeX skips this branch.
+\usepackage{iftex}
+\ifXeTeX
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\fi
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{etoolbox}
+\usepackage{adjustbox}
+\AtBeginEnvironment{table}{\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.9}\centering}
+\AtBeginEnvironment{table*}{\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.9}\centering}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[capitalize,noabbrev]{cleveref}
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+
+\graphicspath{{figures/}}
+\hypersetup{pdftitle={Missed but Still Readable},pdfsubject={Anonymous submission},pdfauthor={Anonymous Authors}}
+\IfFileExists{tables/r2_universality.tex}{\input{tables/r2_universality}}{}
+\IfFileExists{tables/macros.tex}{\input{tables/macros}}{\newcommand{\res}[2]{\textbf{??}}}
+\IfFileExists{tables/macros_baselines.tex}{\input{tables/macros_baselines}}{}
+\IfFileExists{tables/macros_review.tex}{\input{tables/macros_review}}{}
+\IfFileExists{tables/macros_restore.tex}{\input{tables/macros_restore}}{}
+\IfFileExists{tables/macros_vqa.tex}{\input{tables/macros_vqa}}{}
+\IfFileExists{tables/macros_arch.tex}{\input{tables/macros_arch}}{}
+\IfFileExists{tables/macros_response.tex}{\input{tables/macros_response}}{}
+\IfFileExists{tables/macros_added.tex}{\input{tables/macros_added}}{}
+\IfFileExists{tables/macros_frontier.tex}{\input{tables/macros_frontier}}{}
+\IfFileExists{tables/macros_compare.tex}{\input{tables/macros_compare}}{}
+\IfFileExists{tables/macros_luna.tex}{\input{tables/macros_luna}}{}
+\newcommand{\lunadash}{``--'': needs scores or internals that GPT-6 Luna's API does not return.}
+
+\icmltitlerunning{Missed but Still Readable}
+% Named version only: no running title, no header rule, no "Preprint" line. Page numbers stay.
+\ifdefined\ispreprint
+  \makeatletter\renewcommand{\Notice@String}{}\makeatother
+  \fancyhead{}
+  \renewcommand{\headrulewidth}{0pt}
+  \AtBeginDocument{\raggedbottom} % no stretched gaps between paragraphs
+\fi
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Missed but Still Readable: Vision-Language Models\\
+    Lose Encoded Objects in Context}
+  \icmlsetsymbol{equal}{*}
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+  \icmlaffiliation{anon}{Anonymous Institution, Anonymous City}
+  \icmlcorrespondingauthor{Anonymous Authors}{anon@anonymous.invalid}
+  \icmlkeywords{vision-language models, object omission, probing, hallucination, pre-specification}
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\input{icml_sections/abstract}
+\input{icml_sections/intro}
+\input{icml_sections/related}
+\input{icml_sections/method}
+\input{icml_sections/diagnosis}
+\input{icml_sections/readout}
+\input{icml_sections/discussion}
+
+\input{icml_sections/statements}
+
+\clearpage
+\bibliography{refs}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+\begin{center}\Large\bfseries Appendix\end{center}
+\input{icml_sections/appendix_baselines}
+\input{icml_sections/appendix_main}
+
+\end{document}

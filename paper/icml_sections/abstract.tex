@@ -1,0 +1,18 @@
+\begin{abstract}
+When a vision-language model (VLM) denies that a visible object is present, was the object never encoded, or was it
+encoded and then not used?
+We test this inside the model's own computation: keeping the image, its visual tokens and the question unchanged, we
+raise only the attention that the question pays to the missed object's visual tokens, located by ground-truth boxes.
+In the three of four open VLMs that pass our fidelity check, this recovers
+\res{all}{rBoostPassMin}--\res{all}{rBoostPassMax}\% of the in-view objects the model had missed, against
+\res{llava}{rSham}--\res{qwen}{rSham}\% without the edit and \res{llava}{rBoostShift}--\res{qwen}{rBoostShift}\% when
+the same boost goes to a same-shaped footprint elsewhere, at a matched false-positive rate on absent objects that
+receive the same boost; two models from another family also recover misses.
+The loss is mainly a competition with the rest of the image: letting the question read only the object's tokens recovers
+\res{llava}{rRead}--\res{qwen7b}{rRead}\% of misses, but shielding those tokens from the rest of the image recovers only
+\res{llava}{rMix}--\res{qwen}{rMix}\%.
+The number of visual tokens an object covers also predicts which objects are missed, in all \res{all}{nLaw} image
+configurations, and a linear read-out of the last prompt token recovers some misses, though only with in-domain labels.
+Omission is therefore often a failure to use visual evidence that the model already has, a causal finding for yes/no
+presence questions rather than a repair.
+\end{abstract}

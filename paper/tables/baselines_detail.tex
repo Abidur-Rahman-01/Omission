@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccccccc}
+\toprule
+ & \multicolumn{3}{c}{B1 (dev thresholds)} & \multicolumn{2}{c}{B2 (matched FPR)} & \multicolumn{2}{c}{B3 (matched FPR)} & \multicolumn{3}{c}{B4: AMBER (matched FPR)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-11}
+Model & O & O+prior & Q & VCD & Q & O$_2$ & Q$_2$ & recall, all & recall, non-COCO & $\Delta$AUROC within \\
+\midrule
+LLaVA-1.5-7B & 59.2 & 71.0 & 72.7 & 55.5 & 77.0 & 70.0 & 79.2 & 88.3 $\to$ 77.0 & 87.2 $\to$ 73.7 & $-$1.08 \\
+Qwen2.5-VL-3B & 62.5 & 70.7 & 80.0 & 57.5 & 80.8 & 60.3 & 74.2 & 89.9 $\to$ 87.6 & 88.3 $\to$ 85.4 & $-$0.10 \\
+Qwen2.5-VL-7B & 57.2 & 70.5 & 81.0 & 56.0 & 81.2 & 60.5 & 77.3 & 89.9 $\to$ 90.5 & 88.7 $\to$ 89.2 & $-$0.08 \\
+InternVL3-8B & 89.7 & 93.8 & 94.7 & 87.5 & 95.0 & 83.8 & 87.3 & 94.0 $\to$ 94.0 & 93.0 $\to$ 92.8 & +0.24 \\
+\midrule
+GPT-6 Luna & 70.8 & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,20 @@
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{2}{c}{LLaVA-1.5-7B} & \multicolumn{2}{c}{Qwen2.5-VL-3B} & \multicolumn{2}{c}{Qwen2.5-VL-7B} & \multicolumn{2}{c}{InternVL3-8B} \\
+Edit & misses & hits & misses & hits & misses & hits & misses & hits \\
+\midrule
+none (sham) & 0.4 \scriptsize[0.0, 1.1] & 100.0 & 0.8 \scriptsize[0.2, 1.7] & 99.6 & 1.4 \scriptsize[0.4, 2.6] & 98.8 & 2.9 \scriptsize[0.9, 5.4] & 99.5 \\
+boost object & 42.4 \scriptsize[37.2, 47.7] & 98.7 & 43.5 \scriptsize[32.0, 50.0] & 98.6 & 43.1 \scriptsize[34.2, 56.9] & 97.3 & 57.4 \scriptsize[44.0, 69.5] & 99.5 \\
+boost shifted footprint & 3.3 \scriptsize[1.5, 11.7] & 95.4 & 4.7 \scriptsize[1.8, 7.6] & 94.0 & 2.7 \scriptsize[0.2, 7.5] & 90.1 & 11.0 \scriptsize[3.9, 20.7] & 97.6 \\
+boost random tokens & 2.2 \scriptsize[0.7, 6.6] & 95.2 & 7.4 \scriptsize[3.2, 11.2] & 94.6 & 6.6 \scriptsize[1.3, 10.5] & 90.7 & 5.7 \scriptsize[1.9, 12.5] & 98.1 \\
+boost another object & 6.1 \scriptsize[2.1, 10.9] & 84.3 & 3.7 \scriptsize[1.7, 7.1] & 80.5 & 5.0 \scriptsize[1.9, 8.1] & 73.2 & 8.1 \scriptsize[4.1, 15.5] & 92.3 \\
+boost object, early third & 21.7 \scriptsize[16.1, 27.6] & 97.8 & 5.4 \scriptsize[2.6, 8.3] & 99.2 & 14.1 \scriptsize[5.3, 20.3] & 99.8 & 19.1 \scriptsize[11.7, 31.1] & 98.6 \\
+boost object, middle third & 36.3 \scriptsize[29.1, 42.3] & 99.1 & 36.7 \scriptsize[28.3, 43.2] & 97.1 & 41.6 \scriptsize[31.5, 50.1] & 98.1 & 50.2 \scriptsize[41.3, 62.4] & 99.0 \\
+boost object, late third & 0.2 \scriptsize[0.0, 0.9] & 99.8 & 13.6 \scriptsize[6.1, 17.2] & 99.6 & 11.8 \scriptsize[4.5, 19.8] & 99.4 & 13.9 \scriptsize[5.4, 18.2] & 100.0 \\
+question reads object only & 30.7 \scriptsize[24.9, 36.3] & 85.7 & 32.0 \scriptsize[24.6, 36.8] & 86.6 & 47.4 \scriptsize[36.3, 55.9] & 95.4 & 60.8 \scriptsize[49.5, 69.2] & 97.6 \\
+question reads shifted footprint only & 4.1 \scriptsize[2.3, 8.1] & 8.5 & 3.9 \scriptsize[2.2, 6.0] & 7.4 & 3.1 \scriptsize[0.7, 6.1] & 9.5 & 15.8 \scriptsize[9.5, 23.5] & 23.9 \\
+object cannot read the rest & 0.7 \scriptsize[0.0, 4.3] & 90.9 & 3.1 \scriptsize[1.3, 6.2] & 93.6 & 3.3 \scriptsize[0.8, 5.3] & 94.0 & 5.3 \scriptsize[2.1, 9.6] & 97.1 \\
+both (isolation) & 28.7 \scriptsize[23.3, 34.2] & 87.2 & 42.3 \scriptsize[32.8, 48.1] & 94.2 & 42.9 \scriptsize[28.6, 52.4] & 96.9 & 67.5 \scriptsize[58.7, 76.2] & 99.0 \\
+isolation, shifted footprint & 6.1 \scriptsize[3.4, 9.8] & 11.1 & 5.2 \scriptsize[2.9, 9.1] & 12.0 & 3.1 \scriptsize[0.2, 9.3] & 14.5 & 21.1 \scriptsize[12.7, 28.2] & 37.8 \\
+\bottomrule
+\end{tabular}

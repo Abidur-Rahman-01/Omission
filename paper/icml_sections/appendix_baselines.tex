@@ -1,0 +1,419 @@
+\section{Read-out repairs: detailed results}
+\label{app:repair}
+\label{sec:baselines}
+\Cref{sec:readout} summarises these controls; their full results follow. Rules for each are in
+\cref{app:baselines,app:review,app:edit,app:labelfree}.
+
+\paragraph{B2, B3, B5: decoding baselines and a second template.} VCD~\citep{leng2024vcd} raises small-object
+recall only by raising the FPR (\res{qwen}{bTwoVcdFpr} to \res{llava}{bTwoVcdFpr} points); at matched FPR it is no
+better than the answer, and Q beats it in all four models (\res{internvl}{bTwoQminusVcd} to
+\res{qwen7b}{bTwoQminusVcd} points). On the POPE test set Q beats IRI~\citep{li2026fcct} for
+Qwen2.5-VL-3B but not LLaVA-1.5 (B5, \cref{tab:baselines-pope}). Asked ``Does the image contain a/an \ldots? Answer
+with yes or no.'', the unchanged probe still recalls \res{internvl}{bThreeGap} to \res{qwen7b}{bThreeGap} points more
+small objects than the rephrased answer at matched FPR (B3: \res{all}{nB3} of \res{all}{nB3Tested}).
+
+\paragraph{B4, B6, B7: the repair needs in-domain labels, but not many.} AMBER supplies
+\res{all}{amberQuestions} existence questions, \res{all}{amberNovelShare}\% of them about objects outside COCO's 80
+categories; it has no boxes, so all object sizes are pooled. Fitted on COCO, the probe does not beat AMBER's answer
+in any model (B4: \res{all}{nB4a} of \res{all}{nB4aTested}; \res{llava}{bFourAll} to \res{qwen7b}{bFourAll}
+points at matched FPR, \cref{tab:amber}). The evidence is there all the same: fitted on AMBER, cross-fitted by
+image, the probe recalls \res{internvl}{bSixQinMinusO} to \res{qwen}{bSixQinMinusO} points more than the answer
+at matched FPR, \res{internvl}{bSixQinMinusPin} to \res{qwen}{bSixQinMinusPin} more than the answer recalibrated
+with the same AMBER labels (B6a and B6b hold in \res{all}{nBSixa} and \res{all}{nBSixb} of 4 models), and
+\res{internvl}{bSixNovel} to \res{qwen}{bSixNovel} more on objects outside COCO's vocabulary. For categories absent
+from its training folds the gain persists in three models (\res{qwen}{bSixByObject} to \res{qwen7b}{bSixByObject})
+but not in LLaVA-1.5 (\res{llava}{bSixByObject}). On COCO, 1{,}000 labelled questions (about 170 images) give most
+of the full gain (B7: \res{llava}{bSevenQ1000}, \res{qwen}{bSevenQ1000}, \res{qwen7b}{bSevenQ1000} and
+\res{internvl}{bSevenQ1000} points against \res{llava}{bSevenQ9000}, \res{qwen}{bSevenQ9000},
+\res{qwen7b}{bSevenQ9000} and \res{internvl}{bSevenQ9000} with 9{,}000; \cref{tab:labels}).
+
+\paragraph{B9, B10: the refit is not a free weight edit.} The refit changes only the unembedding rows of the
+answer tokens, so it could be written into the weights. It should not be (\cref{tab:edit}). Fitted on COCO it fails on
+AMBER like the probe (B9 holds in \res{all}{nBNine} of 4; \res{all}{bNineMin} to \res{all}{bNineMax} points of
+recall at matched FPR), and with its COCO threshold the AMBER false-positive rate rises from
+\res{all}{bNineFprOMin}--\res{all}{bNineFprOMax}\% to \res{all}{bNineFprEditMin}--\res{all}{bNineFprEditMax}\%.
+Because ``yes'' and ``no'' answer every yes/no question, it also changes answers it was not fitted for: on AMBER's
+attribute, action, number and relation questions accuracy changes by \res{all}{bTenAccMin} to
+\res{all}{bTenAccMax} points and AUROC by \res{all}{bTenAucMin} to \res{all}{bTenAucMax}, with
+\res{all}{bTenFlipMin}--\res{all}{bTenFlipMax}\% of answers flipped; our non-inferiority rule (no more than one
+point lost) holds in \res{all}{nBTen} of 4 models (B10). The read-out loss is general, but its repair is a read-out for presence
+questions, fitted on labels from the target domain and applied only to those questions.
+
+\paragraph{L, LA: two label-free read-outs fail.} Could the repair do without labels, so that it can be fitted on any
+dataset? We tested two read-outs of the final state that use none, with rules specified in advance (\cref{app:labelfree}): a fixed penalty, and a threshold set to the answer's yes-rate on unlabelled questions. SC
+learns from the model's own confident answers. It agrees with at least \res{all}{scPseudoMin}\% of them and relearns
+the answer: no within-category gain on COCO's small objects (L1: \res{all}{nLOne} of 4) and at most
+\res{all}{scMax} points of AMBER recall (L2: \res{all}{nLTwo}, L3: \res{all}{nLThree} of 4), \res{all}{scQinGapMin}
+to \res{all}{scQinGapMax} points behind the supervised AMBER probe. LA learns instead from the model's own look-again
+view (\cref{sec:r3}), which gives small objects more tokens. It holds in \res{all}{nLAOne},
+\res{all}{nLATwo} and \res{all}{nLAThree} of 4 models (LA1--LA3; \cref{tab:labelfree}). In Qwen2.5-VL-7B it does
+raise small-object recall by \res{qwen7b}{laOneRecall}~\res{qwen7b}{laOneRecallCI} points at the same FPR, but with no
+gain within category, as a label-free recalibration would; it still loses to the answer on AMBER. On AMBER even the teacher sees little that the
+answer does not (Qwen2.5-VL-3B recall \res{qwen}{laTeachRecall}\% against \res{qwen}{laAnsRecall}\%). What the answer
+misses is not in the model's own outputs, even at higher resolution; recovering it took labels.
+
+
+\section{Read-out baselines, template and transfer}
+\label{app:baselines}
+These analyses add controls to the pre-specified read-out test and change none of its rules or verdicts. Their
+rules were specified before any of their scores were computed, but they are not pre-specified (\cref{tab:rules}). The
+probe Q, its layer, $\ell_2$ weight and development threshold $\tau_Q$ are those of the fresh test, unchanged; the
+evaluation reproduces $\tau_Q$ and every F1/F2 estimate and CI of the fresh test exactly.
+
+\paragraph{Scores.} \textbf{O+prior} is a logistic stacker on the answer margin and an out-of-fold object-identity
+prior, both fitted on the probe-training questions: a per-category recalibration of the answer with the probe's
+own labels. Within a category it is a monotone function of the answer, so its within-category AUROC equals the
+answer's; it can only change which categories say ``yes'' at a given threshold. A related information-grounding decoder, M3ID~\citep{favero2024m3id}, was not run in our tests. \textbf{VCD}~\citep{leng2024vcd}
+contrasts the first-token logits of the clean image and of a forward-diffusion-noised one (step 500),
+$(1+\alpha)z(v)-\alpha z(v')$ with $\alpha=1$ and the adaptive plausibility constraint $\beta=0.1$, the settings of
+the original paper; its clean margins reproduce the saved fresh margins to within the numerical tolerance of each
+model's dtype. \textbf{Template 2} rephrases every fresh question as ``Does the image contain a/an \{object\}? Answer
+with yes or no.''; Q$_2$ is the \emph{unchanged} probe applied to the hidden state under this template, O$_2$ the
+answer under it. \textbf{AMBER existence} questions are built from the generative annotations of the AMBER
+benchmark\footnote{\url{https://github.com/junyangwang0410/AMBER}}: for each of its
+\res{all}{amberImages} images, up to three annotated present objects and up to three annotated absent hallucination
+targets, \res{all}{amberQuestions} questions in total, \res{all}{amberNovelShare}\% of them about objects outside
+COCO's 80 categories (and therefore outside the probe's training vocabulary). AMBER has no boxes, so it has no
+small-object subset.
+
+\paragraph{Rules.} \textbf{B1}: at the answer's development FPR, Q's small-object recall on the fresh set exceeds
+O+prior's (CI $>0$). \textbf{B2}: at matched FPR on the fresh set, Q's small-object recall exceeds VCD's (CI $>0$).
+\textbf{B3}: under template 2, at matched FPR, Q$_2$ recalls $\ge3$ points more small objects than O$_2$ (CI $>0$).
+\textbf{B4}: on AMBER, at matched FPR, Q's recall exceeds the answer's (CI $>0$) with within-category AUROC no
+worse than $-0.5$ (CI lower bound), on all questions (B4a) and on non-COCO objects (B4b). \textbf{B5}
+(descriptive): on the POPE test set, small-object recall at matched FPR of Q against the IRI~\citep{li2026fcct}
+and VCD scores of an earlier study on the same questions (LLaVA-1.5; Qwen2.5-VL-3B has IRI only). ``Matched FPR''
+thresholds each score so that its false-positive rate on the evaluation set equals the answer's.
+
+\begin{table}[tbp]
+\centering
+\caption{B1--B4 levels (percent). B1: small-object recall at development thresholds (O at its own threshold 0).
+B2, B3: small-object recall at matched FPR. B4: AMBER recall, answer $\to$ Q at matched FPR, and Q minus answer
+within-category AUROC. \lunadash}
+\label{tab:baselines-detail}
+\IfFileExists{tables/baselines_detail.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/baselines_detail}}}{\emph{pending}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{B5. POPE test (RePOPE labels, unique questions): small-object recall at the answer's FPR of each method,
+of Q, and their paired difference.}
+\label{tab:baselines-pope}
+\IfFileExists{tables/baselines_pope.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/baselines_pope}}}{\emph{pending}}
+\end{table}
+
+\paragraph{Multiplicity.} For each rule we compute two-sided bootstrap $p$-values (twice the share of resamples on
+the far side of zero) and adjust them over the four models by Holm's step-down method~\citep{holm1979}
+(\cref{tab:holm}). A small adjusted $p$ supports a rule only if its estimate has the predicted sign: F5 for
+Qwen2.5-VL-7B is significant because its encoder probe ranks presence \emph{worse} than the answer, and B4a and B4b
+for LLaVA-1.5 and Qwen2.5-VL-3B are significant because the probe recalls \emph{fewer} AMBER objects than the
+answer.
+
+\begin{table}[tbp]
+\centering
+\caption{Holm-adjusted two-sided $p$-values over the four models, per rule (F: pre-specified fresh test, F5 tested
+for three models; B: \cref{app:baselines}).}
+\label{tab:holm}
+\IfFileExists{tables/holm.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/holm}}}{\emph{pending}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Controls for the probe read-out (percentage points of recall). B1: Q minus the recalibrated answer O+prior, small objects, development thresholds. B2: VCD's
+native change in small-object recall and FPR against the answer, and Q minus VCD at matched FPR. B3: under a
+second template, unchanged probe Q$_2$ minus answer O$_2$, small objects, matched FPR. B4: AMBER existence
+questions, Q minus the answer at matched FPR, all objects and objects outside COCO's 80 categories.}
+\label{tab:baselines}
+\IfFileExists{tables/baselines_main.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/baselines_main}}}{\emph{pending}}
+\end{table}
+\FloatBarrier
+
+\section{Transfer, label cost and intervention tests}
+\label{app:review}
+
+\begin{table*}[tbp]
+\centering
+\caption{Transfer to AMBER (recall of present objects at the answer's AMBER FPR, percentage points; brackets: 95\%
+image-clustered CIs; bold: CI above zero). B4: the COCO-fitted probe. B6: a probe fitted on AMBER with 5-fold
+cross-fitting by image, against the answer and against the answer recalibrated with the same labels (O+prior);
+non-COCO objects; and folds by object category, so that every test category is unseen in training.}
+\label{tab:amber}
+\adjustbox{max width=\textwidth,center}{\input{tables/review_amber}}
+\end{table*}
+
+These analyses answer questions about the read-out; their rules were specified before their scores
+were computed, and they change no earlier rule or verdict.
+They reuse the fresh-test probe Q, its layer, $\ell_2$ weight and development threshold, and the bootstrap of
+\cref{app:baselines}.
+
+\paragraph{B8: answer-side read-outs.} All are fitted on the probe-training questions and thresholded at the
+answer's development FPR. \emph{Per-category Platt}: logistic regression on the margin with a per-category intercept
+and slope. \emph{Contextual calibration}~\citep{zhao2021calibrate}: the margin minus the mean margin of the same
+question asked about black, white and mid-grey $640{\times}480$ images. \emph{Head refit}: the unembedding rows of
+every ``yes'' and ``no'' surface form and a bias, applied to the final hidden state after the final RMSNorm, fitted
+with binary cross-entropy from the pretrained rows with a squared penalty toward them; because the margin depends
+only on these rows, this is the strongest head-only fine-tune for the task. \emph{Final-layer probe}: an
+unconstrained linear probe on the same state. Penalty weights are chosen on development AUROC. The logit lens on the
+saved final states reproduces the saved margins to within \res{llava}{bEightLensErr} (LLaVA-1.5, fp16) and
+\res{qwen}{bEightLensErr} (bf16 and int8 models). The rule (Q beats the best answer-side read-out, CI $>0$) holds in
+\res{all}{nBEight} of 4 models; the head refit is chosen in all four, and Q minus refit at development thresholds is
+\res{llava}{bEightQminusHead}~\res{llava}{bEightQminusHeadCI} (LLaVA-1.5), \res{qwen}{bEightQminusHead},
+\res{qwen7b}{bEightQminusHead} and \res{internvl}{bEightQminusHead}.
+
+\paragraph{B6: AMBER-fitted probe.} Five folds by image (seed 17); in each, a linear probe on the saved AMBER hidden
+state at Q's layer, with Q's $\ell_2$, is fitted on four folds and scores the fifth; O+prior is B1's stacker with
+AMBER's object names as the vocabulary, fitted on the same folds. The held-out-category variant puts each object
+name in a single fold. B6a (Q minus answer at matched FPR, CI $>0$, within-category AUROC no worse than $-0.5$) and
+B6b (Q minus O+prior, CI $>0$) hold in \res{all}{nBSixa} and \res{all}{nBSixb} of 4 models, all Holm-adjusted
+$p<0.005$.
+
+\paragraph{B7: label cost.} Probe-training subsets of whole images up to $n$ questions, ten random draws each
+(\cref{tab:labels}); the development set used for the threshold is labelled too.
+
+\begin{table}[tbp]
+\centering
+\caption{B7. Small-object recall gain over the answer on fresh images (points) of the probe trained on $n$
+questions: mean over ten draws [min, max] / the same for O+prior fitted on the same questions.}
+\label{tab:labels}
+\adjustbox{max width=\linewidth,center}{\input{tables/review_labels}}
+\end{table}
+
+\subsection{Token sufficiency (T0--T4, S)}
+\label{app:tsuff}
+The rules were specified before any forward pass of this test. They were specified, together with the question plan and
+the scoring procedure, before any score was computed; the forward passes were already running at that time, but their
+margins had not been read. One amendment, made after pipeline checks only, sets T0's tolerance for the two LLM.int8 models to 1.0, the tolerance the default capture used
+for its own int8 cross-check (that capture recorded cached-prefix vs.\ full-forward differences of 0.38 and 0.52).
+
+\paragraph{Inputs.} Replacement acts on each model's projector output, the visual tokens
+that are scattered into the image-token positions, row by row (LLaVA-1.5: one
+$24{\times}24$ grid; Qwen2.5-VL: one merged grid; InternVL3: tiles row-major, then the thumbnail). An object's cells are
+exactly those counted in its coverage $k$. The null token at a position is the model's own token there for a constant
+image of the same size in the colour its processor normalises to zero. Conditions: \emph{iso} keeps the object's
+tokens from the real image and nulls the rest; \emph{abl} nulls the object's tokens; \emph{abl\_rand} nulls $k$
+random non-object tokens (hits covering more than half the image have no such draw and are left out of T1 only);
+\emph{iso\_enc} blanks every pixel outside the object's boxes, encodes that image, and keeps its object tokens.
+T0: unmodified forwards reproduce the saved default margins (largest differences \res{llava}{wOneTzero},
+\res{qwen}{wOneTzero}, \res{qwen7b}{wOneTzero}, \res{internvl}{wOneTzero}).
+
+\paragraph{Plan and threshold.} Every in-view true miss of R4, two hits per miss from the same coverage bin
+($\{1\}$, $\{2,3\}$, $\{4..7\}$, \ldots, $\ge64$; seed 17), and for every selected positive one RePOPE-confirmed absent
+object of the same image, asked about with that positive's isolated tokens. The threshold is set on these absent
+questions at the answer's FPR and re-estimated in every bootstrap resample. \Cref{tab:w1b} adds the read at the
+model's own threshold (margin $>0$), where isolation makes LLaVA-1.5 more conservative (absent objects get ``yes''
+1.1\% of the time) and InternVL3-8B less, and the context-free encoding (S), under which hits are read far less often
+than under isolation in every model: the encoder's context is part of what it encodes about an object. T3's one-sided bootstrap $p$ for ``fewer than
+half of the not-encoded misses readable'' is at least \res{all}{wOnePmin} in every model (Holm-adjusted: at least \res{all}{wOnePholmMin}).
+
+\begin{table}[tbp]
+\centering
+\caption{T: is each object readable from its own visual tokens, with the model's own language model as reader? In-view
+misses (of them, not encoded under R4). T1: margin drop from nulling the object's tokens minus that from nulling as
+many random tokens (logits). Readable: share whose isolated margin exceeds the threshold set at the answer's FPR on
+absent objects asked about the same isolated tokens; matched hits have the same coverage bins as the not-encoded
+misses. T2: matched hits minus not-encoded misses. Not shown readable: out of view plus not encoded (R4 probe) or not read in isolation (T, blank null), over all true misses; an operational count, not a share lost in the encoder.}
+\label{tab:w1}
+\adjustbox{max width=\textwidth,center}{\input{tables/review_w1}}
+\end{table}
+
+\begin{table}[tbp]
+\centering\scriptsize
+\caption{T, secondary reads: share of each group read as present (\%, 95\% CI), and the share of absent objects read
+as present under the same read.}
+\label{tab:w1b}
+\adjustbox{max width=\linewidth,center}{\input{tables/review_w1b}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{T against the unmodified image (post hoc). Share of in-view misses read as present (\%). Left: threshold at the answer's
+overall FPR, as pre-specified. Right: threshold at the original image's own yes-rate on the same absent questions, where the
+original image is read at margin $>0$. $\Delta$AUROC: misses against absent objects, isolated minus original. InternVL3-8B has 19 misses.}
+\label{tab:tbase}
+\adjustbox{max width=\linewidth,center}{\input{tables/t_baseline}}
+\end{table}
+
+\subsection{In-context restoration (V0, A1--A6)}
+\label{app:restore}
+The rules, the conditions and the hashes of the question plans were specified before any forward on the test images.
+\textbf{Data.} In-view misses on the two fresh image sets (2{,}000 COCO val2014 images disjoint from POPE and from probe
+training and development), at most 500 per model before dropping objects whose footprint cannot be moved; one hit
+per miss from the same coverage bin; and, for every such object, one absent object of the same image, asked with that
+object's cells. \textbf{Edits.} We add $\log\alpha$ to the attention logits from every text token after the image to the
+chosen cells, in all layers (or in one third of them), or $-\infty$ to block a connection. $\alpha\in\{2,4,\ldots,64\}$
+maximises own minus shifted recovery on POPE images (\res{llava}{rAlpha}, \res{qwen}{rAlpha}, \res{qwen7b}{rAlpha} and \res{internvl}{rAlpha} in the usual model order); InternVL3-8B, with 18 development misses, takes the median of the
+others. Qwen2.5-VL-7B's choice, 64, is the edge of the grid. \textbf{Amendment}, made on development scores and before any test forward: the threshold is
+matched to the unedited model's yes-rate on the same absent questions, and A1 and A4 must also beat the unedited model.
+\textbf{V0}: the unedited pass reproduces the saved margins within 0.05 (fp16), 0.30 (bf16) or 1.0 (int8), and the saved
+decision, for at least 99\% of questions. Margins: \res{llava}{rVzero}, \res{qwen}{rVzero}, \res{qwen7b}{rVzero} and
+\res{internvl}{rVzero}\%; decisions: \res{llava}{rAgree}, \res{qwen}{rAgree}, \res{qwen7b}{rAgree} and
+\res{internvl}{rAgree}\%, so InternVL3-8B fails. \textbf{A1}: recovery under the boost exceeds the unedited model and the
+shifted footprint by at least 10 points each and random cells, all with CI above zero. \textbf{A3}: sign of the
+difference between the question reading only the object and the object not reading the rest. \textbf{A4}: A1's rule
+for both masks together, without random cells. \textbf{A6}: on hits, margin drop from blocking the object minus blocking
+random cells, CI above zero. A2 (harm to hits) and A5 (depth) are descriptive. A finding is general if it holds in at least three
+models. A second implementation that shares no scoring code reproduces every A1 and A4 estimate within 0.5 points.
+
+\begin{table*}[tbp]
+\centering
+\caption{In-context restoration. Share of in-view misses recovered when attention from the question to the object's tokens
+is boosted (A1), and gains in points over the unedited model and over the same edit on the footprint moved elsewhere.
+$\Delta$AUROC: misses against absent objects, minus the unedited model. A4: isolation by masking attention, with no null
+token. A3: question reads only the object, minus object shielded from the rest. Thresholds: matched false-positive
+rate under the same edit. InternVL3-8B misses the fidelity rule
+(V0) by \res{internvl}{rVShort} points.}
+\label{tab:restore}
+\adjustbox{max width=\textwidth,center}{\input{tables/restore}}
+\end{table*}
+
+\begin{table*}[tbp]
+\centering\scriptsize
+\caption{Every edit of the restoration test: misses recovered (\%, 95\% CI) and hits kept (\%) at the matched false-positive rate.}
+\label{tab:restore-full}
+\adjustbox{max width=\textwidth,center}{\input{tables/restore_full}}
+\end{table*}
+
+\subsection{Restoration in SmolVLM and Idefics3-8B}
+\label{app:restore-arch}
+The rules were fixed after the four-model test and before any edited forward of either model. SmolVLM-Instruct (2.2B,
+bf16)~\citep{marafioti2025smolvlm} and Idefics3-8B (LLM.int8)\footnote{\url{https://huggingface.co/HuggingFaceM4/Idefics3-8B-Llama3}}
+come from another developer and compress each tile to 81 and 169 tokens. They share one architecture, so we count them as one new
+design at two sizes. Images, edits, thresholds and rules are those of \cref{app:restore}; Holm's method runs over these two
+models. $\alpha$, chosen on POPE, is \res{smolvlm}{rAlpha} and \res{idefics3}{rAlpha}, the latter the edge of the grid.
+
+Both pass V0 (margins \res{smolvlm}{rVzero} and \res{idefics3}{rVzero}\%, decisions \res{smolvlm}{rAgree} and
+\res{idefics3}{rAgree}\%). A1 holds in \res{all}{nArchAOne} of 2 and A6 in \res{all}{nArchASix} of 2 (\cref{tab:restore-arch}).
+The boost costs more here than in the first four models: \res{smolvlm}{rBoostHit} and \res{idefics3}{rBoostHit}\% of hits
+survive it. A3 and A4 are descriptive in this family, because its text markers between tiles can carry content from other visual
+tokens to the question. The second scoring implementation reproduces the A1 and A4 estimates within 0.5 points.
+
+\begin{table}[tbp]
+\centering\scriptsize
+\caption{In-context restoration in two further models, in points of misses recovered unless stated.}
+\label{tab:restore-arch}
+\adjustbox{max width=\linewidth,center}{\input{tables/restore_arch}}
+\end{table}
+
+\subsection{Restoration on open and counting questions (G0--G3)}
+\label{app:restore-vqa}
+The rules and the wording for each outcome were specified before any forward on these questions, and the plan hashes before any test
+forward. \textbf{Data.} VQA v2 validation questions~\citep{goyal2017vqa2} that name exactly one COCO category annotated
+in the image and on which at least 7 of 10 annotators agree; one question per image, on images used nowhere else, half on objects
+under 5\% of the image. \emph{Open}: a non-yes/no, non-number answer and one instance. \emph{Counting}: ``how many'', with all instances
+boosted. Of 1{,}000 test questions, \res{all}{gDropMin}--\res{all}{gDropMax} per model were dropped, nearly all because the
+object's footprint could not be moved elsewhere, so large objects are under-represented. Answers are generated greedily and
+scored by VQA accuracy. $\alpha\in\{2,\ldots,32\}$ maximises own minus shifted accuracy on 250 other questions, before the same drops.
+\textbf{G0}: the unedited pass repeats the model's own generation on 20 of 20 questions in every model. \textbf{G1} (primary, open) and
+\textbf{G2} (counting): the boost beats both the unedited model and the shifted footprint, with CIs above zero.
+
+G1 holds in \res{all}{nGOne} of 4 models and G2 in \res{all}{nGTwo} of 4 (\cref{tab:restore-vqa}). On open questions
+no CI allows a gain above \res{all}{gOpenHi} points. The unedited models are \res{all}{gOpenRoomMin}--\res{all}{gOpenRoomMax}
+points short of full accuracy there and get only \res{all}{gWrongMin}--\res{all}{gWrongMax} questions entirely wrong, too few
+to say whether the boost helps on those. On counting, InternVL3-8B loses accuracy under the boost
+(\res{internvl}{gCount} points). Letting the question read only the object costs \res{all}{gReadDropMin}--\res{all}{gReadDropMax}
+points on open questions in every model: these answers need the rest of the image.
+
+\begin{table*}[tbp]
+\centering\scriptsize
+\caption{Restoration on VQA v2 questions (accuracy in \%, differences in points). No CI excludes zero. GPT-6 Luna: unedited only, on the questions that all four models answered.}
+\label{tab:restore-vqa}
+\adjustbox{max width=\textwidth,center}{\input{tables/restore_vqa}}
+\end{table*}
+
+\subsection{R2b: SmolVLM}
+\label{app:smolvlm}
+SmolVLM-Instruct (bf16) under its Hugging Face default processor resizes the longest edge to 1{,}536 pixels, rounds
+both sides up to multiples of 384, splits the canvas into $384{\times}384$ tiles and appends a $384{\times}384$
+global view; each view gives $27{\times}27$ SigLIP~\citep{zhai2023siglip} patches of 14 pixels, shuffled $3{\times}3$ into 81 LLM tokens of
+42 pixels. Our geometry reproduces the processor's tile grid on all 500 POPE test images and the number of image
+tokens in every prompt. On the RePOPE-scored POPE test it reaches \res{all}{smolAuroc} AUROC at
+\res{all}{smolFpr}\% FPR and misses \res{all}{smolMiss}\% of the confirmed objects with boxes (median coverage
+\res{all}{smolMedianTokens} tokens). R2b holds (slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}); the predicted
+common slope does not ($\chi^2=\res{all}{uniFiveSlopeChi}$, df~4, $p=\res{all}{uniFiveSlopeP}$; common slope
+\res{all}{uniFiveCommon}).
+\FloatBarrier
+
+\subsection{Context leakage, a second null and the link to the read-out (C, N, K)}
+\label{app:leak}
+The rules, the question plans and the scoring procedure were specified before any forward pass of these tests. One amendment, made after building the plan and before any forward,
+replaced the other-object control by the \emph{shifted footprint} as the primary control: another object from the
+same coverage bin exists for only \res{all}{binMatched}\% of targets, so that control is not size-matched. The shifted footprint is the
+target's own cell set translated to another place in the image (same count and shape, no cell overlapping the
+target; for InternVL3-8B the tiles are translated together on the tile canvas and the thumbnail separately); it is
+scored against T's threshold, unchanged. Recomputed isolation margins reproduce T's exactly in every model (C0). The
+mean-image null (N) replaces every non-kept token by the mean of the image's own visual tokens, with its own threshold
+on T's absent-object questions; the share not shown to be readable under it was computed after N1 was scored (post hoc). K uses the
+saved POPE test scores of Q and its development threshold $\tau_Q$ from F2.
+
+\textbf{K1 and difficulty} (post hoc). Readable misses are also the easier ones: their original margin is \res{all}{kMarginGap} standard
+deviations higher. In a logistic model of Q's recovery with model, readability and the original margin (one slope per model), the average effect of readability
+falls from \res{all}{kAdjRaw}~\res{all}{kAdjRawCI} to \res{all}{kAdjMargin}~\res{all}{kAdjMarginCI} points; adding coverage gives
+\res{all}{kAdjCov}~\res{all}{kAdjCovCI}, and ridge-penalised category effects \res{all}{kAdjCat}~\res{all}{kAdjCatCI}. Comparing only within
+strata of model, margin half and coverage half gives \res{all}{kAdjStrat}~\res{all}{kAdjStratCI}, but halves leave much of the margin uncontrolled.
+We therefore do not read K1 as evidence that isolation and Q find the same evidence.
+
+\begin{table}[tbp]
+\centering\scriptsize
+\caption{C and K. In-view misses read as present from their own tokens, from the shifted footprint (same count and
+shape, elsewhere in the image) and their difference (C1, bold: CI above zero), over the misses that admit a shifted footprint, so own-token shares differ slightly from \cref{tab:w1}; own-specific: readable from their own
+tokens and not from the shifted footprint (C2); hits read from the shifted footprint. Right: share of misses the
+read-out Q recovers at $\tau_Q$, among misses readable and unreadable from their own tokens (count).}
+\label{tab:w1c}
+\adjustbox{max width=\linewidth,center}{\input{tables/review_w1c}}
+\end{table}
+
+\subsection{The refit as a weight edit (M1, B9, B10)}
+\label{app:edit}
+These rules were written after B8 and before the scores reported here. The
+refit is B8's, recomputed (it reproduces B8's recall exactly), with its development threshold $\tau_f$; nothing is
+fitted or thresholded on AMBER. We extract the last decoder layer's output at the last prompt token for
+AMBER's existence questions (the margins reproduce those of B4) and for 3{,}000 of AMBER's other yes/no questions:
+600 each about object states, actions and numbers, and 1{,}200 about relations (AMBER labels every
+\emph{discriminative-relation} question ``yes'' and every \emph{relation} question ``no'', so we pool the two).
+\textbf{M1} (descriptive): $d$ is the mean yes row minus the mean no row and $d'$ the same after the refit; the
+complement probe is an $\ell_2$ logistic probe on the final state with its component along $d$ removed. This does not hide the answer's score when
+yes or no has several rows, since the log-sum-exp also reads differences within a group. Post hoc, we therefore remove the span of
+\emph{all} yes and no rows (\res{llava}{hOneRank}, \res{qwen}{hOneRank}, \res{qwen7b}{hOneRank} and \res{internvl}{hOneRank} directions), which makes the score constant. The gain over the answer is then
+\res{llava}{hOne}~\res{llava}{hOneCI}, \res{qwen}{hOne}~\res{qwen}{hOneCI}, \res{qwen7b}{hOne}~\res{qwen7b}{hOneCI} and
+\res{internvl}{hOne}~\res{internvl}{hOneCI} points, above zero in \res{all}{nHOne} of 4. \textbf{B9}:
+B4's rule with the refit in place of the probe. \textbf{B10} (non-inferiority): the refit's decision ($f>\tau_f$)
+against the answer's ($\text{margin}>0$) on the 3{,}000 other questions; holds if the lower CI bounds of both the
+accuracy and the AUROC difference exceed $-1$ point.
+
+\begin{table*}[tbp]
+\centering
+\caption{The refit of the yes/no rows as a weight edit. M1 on COCO: size of the change of the answer direction $d$;
+within-category AUROC on fresh small objects of a probe that cannot see $d$, minus the answer's; the refit's
+within-category gain on the smallest and largest fifth of objects. B9: recall on AMBER existence questions, refit
+minus answer at the answer's FPR. B10: refit minus answer on AMBER's other yes/no questions (points), and the share
+of answers that flip. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
+\label{tab:edit}
+\IfFileExists{tables/review_edit.tex}{\adjustbox{max width=\textwidth,center}{\input{tables/review_edit}}}{\emph{pending}}
+\end{table*}
+
+\subsection{Label-free read-outs (L1--L3, LA1--LA3)}
+\label{app:labelfree}
+The rules were specified before the scores. LA was added after SC failed and before any LA score, and we fixed at that
+point that no third label-free method would be tried. Both read-outs are
+$\ell_2$ logistic probes ($\ell_2=10^{-2}$, fixed) on the final post-RMSNorm state; neither the state, the penalty, the
+training targets nor the threshold uses a label. The threshold makes the read-out's yes-rate on unlabelled questions
+equal to the answer's. \textbf{SC}'s targets are the answer's own decisions on the confident half of each decision
+class (by $|\text{margin}|$). \textbf{LA}'s targets are the model's decisions under its look-again view (LLaVA-1.5 tiles,
+Qwen2.5-VL higher resolution, InternVL3 upsampled tiles, routed without labels to the categories the caption mentions
+and the 16 others with the highest margins; elsewhere the default view's decision). L1/LA1 fit on unlabelled COCO
+questions (SC: the probe-training set; LA: 6{,}000 further questions on images disjoint from the test images) and test
+on fresh small objects (within-category AUROC CI $>0$, recall gain CI $>0$ at the label-free threshold, FPR rise
+$\le1$ point); L2/LA2 apply that read-out to AMBER (B4's rule); L3/LA3 fit on unlabelled AMBER questions with 5-fold
+cross-fitting by image (B4's rule). The question pools were sampled from their annotations, as for every test here, so
+their class balance is label-informed although no label enters the fit. For the LLM.int8 models the default-view
+margins behind LA's targets were computed in batches and differ from single-question passes by up to 1.5 logits; this
+affects only the targets that fall back to the default view, and was recorded as an amendment.
+
+\begin{table*}[tbp]
+\centering
+\caption{Label-free read-outs against the answer. COCO, small: within-category AUROC on fresh small objects (points);
+AMBER: recall of present objects at the answer's AMBER FPR (points). Last column: the supervised AMBER probe (B6) for
+comparison. Brackets: 95\% image-clustered CIs; bold: CI above zero.}
+\label{tab:labelfree}
+\IfFileExists{tables/review_labelfree.tex}{\adjustbox{max width=\textwidth,center}{\input{tables/review_labelfree}}}{\emph{pending}}
+\end{table*}

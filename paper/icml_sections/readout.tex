@@ -1,0 +1,54 @@
+\section{What the Read-out Leaves Behind}
+\label{sec:readout}
+R1 pools all questions, and the pool is dominated by objects the answer already gets right. With only the smallest
+fifth of present objects as positives, the answer drops to \res{llava}{outSmallQone}--\res{internvl}{outSmallQone}
+AUROC and the last-token probe Q appears to beat it (\cref{app:probes}). Because we saw this after the test set,
+we pre-specified it and tested it on \res{all}{freshImages} fresh COCO images (\res{all}{freshQuestions}
+questions, \res{all}{freshSmall} small positives), with Q exactly as trained before (rules in \cref{app:fresh}).
+
+\paragraph{Small objects are lost at the read-out.} Within category, so that a category prior cannot help, Q ranks
+small objects better than the answer in LLaVA-1.5 (\res{llava}{fSmallWithin}~\res{llava}{fSmallWithinCI}),
+Qwen2.5-VL-3B (\res{qwen}{fSmallWithin}~\res{qwen}{fSmallWithinCI}) and Qwen2.5-VL-7B
+(\res{qwen7b}{fSmallWithin}~\res{qwen7b}{fSmallWithinCI}), not in InternVL3-8B
+(\res{internvl}{fSmallWithin}~\res{internvl}{fSmallWithinCI}); \cref{tab:locus}. This meets the pre-specified bar (F1)
+for a general finding (\res{all}{nFOne} of 4) and survives Holm correction (\cref{tab:holm}).
+
+\paragraph{Some evidence survives every layer, where the answer does not read it.} The answer is the margin between
+the yes and no rows of the unembedding applied to the final hidden state. Refitting \emph{only} those two rows on the
+probe-training questions recovers as much as Q (\cref{tab:locus}; B8 fails in all four models), so the late layers do
+not discard the evidence. Per-category Platt scaling and contextual
+calibration~\citep{zhao2021calibrate} are monotone within a category and cannot produce such a gain. A stricter test removes from the final state every direction that the yes and no rows span, so that the answer's score becomes constant.
+A probe on what is left still ranks small objects better than the answer within category in \res{all}{nHOne} of 4 models; in
+Qwen2.5-VL-7B the CI just includes zero (post hoc). The refit's gain is concentrated in the smallest fifth of objects.
+Some evidence that reaches the last prompt token is thus outside what the answer can read,
+in line with the LM-head bias of~\citet{li2026trainingbias}.
+
+\begin{table*}[t]
+\centering
+\caption{Where the read-out loss sits (fresh images). Left: within-category AUROC on small objects, minus the
+answer's, for the mid-layer probe Q (F1) and for refitting only the yes/no rows of the unembedding on the final
+hidden state; per-category Platt scaling and contextual calibration are monotone within a category, so their gain is
+zero by construction. Right: small-object recall with every score thresholded at the answer's development FPR.
+Bold: CI above zero.}
+\label{tab:locus}
+\adjustbox{max width=\textwidth,center}{\input{tables/review_readout}}
+\end{table*}
+
+\paragraph{What the read-out recovers.} Answering ``yes'' when $Q>\tau_Q$, with $\tau_Q$ set on the
+development set at the answer's FPR, recovers \res{llava}{fRecall}, \res{qwen}{fRecall}, \res{qwen7b}{fRecall} and
+\res{internvl}{fRecall} points of small-object recall (F2) at the cost of one dot product per
+question (\cref{tab:fresh-main}). Its recall exceeds GPT-6 Luna's, which had no such training, in \res{luna}{qBetter} of 4 models (\cref{tab:five}). The realised FPR on the test images is no higher overall, but its make-up changes: it rises by
+\res{all}{fprRandomMin} to \res{all}{fprRandomMax} points on random absent objects and falls on adversarial ones (\cref{tab:response-fpr}). It recovers misses that are readable from their own tokens (T) more often than others, by \res{all}{kOne}~\res{all}{kOneCI} points (K1), but
+most of this is shared difficulty: given the original margin, coverage and category, \res{all}{kAdjCat}~\res{all}{kAdjCatCI} points
+remain (post hoc), so K1 does not show that both tests find the same evidence. At the operating point, however, most of the recall gain is also available from recalibrating the
+answer per category with the same labels (B1: \res{llava}{bOnePriorMinusO}, \res{qwen}{bOnePriorMinusO},
+\res{qwen7b}{bOnePriorMinusO} and \res{internvl}{bOnePriorMinusO} points); Q beats that recalibration only in the two
+Qwen2.5-VL models. It beats VCD~\citep{leng2024vcd} at matched FPR in all four (\cref{app:repair}).
+
+\paragraph{The repair is narrow.} The read-out needs labels from the target domain (\cref{app:repair}). Fitted on COCO, it beats AMBER's answer in no model (B4: \res{all}{nB4a} of \res{all}{nB4aTested}); fitted on AMBER, it does
+in all four (B6: \res{internvl}{bSixQinMinusO} to \res{qwen}{bSixQinMinusO} points at matched FPR), and about 1{,}000
+labelled questions give most of the gain (B7). Two label-free versions, taught by the model's own confident answers
+(L1--L3) or by its own higher-resolution view (LA1--LA3), add little (\cref{app:repair}). Written into the yes/no weights, the refit
+fails on AMBER (B9: \res{all}{nBNine} of 4) and changes answers to attribute, action, number and relation questions
+(B10: \res{all}{nBTen} of 4 pass non-inferiority; \res{all}{bTenFlipMin}--\res{all}{bTenFlipMax}\% of answers flip).
+

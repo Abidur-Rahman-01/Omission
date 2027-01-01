@@ -1,0 +1,18 @@
+\section{Limitations}
+\label{sec:limitations}
+\paragraph{Restoration is an oracle test.} The boost uses ground-truth boxes, so it is evidence about cause, not a deployable gain. Large boosts ($\alpha$ of \res{all}{rAlphaMin}--\res{all}{rAlphaMax}) push attention outside its usual range; control boosts show that this alone recovers few misses, and \res{all}{rBoostHitMin}--\res{all}{rBoostHitMax}\% of hits survive the boost. Unrecovered misses may be unencoded or out of reach, and COCO labels count an annotated object nobody can see as a miss. Without the box, recall at matched FPR rises in no model, with two maps of our own (\cref{app:self}). GPT-6 Luna does not confirm \res{luna}{nomissMin}--\res{luna}{nomissMax}\% of misses (\cref{app:frontier}). InternVL3-8B narrowly misses the fidelity rule.
+
+\paragraph{Probes and isolation.} A stage that does not beat the answer may still hold evidence our probes cannot read; a non-linear probe found such a gap in LLaVA-1.5 but not in Qwen2.5-VL (\cref{app:probes}). Isolation is an unnatural input, so T controls for it with absent objects, size-matched hits and a moved footprint (C1). The readable share depends on the null (N1) and on the threshold (\cref{tab:tbase}).
+
+\paragraph{Repair and scope.} The read-out repair needs about a thousand labelled questions from the target domain (\cref{sec:readout}), and for unseen categories it helps in three of four models (B6). Restoration gives no gain on open and counting VQA questions (G1, G2). T and the read-out concern presence questions only, and the coverage trend is measured on COCO, where boxes over-cover thin and occluded objects. Margins come from one template. SmolVLM and Idefics3-8B are tested only for restoration (SmolVLM also for the trend). The 7--8B models run in LLM.int8, with a bf16 control for Qwen2.5-VL-3B only. On a closed model only our secondary test supports the claim (\cref{app:use}). Pre-specified rules are Holm-corrected (\cref{tab:holm}); the rest are post hoc.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Finding: when a VLM misses a visible object, the evidence is often encoded and usable. Raising the question's attention to
+the object's tokens recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of the in-view objects that four open VLMs had
+missed (\res{all}{rShamMin}--\res{all}{rShamMax}\% without the edit), at a matched false-positive rate, for presence
+questions only.
+
+Contributions: an intervention with controls that separates a failure to use evidence from a failure to encode it; a
+token-coverage law across \res{all}{nLaw} configurations; and a read-out that recovers part of the unused evidence, only with
+in-domain labels. 

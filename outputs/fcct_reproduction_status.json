@@ -1,0 +1,50 @@
+{
+  "status": "complete_independent_reconstruction",
+  "date": "2026-11-23",
+  "paper_reproduced": "partial",
+  "fcct_figure3_llava": "qualitatively reproduced (MHSA last token L13-16; MLP three-stage; hidden shift ~L14)",
+  "pope_regular_within_1pp": true,
+  "pope_iri_gain_reproduced": false,
+  "pope_vcd_sampling": {
+    "random": {
+      "regular": 83.47,
+      "iri": 83.6
+    },
+    "popular": {
+      "regular": 82.03,
+      "iri": 82.33
+    },
+    "adversarial": {
+      "regular": 79.9,
+      "iri": 80.2
+    }
+  },
+  "iri_rr_weighting_sensitivity_accuracy": {
+    "max_normalized_vcd_sampling": {
+      "random": 84.33,
+      "popular": 82.87,
+      "adversarial": 81.6
+    },
+    "uniform_vcd_sampling": {
+      "random": 85.03,
+      "popular": 83.17,
+      "adversarial": 81.7
+    }
+  },
+  "artifacts": [
+    "outputs/fcct/report/report.md",
+    "outputs/fcct/report/comparison.json",
+    "outputs/fcct/report/fcct_heatmaps.png",
+    "outputs/fcct/ablations/summary.json"
+  ],
+  "not_implemented": [
+    "MME",
+    "CHAIR",
+    "MMHal-Bench",
+    "MHumanEval",
+    "other paper models",
+    "Table 6 ablations",
+    "Table 7 latency",
+    "Figure 4 attention"
+  ]
+}

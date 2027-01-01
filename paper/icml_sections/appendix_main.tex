@@ -1,0 +1,648 @@
+\section{The rules at a glance}
+\label{app:rules}
+\begin{table*}[tbp]
+\centering
+\setlength{\tabcolsep}{4pt}
+\caption{The main rules at a glance, grouped by the question they address; later controls and comparisons are in \cref{app:controls,app:self,app:synth,app:frontier}. Spec: \checkmark\ marks a commit order in the author's git history in which the specification precedes the scores
+(not independent evidence; see the caveat in the text). Outcomes count
+models (of 4 unless stated).}
+\label{tab:rules}
+\adjustbox{max width=\textwidth,center}{%
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.53\textwidth}>{\raggedright\arraybackslash}p{0.365\textwidth}c@{}}
+\toprule
+Rule & Question & Outcome & Spec \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Are missed objects still readable, and where are they lost?}} \\
+A1 & Does boosting attention to a missed object recover it in the full image? & yes, \res{all}{nAOne} of 4 (one misses V0); also 2 further & \checkmark \\
+U1 & Does directing GPT-6 Luna to a missed object recover it? & coordinates: no; outline (secondary): yes & \checkmark \\
+A3 & Is it hidden at reading, or by mixing among visual tokens? & at reading, \res{all}{nAThreeRead} of 4 & \checkmark \\
+A4, A6 & Is it readable in isolation without a null; are its tokens needed for hits? & yes, \res{all}{nAFour}, \res{all}{nASix} of 4 & \checkmark \\
+G1, G2 & Does the boost also improve open and counting answers? & no, \res{all}{nGOne} and \res{all}{nGTwo} of 4 & \checkmark \\
+T1 & Is the token map right (a control)? & yes, \res{all}{nTOne} of 4 & \checkmark \\
+T2 & Can the LM read hits of this size alone, more often than misses? & \res{all}{nTTwo} of 4; InternVL3 has too few misses & \checkmark \\
+T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
+C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\
+N1 & Does T's readable share hold with a mean-image null? & lower; outside T's CI in \res{all}{nNOneOutside} & \checkmark \\
+R1 & Does any stage rank presence better than the answer? & no, 0 of 4 & \checkmark \\
+F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3) & \checkmark \\
+R4 & Is each miss cropped, not encoded or lost later? & probe: mostly cropped or not encoded & \checkmark \\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{Does token coverage predict which objects are missed?}} \\
+R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM, Luna & \checkmark \\
+R3 & Does more resolution repair omissions? & one, with more false positives; Luna $\times2$, without & \checkmark \\
+R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{What does the read-out leave behind?}} \\
+F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
+F2--F3 & Does answering from Q raise small-object recall at a development threshold? & yes, 4 of 4, overall FPR not higher & \checkmark \\
+K1 & Does Q recover the misses readable from their own tokens more often? & yes, but not beyond shared difficulty & \checkmark \\
+B1 & Does Q beat the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
+B8, M1 & Does Q beat refitting the yes/no rows; is there evidence the answer cannot read? & refit matches Q; yes, \res{all}{nHOne} of 4 & \\
+B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\section{Per-stage, per-configuration and taxonomy results}
+\label{app:tables}
+Figures~\ref{fig:stages-main} and~\ref{fig:law} and Sections~\ref{sec:where} and~\ref{sec:diagnosis} report these results; the tables
+give every stage and configuration with its confidence intervals.
+
+\begin{table}[tbp]
+\centering
+\caption{Image configurations. Tokens per image: median LLM visual tokens over all 5{,}182 study images (summed
+over passes). Tokens per object: median token coverage of COCO-annotated present objects. Out of view: share of
+those objects with less than 10\% of their area inside the model input. GPT-6 Luna: documented image patches, medians over the 500 POPE images and their present objects.}
+\label{tab:configs}
+\adjustbox{max width=\linewidth,center}{\input{tables/configs}}
+\end{table}
+
+
+\begin{table*}[tbp]
+\centering
+\caption{R1. Stage probes against the answer (RePOPE). $\Delta$: stage minus answer AUROC, all unique questions and
+the adversarial split; $\Delta$ Q1 recall: recall of the smallest area fifth at the answer's false-positive rate.
+Bold would mark a stage that meets R1; none does.}
+\label{tab:r1}
+\adjustbox{max width=\textwidth,center}{\input{tables/r1_stages}}
+\end{table*}
+
+\begin{table*}[tbp]
+\centering
+\caption{R3. Interventions against each default configuration: recall of the two smallest area fifths and FPR at
+margin $>0$ (points); AUROC change on RePOPE and DASH-B. Bold: repairs omissions under R3. \lunadash}
+\label{tab:r3}
+\setlength{\tabcolsep}{9pt}
+\adjustbox{max width=\textwidth,center}{\input{tables/r3_resolution}}
+\end{table*}
+
+\begin{table}[tbp]
+\centering
+\caption{R5. EBR at a budget of $1.5\times$ the cheap configuration's visual tokens (selected on development
+data; test cost shown). EBR $-$ random: against escalating the same share of questions at random.}
+\label{tab:r5}
+\adjustbox{max width=\linewidth,center}{\input{tables/r5_ebr}}
+\end{table}
+
+\begin{table*}[tbp]
+\centering
+\caption{R2. Coverage trend per configuration: miss rate of RePOPE-confirmed objects, slope of $\log_2(1+k)$ with
+95\% CI, log-likelihood gain of coverage over relative area, and the miss rate predicted for each intervention
+from the default configuration's fit against the observed rate (with its CI).}
+\label{tab:r2}
+\adjustbox{max width=\linewidth,center}{\input{tables/r2_law}}
+\end{table*}
+
+\begin{table}[tbp]
+\centering
+\caption{R4. Misses of RePOPE-confirmed objects in each default configuration (share, 95\% CI), classified with the
+pre-specified encoder probe. InternVL3-8B misses only 19 objects, so its shares are imprecise. \lunadash}
+\label{tab:r4}
+\adjustbox{max width=\linewidth,center}{\input{tables/r4_taxonomy}}
+\end{table}
+
+
+\paragraph{R4s: taxonomy sensitivity.} The share of true misses that are out of view or not encoded, for every saved
+encoder probe and the encoder threshold at $0.5\times$, $1\times$ (pre-specified) and $2\times$ the answer's FPR
+(\cref{tab:r4s}). A lower FPR is a stricter threshold, so more misses count as not encoded.
+
+\begin{table}[tbp]
+\centering
+\caption{R4s. Misses cropped away or not encoded (\% of true misses) by encoder probe and threshold (multiple of the
+answer's FPR); InternVL3-8B has the matched and 80-label linear probes only.}
+\label{tab:r4s}
+\adjustbox{max width=\linewidth,center}{\input{tables/review_r4s}}
+\end{table}
+
+
+\section{Implementation checks}
+\label{app:checks}
+
+\paragraph{Token geometry.} For every model the coverage computation is tested against the real processor. We draw a box into an image, run the HF processor, and decode which visual
+cells the box occupies. Each check reproduces the processor's output:
+\begin{itemize}
+  \item for LLaVA, the occupied cells (IoU $>0.85$) and the edge objects lost to the centre crop;
+  \item for Qwen2.5-VL, the exact $t\times h\times w$ grid;
+  \item for InternVL3, the exact tile grid (7 tiles plus a thumbnail for a $640{\times}480$ image).
+\end{itemize}
+
+\paragraph{Stages.} Qwen2.5-VL's merger permutes tokens into window order. The captured projector output, after
+undoing the permutation, equals the model's own image features exactly (max.\ difference 0). Stages I$_\ell$ are
+captured once per image; with the image before the question, causal attention makes them independent of the
+question.
+
+\paragraph{Prefix cache.} Every run re-scores its first eight questions per split with full, uncached forwards
+(Table~\ref{tab:checks-cached}). For each model's earlier configuration, all cached margins are compared with our
+earlier uncached feature stores (Table~\ref{tab:checks-readback}): fp16/bf16 require $\ge 99.9\%$ of items
+within one rounding unit; int8 requires decision agreement $\ge 99\%$, mean $|\Delta|\le 0.3$ and
+$|\Delta\mathrm{AUROC}|\le 0.2$, because LLM.int8 chooses its outlier columns from the whole activation matrix.
+Qwen2.5-VL receives M-RoPE positions computed on the full sequence. DASH-B has one question per image and needs no
+stage capture, so the int8 models score it with one uncached forward per question (Appendix~\ref{app:amendments}).
+
+\begin{table}[tbp]
+\centering
+\caption{Cached vs.\ full uncached forwards, per configuration (maximum over the checked questions).}
+\label{tab:checks-cached}
+\adjustbox{max width=\linewidth,center}{\input{tables/checks_cached}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Margins of each model's earlier configuration against the earlier uncached feature stores (cached path,
+except the int8 models on DASH-B).}
+\label{tab:checks-readback}
+\adjustbox{max width=\linewidth,center}{\input{tables/checks_readback}}
+\end{table}
+
+\section{Sensitivity of R1 to the probe's L2 grid}
+\label{app:sensitivity}
+Several probes selected the smallest $\lambda$ of the pre-specified grid. An under-regularised edge could mean
+that a weaker penalty would read more evidence, which would bias R1 toward ``no loss''. For every such probe we
+refit with the grid extended by two decades ($\lambda\in\{10^{-2},\dots,10^{-6}\}$, warm-started along the path),
+select again on development AUROC, and rerun R1 (Table~\ref{tab:sensitivity}). The pre-specified grid stays
+primary; this analysis is descriptive.
+
+\begin{table}[tbp]
+\centering
+\caption{R1 under the extended L2 grid. Selection changed: probes whose development-selected $(\tau,\lambda)$
+moved; max $|\Delta$AUROC$|$: largest change in any stage's test AUROC.}
+\label{tab:sensitivity}
+\IfFileExists{tables/sensitivity.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/sensitivity}}}{\emph{pending}}
+\end{table}
+
+\section{int8 numerics and the quantisation control}
+\label{app:int8}
+LLM.int8 splits each matrix multiplication into an fp16 part for outlier feature columns and an int8 part for the
+rest. The outlier columns are chosen from the activations of the whole call, so a prefix-cached forward (two calls)
+and an uncached forward (one call) differ slightly. On 150 development questions the mean $|\Delta|$ margin was
+about 0.2, with sign agreement $\ge 99.3\%$. We therefore (i) use the cached path for every configuration of a
+model on POPE, and one uncached forward per question on DASH-B (one question per image), so comparisons within a
+model share one numerical path, and (ii) check int8 against the earlier stores by
+decision agreement, mean difference and AUROC rather than per item (Section~\ref{sec:method}).
+
+To bound the effect of quantisation itself, we run Qwen2.5-VL-3B in int8 with the same settings as the 7B model
+and compare it with its bf16 run (Table~\ref{tab:int8}).
+
+\begin{table}[tbp]
+\centering
+\caption{Quantisation control: Qwen2.5-VL-3B, int8 (as used for the 7--8B models) vs.\ bf16, base configuration.}
+\label{tab:int8}
+\IfFileExists{tables/int8_control.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/int8_control}}}{\emph{pending}}
+\end{table}
+
+\section{Caption metrics}
+\label{app:chair}
+We port the reference implementation of CHAIR~\citep{rohrbach2018chair} with its
+synonym list unchanged, replacing only the NLTK lemmatiser by a rule-based singulariser. Its rules are tested on
+COCO plurals such as \emph{knives}, \emph{stoves} and \emph{tvs}. Ground truth follows the original protocol:
+segmentation categories plus objects named in the five reference captions. Object recall is the share of
+(image, segmentation category) pairs that the caption mentions. The omission trend regresses ``category never named''
+on $\log_2(1+k)$, with $k$ the category's token coverage in the configuration. Captions are greedy, 256 new tokens,
+prompt ``Please describe this image in detail.'', on the 500 POPE images, generated in batches of 8 with left
+padding. The exception is InternVL3-8B's tiled view, which did not fit on the 16\,GB GPU at that batch size: 348 of its
+500 images were captioned in batches of 4. Under LLM.int8 the batch composition can change the numerics
+slightly.
+
+\begin{table}[tbp]
+\centering
+\caption{Captions (500 POPE images, greedy). CHAIR and object recall per configuration, slope of the omission trend
+on $\log_2(1+k)$, and the change from the cheaper to the richer configuration. GPT-6 Luna's captions are cut to 256 tokens of the Qwen2.5 tokenizer.}
+\label{tab:captions}
+\IfFileExists{tables/captions.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/captions}}}{\emph{pending}}
+\end{table}
+
+\section{Evidence-Budgeted Resolution}
+\label{app:ebr}
+Every model has a cheap and a rich configuration (LLaVA \texttt{base}$\to$\texttt{tiles}; Qwen
+\texttt{base}$\to\times 2$; InternVL one tile$\to$tiled). EBR answers from the cheap pass and escalates only the
+questions whose cheap margin lies within a band $\delta$ of the development threshold; an escalated question is
+scored by a logistic stack of the cheap and rich margins, the others by a cheap margin calibrated by Platt scaling, as in~\citep{guo2017calibration}, so both
+live on one log-odds scale. $\delta$ maximises development AUROC subject to a mean cost of at most $1.5\times$ the
+cheap configuration's visual tokens. EBR \emph{works} for a model if it raises AUROC by $\ge 0.5$ on RePOPE and
+$\ge 1.0$ on DASH-B (CI $>0$) and beats escalating the same share of questions at random on at least one
+benchmark; we adopt the method if it works for at least three of the four models.
+
+\section{EBR flip diagnostic}
+\label{app:flips}
+For each model and benchmark, the items whose decision the rich configuration flips relative to the cheap one,
+split into repaired misses and new false ``yes'' answers, and the share of each inside the escalation band EBR
+selected on development data. The diagnostic was added after R5 was evaluated (Appendix~\ref{app:amendments}).
+
+\begin{table}[tbp]
+\centering
+\caption{Post-hoc flip diagnostic: items whose decision the rich configuration flips, and the share of them
+inside EBR's escalation band.}
+\label{tab:flips}
+\adjustbox{max width=\linewidth,center}{\input{tables/r5_flips}}
+\end{table}
+
+\section{Is R1 limited by the probes?}
+\label{app:probes}
+A probe that has not converged in data could hide a gap that a better-trained one would find. We test this in
+three ways. All three are descriptive and were added after the evaluation; none changes a verdict.
+
+\paragraph{Training data.} We refit the encoder probes on seeded random subsets of 375 and 750 of the 1{,}500
+probe-training images, and on 6{,}000 images: the original 1{,}500 plus 4{,}500 new COCO val2014 images drawn
+by the same recipe and disjoint from every other split. Every refit is selected
+on the development set exactly like the primary probes. Table~\ref{tab:lc} gives the stage-minus-answer AUROC.
+Every probe improves with data, the matched probes most. At 6{,}000 images the 80-label linear probe rises above
+LLaVA-1.5's answer (\res{llava}{xEFull}~\res{llava}{xEFullCI}, below R1's 1-point margin) and levels off at the
+answer for both Qwen2.5-VL models (\res{qwen}{xEFull}~\res{qwen}{xEFullCI},
+\res{qwen7b}{xEFull}~\res{qwen7b}{xEFullCI}). R1's verdict on the 6{,}000-image probes is
+\res{llava}{xVerdict} in all three models.
+
+\begin{table}[tbp]
+\centering
+\caption{Encoder (E) and projector (P) probe AUROC minus answer AUROC (RePOPE, all unique questions) by the number
+of probe-training images. 1{,}500 is the primary analysis. InternVL3-8B is omitted: one fit takes 2--5\,h.}
+\label{tab:lc}
+\IfFileExists{tables/learning_curve.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/learning_curve}}}{\emph{pending}}
+\end{table}
+
+\paragraph{A non-linear encoder probe.} A linear reader may miss evidence that a non-linear one finds. The MLP
+probe E\textsubscript{MLP} scores each encoder token with a shared two-layer network (hidden width 512, GELU, one
+output per category), pools the scores with the same log-mean-exp as the linear probe and adds a per-category
+bias. It is trained with all 80 labels on the 6{,}000 images (AdamW, up to 30 epochs); the epoch, the
+temperature ($\{0.25,1,4,16\}$) and the weight decay ($\{0.01,1,10\}$, widened once after an edge selection) are
+chosen on development AUROC, and every selection falls inside the grid. Its POPE result is the last row per model in Table~\ref{tab:lc}, and its
+fresh-data test is F4--F5 (Appendix~\ref{app:fresh}).
+
+\paragraph{The object prior.} A probe that knows the asked category can score how often that category is present
+without looking at the image. Pooled AUROC rewards this prior whenever positives and negatives come from different
+categories, as they do when only small objects count as positives. The within-category AUROC counts only
+(positive, negative) pairs that ask about the same category, so the prior cannot help
+(Table~\ref{tab:prior}).
+
+\begin{table}[tbp]
+\centering
+\caption{Score AUROC minus answer AUROC, pooled and within category (RePOPE). Smallest fifth: positives in the
+smallest area fifth against all negatives.}
+\label{tab:prior}
+\IfFileExists{tables/prior_check.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/prior_check}}}{\emph{pending}}
+\end{table}
+
+\paragraph{R4 with the stronger encoder probe.} Rerunning the taxonomy with the 80-label encoder probe in place
+of the matched one moves misses from ``not encoded'' to ``encoded, lost downstream'' in three models, most in
+Qwen2.5-VL-7B, and the other way in InternVL3-8B (Table~\ref{tab:r4full}). ``Not encoded'' stays the largest
+class of misses that reach the model in every model.
+
+\begin{table}[tbp]
+\centering
+\caption{Shares of true misses under the pre-specified (matched) and the 80-label encoder probe. Out-of-view
+shares do not depend on the probe.}
+\label{tab:r4full}
+\IfFileExists{tables/r4_full.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/r4_full}}}{\emph{pending}}
+\end{table}
+
+\section{Pre-specified tests on fresh data}
+\label{app:fresh}
+The tests, their rules and their expected outcomes were specified before any fresh score was
+computed: first F1--F3, then F4--F5 in an addendum. When the addendum was written, the fresh features of two models
+had already been extracted but not examined. The
+fresh set has \res{all}{freshImages} COCO val2014 images with at least three categories and
+\res{all}{freshQuestions} POPE-style questions with COCO labels, disjoint from every other split;
+\res{all}{freshSmall} positives fall in its smallest area fifth. All CIs resample images (2{,}000 resamples).
+
+\begin{table*}[tbp]
+\centering
+\caption{Pre-specified read-out test on fresh images: probe Q minus the answer. F1: within-category AUROC on the
+smallest fifth of objects; F2: small-object recall at the answer's development FPR (FPR: change); F3:
+within-category AUROC on all questions.}
+\label{tab:fresh-main}
+\adjustbox{max width=\linewidth,center}{\input{tables/fresh_readout}}
+\end{table*}
+
+\paragraph{Read-out (F1--F3; Table~\ref{tab:fresh-main}).} Q is the read-back probe exactly as trained on
+probe-train data; refitting it reproduces its saved POPE test scores exactly. Its threshold $\tau_Q$ is set on the
+development set at the answer's false-positive rate. \textbf{F1} (read-out loss): within-category AUROC of Q minus
+the answer on small objects $\ge 1.0$ with CI above 0. \textbf{F2} (probe read-out recovers small objects):
+small-object recall of $Q>\tau_Q$ minus that of the answer $\ge 3.0$ points with CI above 0, and the
+false-positive rate rises by at most 1.0 point. \textbf{F3} (no overall harm): within-category AUROC difference on
+all questions with CI lower bound above $-0.5$. A read-out loss is called general only if F1 holds in at least
+three of four models; the method is accepted for each model where F2 and F3 hold.
+
+\paragraph{Encoder (F4--F5; Table~\ref{tab:fresh}).} E\textsubscript{MLP} is the non-linear encoder probe of
+Appendix~\ref{app:probes}, applied unchanged from its saved network (which reproduces its POPE test scores
+exactly) to the fresh images' encoder tokens. \textbf{F4}: within-category AUROC of E\textsubscript{MLP} minus the
+answer on small objects $\ge 1.0$ with CI above 0. \textbf{F5}: the same on all questions (the R1 margin).
+
+\begin{table}[tbp]
+\centering
+\caption{Pre-specified encoder test on the fresh set: non-linear encoder probe E\textsubscript{MLP} minus the
+answer (AUROC points), within category and pooled.}
+\label{tab:fresh}
+\IfFileExists{tables/fresh_encoder.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/fresh_encoder}}}{\emph{pending}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{Post hoc, fresh set: false-positive rate by negative type and recall over all positives, answer $\to$
+probe read-out Q (percent). Guessing from scene context would raise the false-positive rate on adversarial
+(co-occurring) negatives. \lunadash}
+\label{tab:fresh-posthoc}
+\IfFileExists{tables/fresh_posthoc.tex}{\adjustbox{max width=\linewidth,center}{\input{tables/fresh_posthoc}}}{\emph{pending}}
+\end{table}
+
+\begin{table*}[tbp]
+\centering
+\caption{Realised false-positive rates on the fresh images (post hoc). Q answers ``yes'' above its development threshold, the
+answer at margin $>0$. Right: small-object recall at that threshold, and with Q's threshold set to the answer's realised FPR on the test
+images inside every resample. \lunadash}
+\label{tab:response-fpr}
+\adjustbox{max width=\textwidth,center}{\input{tables/response_fpr}}
+\end{table*}
+
+\section{Object erased, and context added back}
+\label{app:controls}
+Two controls on A1's test misses, with rules specified before the runs. They explain A1's effect; they do not replicate it on new images.
+
+\textbf{Object erased (O1, O2).} Does the boost read the object, or context stored at its place? We erase every instance of the category (its COCO polygons, slightly
+widened) with a smooth fill from the surrounding pixels, and boost the same tokens at the same $\alpha$. The control picture has the same patch elsewhere, so
+the object stays. Thresholds are A1's. Erasing the object removes \res{all}{oOneMin} to \res{all}{oOneMax} points of recovery (O1, \res{all}{nOOne} of 4, Holm $p<0.001$; \cref{tab:controls}), and the same holds when the
+object's tokens are isolated (O2, \res{all}{nOTwo} of 4). \textbf{The recovered evidence comes from the object's pixels, not from context at its place.} After erasing, the boost still recovers
+\res{all}{oErasedMin} to \res{all}{oErasedMax}\%, an upper bound of the context's part, since COCO leaves some instances unlabelled and the patch can betray an outline. Isolation is less clean in
+InternVL3-8B, which still recovers \res{internvl}{oIsoErased}\% of misses with the object erased.
+
+\textbf{Context added back (X1, X2).} The question reads the object's tokens and a random share of the other visual tokens. Recovery falls from 0 to 50\%
+in three of four models (X1, Holm $p\le \res{all}{xOneP}$; not in LLaVA-1.5, $p=\res{llava}{xOneP}$), and the slope over the five steps is negative in all four (X2):
+\textbf{misses return as more of the image is read.} The fall is not steady: in LLaVA-1.5 and Qwen2.5-VL-3B recovery is highest with 25\% of the context.
+Whether the nearest or random context is added makes no consistent difference.
+
+\begin{table*}[tbp]
+\centering
+\caption{Controls on A1's misses. O1, O2: recovery on the control picture minus the erased picture, for the boost and for isolation. X1: recovery with 0\% minus 50\% of the
+context. X2: change in recovery per 100\% of context. Points, with 95\% image-clustered CIs.}
+\label{tab:controls}
+\adjustbox{max width=\textwidth,center}{\input{tables/controls}}
+\end{table*}
+
+\section{Can the model choose the tokens itself?}
+\label{app:self}
+A1 is told where the object is. Here the model chooses the tokens, for present and absent objects alike, by one of two maps: the gradient of the
+margin with respect to a bias on the attention from the question to each token, or the log-probability of the object's name when a token's state is read through the
+output matrix. The question's attention to the top 1 or 4\% of tokens is multiplied by $\alpha$. Map, share and score type were chosen on 250 development
+images for all models together, $\alpha$ per model (gradient, 4\%, mean of the unedited and boosted margins). The rules were specified before the runs: on 500 new images,
+recall at the unedited answer's FPR must exceed both the unedited answer and a boost of all visual tokens (SL1), and boosts of the tokens chosen for another question or at
+random (SL2). \textbf{SL1 and SL2 hold in no model} (\cref{tab:self}), and nothing is gained on AMBER. For missed objects the chosen tokens lie on the object more often
+than chance, but most lie elsewhere. The small development gains (\res{all}{selfDevMin} to \res{all}{selfDevMax} points) did not replicate. Choosing the tokens without the box does not work with the two maps we tried.
+
+\begin{table*}[tbp]
+\centering
+\caption{Self-located boost on 500 new images (3,000 questions) at matched FPR, and on AMBER. Differences in recall (points) with 95\% image-clustered CIs.}
+\label{tab:self}
+\adjustbox{max width=\textwidth,center}{\input{tables/self_boost}}
+\end{table*}
+
+\section{Comparison with VPFC}
+\label{app:vpfc}
+VPFC~\citep{si2025vpfc} (preprint) also raises attention to a region found without a box: the tokens around the centre of what the most focused quarter of the attention heads
+look at. We compare it with the self-located boost on the same 500 images at the unedited answer's FPR. We found no code, so this is \emph{our reimplementation}; the head
+selection and steering all text tokens are our choices. Tuned VPFC has its strength and score type chosen per model on the development images, a freedom the self-located boost
+did not have; published VPFC uses $\alpha=4$. The rules were specified before any test score.
+
+There is no clear difference in general: the self-located boost is better in \res{all}{nVBetter} of 4 models (V1; \cref{tab:vpfc}). Tuned VPFC beats the unedited answer in \res{all}{nVGain} of 4 (V2),
+and its intervals exclude gains above \res{all}{vGainUpper} points. At margin 0, published VPFC turns \res{all}{vMissMin} to \res{all}{vMissMax}\% of misses and \res{all}{vNoMin} to \res{all}{vNoMax}\% of correct ``no'' answers into ``yes''. Its region
+lies on the object more often than chance (\res{all}{vRegionMin}--\res{all}{vRegionMax}\% against \res{all}{vChanceMin}--\res{all}{vChanceMax}\% of its tokens), but most of it lies elsewhere. This says nothing about A1, which uses the box, and a poor result of our
+reimplementation does not show that the original fails on its own benchmarks.
+
+\begin{table*}[tbp]
+\centering
+\caption{Self-located boost and our reimplementation of VPFC on 500 new images (3,000 questions). Differences with 95\% image-clustered CIs. GPT-6 Luna: recall at its own threshold only.}
+\label{tab:vpfc}
+\adjustbox{max width=\textwidth,center}{\input{tables/vpfc}}
+\end{table*}
+
+\section{Token count, relative size and detail, varied separately}
+\label{app:synth}
+In natural images an object with more tokens is also larger and more detailed. We paste 300 COCO cut-outs on unrelated photographs
+and vary three things: detail (the cut-out is first reduced to 28 or 56\,px), size on a 448-px picture (56, 112 or 224\,px), and tokens (the same finished picture, or
+that picture enlarged exactly $2\times$, which adds no information but gives four times the tokens; InternVL3 also keeps the small picture as its thumbnail). A miss is a margin below the 95th percentile of absent questions on the
+same view type, so every cell has 5\% false positives. LLaVA-1.5 resizes every picture to a fixed size and cannot be tested.
+The rules were specified before the runs. A first version stopped at its development gate, since Qwen2.5-VL-3B missed 30\% of the easiest
+pictures (limit 20\%); the one allowed amendment kept clearer cut-outs, which a separate detector recognises, and new test items.
+
+More tokens reduce misses in all three models (S1, Holm $p\le \res{all}{sTokensP}$; \cref{tab:synth}), detail does so \res{all}{sRatioMin} to \res{all}{sRatioMax} times as strongly (S3), and relative size at
+equal tokens has no clear effect (S2). Coverage is thus one cause among several. The gain from tokens is large for the smallest objects and near zero
+for large ones, and for Qwen2.5-VL-7B it appears at matched FPR but not at margin 0. Limits: the cut-outs are clear, compact objects on
+foreign backgrounds; and the encoder sees an enlarged picture at another scale, so S1 is the effect of spending more tokens by enlarging.
+
+\begin{table*}[tbp]
+\centering
+\caption{Pasted objects: reduction in the miss rate (points) with 95\% item-clustered CIs, 300 items. S2 compares equal token counts on the object. GPT-6 Luna gives answers, not scores, so only its own threshold exists (last column).}
+\label{tab:synth}
+\adjustbox{max width=\textwidth,center}{\input{tables/synth}}
+\end{table*}
+
+\section{Is the coverage curve adequate?}
+\label{app:adequacy}
+A slope below zero (R2) does not show that the logistic curve fits. Post hoc, for each configuration, we add a quadratic term in
+$\log_2(1+k)$; compare predicted and observed miss rates in ten bins of equal size, with a parametric bootstrap of the $\chi^2$ statistic; and
+score the log-loss on held-out images (five folds). No quadratic term has a CI that excludes zero, no fit is rejected (smallest $p=\res{all}{fitPmin}$), and the
+quadratic curve does not predict held-out images better in a meaningful way (\cref{tab:response-fit}). The largest gap in a bin is \res{all}{fitGapMax} points. The tests have
+little power for InternVL3-8B, and an adequate summary of ten configurations is not a universal law: intercepts differ between models and
+a common slope is rejected once SmolVLM is added.
+
+\begin{table}[tbp]
+\centering
+\caption{Adequacy of the coverage curve. Quadratic term with 95\% image-clustered CI; absolute gap between predicted and observed miss rate
+over ten bins (points); bootstrap $p$ of the fit; held-out log-loss. GPT-6 Luna was added later and is not among the ten fits of the text.}
+\label{tab:response-fit}
+\adjustbox{max width=\linewidth,center}{\input{tables/response_fit}}
+\end{table}
+
+\section{GPT-6 Luna, a closed model}
+\label{app:luna}
+\subsection{Behaviour and a blind label check}
+\label{app:frontier}
+We asked GPT-6 Luna\footnote{\url{https://developers.openai.com/api/docs/models/gpt-6-luna}} (OpenAI's low-cost model, not its strongest; API, 31 December 2026, reasoning effort low)
+presence questions, each in a separate call with one picture. The API returns no hidden states, attention or image tokens, so our probes and edits cannot be run: these are tests of behaviour, and
+nothing here shows that this model encodes an object it misses. COCO images may be in its training data. All calls returned a valid answer.
+
+\textbf{Closed model.} The rules were specified before any of its answers (G0--G3 in that spec; unrelated to G1 and G2 above). On 500 COCO images (1{,}500 present and 1{,}500 absent objects) its accuracy is
+\res{luna}{accuracy}\%; it misses \res{luna}{missrate}\% of present objects and says ``yes'' to \res{luna}{falseyes}\% of absent ones. It misses the smallest fifth of
+objects more often (\res{luna}{misssmall} against \res{luna}{missrest}\%; \res{luna}{smallgap} points), so this rule holds. We then showed it its missed objects with the rest of the image
+gray (\cref{tab:frontier}); \res{luna}{tested} of \res{luna}{misses} misses could be tested, and the other \res{luna}{dropped} are too large for an equal window elsewhere. It finds more of them than when asked again about the unchanged image (\res{luna}{isorepeat} points) or
+shown an equal window elsewhere (\res{luna}{isoshift}). But it also says ``yes'' to \res{luna}{isoabsent}\% of absent objects in the same gray pictures, above the 10\% limit fixed in advance.
+\textbf{The control fails, so by our rule this test supports no claim that context hides objects from this model.} \Cref{app:compare} compares its accuracy with the open models'.
+
+\begin{table}[tbp]
+\centering
+\caption{GPT-6 Luna on \res{luna}{tested} objects it had missed: share answered ``yes'' (\%), with 95\% image-clustered CIs. The absent objects are ones it had rejected in the full image.}
+\label{tab:frontier}
+\adjustbox{max width=\linewidth,center}{\input{tables/frontier}}
+\end{table}
+
+\textbf{Label check.} The same model was asked about the objects of A1's test, in the full image and, for present objects, in a crop around the object (yes, no or uncertain). It was not told the label, the tested models
+or their answers. These rules were specified before any A1 test score; the replies were obtained after those scores were known, and the prompt settings were fixed then. A present object is \emph{confirmed} if either picture gets ``yes'', an absent one if the full image gets
+``no''. The check passes its own test: on crops it says ``yes'' to \res{luna}{audithit}\% of objects that are always hits (at least 90\% required) and to \res{luna}{auditabsent}\% of absent ones (at most 10\%).
+
+It does not confirm \res{luna}{nomissMin}--\res{luna}{nomissMax}\% of misses, \res{luna}{nohitMin}--\res{luna}{nohitMax}\% of hits and \res{luna}{noabsentMin}--\res{luna}{noabsentMax}\% of absent objects
+(\cref{tab:frontier-audit}). These can be label errors or its own errors, and we cannot tell which. We rescored A1 and A4 without every pair in which either object is unconfirmed.
+\textbf{Both still hold in all four models}, and A1's gain over the moved footprint is \res{luna}{agapMin} to \res{luna}{agapMax} points. The scores on all pairs remain the primary ones.
+In the full image it finds \res{luna}{seenMin}--\res{luna}{seenMax}\% of the objects that an open model had missed.
+
+\begin{table*}[tbp]
+\centering
+\caption{Label check by GPT-6 Luna. Share of labels it confirms, and gains of A1 and A4 over the same edit on the moved footprint (points, 95\% image-clustered CIs), on all pairs and on
+the pairs with both labels confirmed.}
+\label{tab:frontier-audit}
+\adjustbox{max width=\textwidth,center}{\input{tables/frontier_audit}}
+\end{table*}
+
+\subsection{Does it fail to use evidence it has?}
+\label{app:use}
+This is the paper's main question, asked of a closed model. Its API returns neither attention nor hidden states, so the boost, the probes and token isolation cannot be run, and nothing here measures its attention or its
+representations. One step can be observed: with reasoning effort \texttt{none} the API gives the probability of the answer token, from which we form the yes-minus-no score. The rules were specified before any test answer.
+
+\textbf{Design.} Luna answered all 12{,}000 questions about the 2{,}000 images of A1's test, and POPE. It missed \res{luna}{useMissed} present objects on COCO; \res{luna}{useN} have room for an equal region elsewhere. Each gets an absent object of the same image,
+drawn whatever Luna had answered. We then ask again; state the object's box in the question (``Look at the region [\ldots] in pixels''), which leaves the image unchanged; state an equal box elsewhere; or draw a thin red outline outside the box, on the object or elsewhere. As in A1, each arm's
+threshold is set on the absent objects in that arm, at the false-positive rate of the first answers. \textbf{U1}: directing to the object recovers at least 10 points more than asking again and than directing elsewhere, CIs above zero; coordinates are the primary test, the outline the secondary one.
+The wording of the coordinates was chosen between two on other images.
+
+\textbf{Results} (\cref{tab:luna-use,fig:five-main}). \textbf{With coordinates U1 fails}: the gain over asking again is \res{luna}{useCueMinusAgain} points, but only \res{luna}{useCueMinusElse} over coordinates elsewhere, so most of it does not depend on the place. \textbf{With the outline U1 holds}: \res{luna}{useLineMinusAgain} and
+\res{luna}{useLineMinusElse}. At Luna's own threshold the outline turns \res{luna}{useLineYes}\% of misses into ``yes'', against \res{luna}{useAgainYes}\% when asked again and \res{luna}{useLineElseYes}\% with an outline elsewhere, while absent objects get ``yes'' \res{luna}{useLineAbsent}\% of the time, as when asked again (\res{luna}{useAgainAbsent}\%).
+\textbf{Decision step (U3).} Coordinates do not separate missed from absent objects better than asking again (AUROC \res{luna}{useCueMinusAgainAuc}), so U3 fails; the outline does (\res{luna}{useLineMinusAgainAuc}).
+\textbf{Evidence available (U2).} Asked to find the object it had denied, Luna puts a box in the right place in \res{luna}{useFindlocated}\% of cases (chance \res{luna}{useFindchance}\%), so U2 holds; it also ``finds'' \res{luna}{useFindfoundabsent}\% of the absent objects. On POPE (\res{luna}{usePN} misses) the verdicts are the same, with wide intervals.
+
+\textbf{Reading.} The outline leaves the object's own pixels as they were and still recovers more than half of the misses, so many of these objects are recognisable to Luna and not reported. But a drawn line changes the picture around the object, and a model may treat marked regions in a special way. By the rule we fixed in advance we therefore do not count Luna as a fifth
+model that shows the effect. \Cref{fig:luna-main} shows examples.
+
+
+\begin{table}[tbp]
+\centering
+\caption{GPT-6 Luna directed to its own misses (number of misses in parentheses; 95\% image-clustered CIs). AUROC: missed against absent objects.}
+\label{tab:luna-use}
+\adjustbox{max width=\linewidth,center}{\input{tables/luna_use}}
+\end{table}
+
+
+\section{GPT-6 Luna against the open models on every test set}
+\label{app:compare}
+How do our four main models compare with a closed one? GPT-6 Luna (as in \cref{app:frontier}) answered the paper's test questions, worded exactly as for the open models:
+POPE with RePOPE labels, our three sets of fresh COCO images, DASH-B, AMBER object questions, AMBER attribute, number, action and relation questions, and VQA v2 (the questions all four
+open models answered). The open models' saved answers were used. The rules were specified before Luna's answers to this run; its results on some of the COCO images were already known (\cref{app:frontier}). Accuracy is compared on the same questions with an
+image-clustered bootstrap, Holm-corrected over \res{compare}{mainn} comparisons. All of its answers were valid.
+
+\textbf{Luna is not more accurate overall}: it is better in \res{compare}{mainbetter} comparisons, worse in \res{compare}{mainworse}, and not clearly different in \res{compare}{maintie} (\cref{tab:compare}). Our rule for a general claim
+(better than all four models on at least four of six sets, and never worse) is not met: it beats all four on \res{compare}{cTwoSets} set and loses to at least one on \res{compare}{cTwoLosses}. Its clear strength is attributes and relations, by
+\res{compare}{attrMin} to \res{compare}{attrMax} points. On COCO it misses fewer objects than LLaVA-1.5 and the Qwen models, small ones included, but more than InternVL3-8B (\cref{tab:compare-errors}). Part of this comes
+from saying ``yes'' more often: with each open model's threshold moved to Luna's false-yes rate, its recall on COCO differs by \res{compare}{llavaMatched} (LLaVA-1.5), \res{compare}{qwenMatched} (Qwen2.5-VL-3B),
+\res{compare}{qwen7bMatched} (-7B) and \res{compare}{internvlMatched} points (InternVL3-8B).
+
+\textbf{Limits.} VQA v2 scoring needs almost the annotators' wording, and Luna answers in longer phrases (``A black wetsuit'' for ``wetsuit''): of its \res{compare}{zero} open answers that score zero, \res{compare}{zeroWord}
+share a word with an annotator's answer. The VQA column should not be read as a difference in what the models see. The images may be in any model's training data, and Luna's size and training are not public,
+so we name no cause for any difference. Two choices were made after answers had been obtained: the smallest fifth on POPE is taken over objects with a COCO box, as elsewhere in this paper, and
+SmolVLM and Idefics3-8B, planned as additional models, were dropped before their answers were complete. On POPE, the only set they had finished, neither differed clearly from Luna.
+
+\begin{table*}[tbp]
+\centering
+\caption{Accuracy (\%; VQA v2: VQA accuracy) on the same questions. $+$: Luna is better than this model; $-$: Luna is worse (Holm-adjusted $p<0.05$); no mark: no clear difference.}
+\label{tab:compare}
+\adjustbox{max width=\linewidth,center}{\input{tables/compare}}
+\end{table*}
+
+\begin{table*}[tbp]
+\centering
+\caption{Errors on the yes/no sets (\%): present objects (or true statements) answered ``no'', and absent ones (or false statements) answered ``yes'', at each model's own threshold. Right: share missed among the smallest fifth of present objects.}
+\label{tab:compare-errors}
+\adjustbox{max width=\textwidth,center}{\input{tables/compare_errors}}
+\end{table*}
+
+\FloatBarrier
+\section{Can GPT-6 Luna find what the open models omit?}
+\label{app:find}
+Here none of our edits is used; Luna is simply asked (rules J1--J3, specified before the answers of J2 and J3).
+
+\textbf{Asked by name.} On POPE and our 2{,}500 COCO images Luna says ``yes'' to \res{luna}{plainFindsMin}--\res{luna}{plainFindsMax}\% of the objects an open model missed (\cref{tab:luna-find}). Any second model looks good on objects chosen because the first one missed them: the open models in turn find \res{luna}{theyFindMin}--\res{luna}{theyFindMax}\% of Luna's misses.
+\textbf{Asked to point.} The centre of its box falls on the object for \res{luna}{boxFindsMin}--\res{luna}{boxFindsMax}\% of these misses, far above chance, but our bar of more than half is met for \res{luna}{boxHolds} of 4 models only, so \textbf{we do not claim that Luna finds the omissions in general}. Of the objects that all four models missed it locates \res{luna}{boxAll}\%, and of those that all four found, \res{luna}{boxHits}\%.
+It also claims to find \res{luna}{boxAbsent}\% of absent objects.
+\textbf{Asked for the omission.} Shown a POPE image with an open model's description and asked what the description leaves out, Luna names \res{luna}{omitMin}--\res{luna}{omitMax}\% of the annotated objects that are missing (\cref{tab:luna-omit}). This is \res{luna}{omitGainMin} to \res{luna}{omitGainMax} points more than its own description of the image mentions, a gain for \res{luna}{omitHolds} of 4 models; \res{luna}{omitRightMin}--\res{luna}{omitRightMax}\% of the COCO objects it names are in the image.
+
+\begin{table}[tbp]
+\centering
+\caption{GPT-6 Luna on objects that an open model missed (\%, 95\% image-clustered CIs). Right place: the centre of its box lies in a box of the object. Chance: share of the image that the object covers.}
+\label{tab:luna-find}
+\adjustbox{max width=\linewidth,center}{\input{tables/luna_find}}
+\end{table}
+
+\begin{table}[tbp]
+\centering
+\caption{GPT-6 Luna asked which visible objects a description leaves out (500 POPE images; COCO objects matched with the CHAIR lists).}
+\label{tab:luna-omit}
+\adjustbox{max width=\linewidth,center}{\input{tables/luna_omit}}
+\end{table}
+
+\FloatBarrier
+
+\FloatBarrier
+\section{Extended related work}
+\label{app:related}
+
+\paragraph{Where evidence is lost.} \citet{theodoridis2026probing} separate concepts that are not encoded from concepts encoded but answered
+wrongly, and \citet{vo2027failing} separate failures to see from failures to know. Information can also be lost in the
+connector~\citep{li2025lostembeddings,shang2025pixels}. VLMs classify images far worse than their own CLIP encoders
+although the information is still in their latent space~\citep{zhang2024classification}.
+
+\paragraph{How visual evidence moves through the model.} Causal tracing and activation patching locate the components
+that carry object information~\citep{basu2024storage,li2026fcct,hegde2026vq}.
+Some image tokens attract attention without carrying relevant content~\citep{kang2025sink}, many can be dropped after the
+early layers~\citep{chen2024fastv}, and suppressing the text route of attention heads when it overrides the visual route
+reduces hallucination~\citep{cheng2026crg}.
+
+\paragraph{Reading hidden states.} Hidden states can reveal that a language model's own statement is
+false~\citep{azaria2023lying,orgad2025know} or what it knows but does not say~\citep{burns2023discovering}, and shifting them changes its
+answers~\citep{li2023iti}. In VLMs, hidden-state probes~\citep{kogilathota2026halp}, middle-layer attention~\citep{jiang2025devils} and projections of image
+representations onto the vocabulary~\citep{jiang2025interpreting} detect hallucination. \citet{wang2025deco} find that objects recognised in
+earlier layers can be suppressed in the last ones.
+
+\paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with object size and
+that cropping fixes it, and \citet{zhang2026perceptual} show by controlled intervention that object size, quality and
+location each reduce small-object accuracy. Small objects are hard for detectors too~\citep{cheng2023small}, as is geometric detail for VLMs~\citep{rahmanzadehgervi2024blind}. Model designs respond with more or better
+placed tokens: image slices at native aspect ratio~\citep{guo2024llavauhd}, larger inputs cut into patches~\citep{li2024monkey},
+features at several scales~\citep{shi2024scales} or a variable number of tokens per image~\citep{cai2025m3}.
+Visual-search and zoom methods spend more tokens where they are
+needed~\citep{wu2024vstar,shen2025zoomeye}, some triggered by the model's own confidence or
+uncertainty~\citep{shen2026lookwise,groepl2026entropy}.
+
+\paragraph{Object hallucination.} CHAIR~\citep{rohrbach2018chair} and THRONE~\citep{kaul2024throne} measure object hallucination in free text and
+POPE~\citep{li2023pope} measures it with yes/no questions.
+Hallucination follows object co-occurrence~\citep{biten2022clock} and grows when a question covers several
+objects~\citep{chen2024multiobject}. VLMs also fail as more objects compete for shared
+representations~\citep{campbell2024binding}. Decoding-time methods such as OPERA~\citep{huang2024opera}, activation
+editing~\citep{chen2025ict} and post-hoc correctors~\citep{yin2024woodpecker,zhou2024lure} mainly target fabrication.
+
+\section{Pre-specification and amendments}
+\label{app:amendments}
+The design, including R1--R5, their thresholds and the probe grids, was specified before any test-set evaluation.
+Amendments made on development evidence only:
+\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
+  \item \textbf{MIL temperature grid.} The first development check (LLaVA, stage E) chose $\tau=0.25$, the edge of
+    the grid. We extended the grid to $\tau\in\{\text{mean}, 4, 1, 0.25, 0.1, 0.05\}$, $\lambda\in\{10^{-4},10^{-3},10^{-2}\}$,
+    with warm starts along the $\lambda$ path, so that an under-powered probe cannot bias R1 toward ``no loss''.
+  \item \textbf{Full supervision} (all 80 labels) is fitted for E and P only, as an upper estimate.
+  \item \textbf{InternVL configurations.} The HF processor tiles by default, so \texttt{base} is tiled and one
+    tile is the intervention.
+  \item \textbf{int8 cross-check} by decision agreement, mean difference and AUROC (Appendix~\ref{app:int8}).
+  \item \textbf{int8 on DASH-B is scored without caching.} On DASH-B the cached int8 margins of both 7--8B models
+    missed the cross-check: decision agreement was 98.2\% for Qwen2.5-VL-7B and 98.1\% for InternVL3-8B, with mean
+    $|\Delta|$ 0.31 for InternVL3-8B. On 151 items (the 51 largest differences and 100 random ones), our own
+    uncached forward reproduced the earlier stores exactly ($|\Delta|=0$), and the cached margins were themselves
+    exactly reproducible. The gap is therefore the int8 numerics of the cached path, not a capture error. DASH-B has
+    one question per image, so caching saves nothing there. Every DASH-B margin of an int8 model, in every
+    configuration, is computed with one uncached forward and checked by the strict rule. POPE keeps the cached
+    path; there both models pass the original int8 rule.
+  \item \textbf{Evaluation subsets.} \emph{Adversarial} keeps every RePOPE-kept question of that split. Positives
+    repeat across POPE splits, so deduplicating within it would remove them all; \emph{all} is deduplicated.
+\end{enumerate}
+After the evaluation, and without changing any rule or verdict, we added three descriptive analyses:
+(i) the position of the items whose decision the rich configuration flips relative to EBR's escalation band
+(Appendix~\ref{app:flips}); (ii) a refit of every probe whose $\lambda$ fell at the edge of the L2 grid on a grid
+extended to $10^{-6}$ (Appendix~\ref{app:sensitivity}); and (iii) a decomposition of the pre-specified
+universality test (shared slope and intercept, which is rejected) into a slope-only test and an area comparison
+(Section~\ref{sec:r2}). The pre-specified test and its rejection are reported alongside (iii).
+We later added four more, again without changing a rule or verdict: (iv) probe learning curves
+and a refit on four times the probe-training data; (v) the within-category control for the object prior; (vi) R4
+with the 80-label encoder probe (all in Appendix~\ref{app:probes}); and (vii) stage-versus-answer AUROC with only
+small objects as positives, where the answer is far from its ceiling. Analysis (vii) suggested that some
+small-object evidence is lost at the final read-out. Because that was found after looking at the test set, we
+pre-specified it separately and tested it on fresh images (Appendix~\ref{app:fresh}).

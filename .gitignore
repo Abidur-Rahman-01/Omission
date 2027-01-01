@@ -8,14 +8,24 @@ data/**
 !data/README.md
 outputs/**
 !outputs/.gitkeep
+!outputs/*.md
+!outputs/*.json
 
 
 models/
 checkpoints/
 .env
+.env.*
+.superpowers/
 
-# Generated output archives (keep local copies out of Git).
-/analysis/latest_archive/
-/outputs*.zip
-.DS_Store
-.vscode/
+# LaTeX build artifacts
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+
+build/server.log
+.vscode/settings.json

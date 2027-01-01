@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Object check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f4f5f3;color:#1d2320}
+main{max-width:1100px;margin:0 auto;padding:16px}h1{font-size:26px;line-height:1.25;margin:10px 0 14px}h1 b{color:#0b6b4f}
+.top{display:flex;gap:14px;align-items:center;font-size:14px;color:#4c5751}.bar{flex:1;height:6px;background:#d9ded9;border-radius:3px}
+.bar i{display:block;height:100%;background:#0b6b4f;border-radius:3px;width:0}
+.pics{display:grid;grid-template-columns:3fr 2fr;gap:14px;align-items:start}figure{margin:0}figcaption{font-size:14px;color:#4c5751;margin-bottom:4px}
+.pics img,.pics canvas{width:100%;max-height:58vh;object-fit:contain;background:#e3e7e3;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}button{font:inherit;padding:11px 20px;border:1px solid #9aa59e;border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+button:hover{border-color:#0b6b4f}button:focus-visible{outline:3px solid #7cc4ab}button.on{background:#0b6b4f;color:#fff;border-color:#0b6b4f}
+.main button{flex:1;min-width:130px;font-size:18px}kbd{font:12px ui-monospace,monospace;opacity:.7;margin-left:6px}
+[hidden]{display:none!important}@media(max-width:700px){.pics{grid-template-columns:1fr}.pics img,.pics canvas{max-height:42vh}}
+</style></head><body><main>
+<section id="start"><h1>Can you see the object?</h1>
+<p>You will see 200 pictures, each with one question. Answer from what you can see, not from what you would expect to be there.</p>
+<ul><li><b>Yes</b>: you can see at least one, even if it is small or partly hidden.</li>
+<li><b>No</b>: you looked over the whole picture and there is none.</li>
+<li><b>Can't tell</b>: something might be it, but you are not sure.</li></ul>
+<p>The zoomed view shows one part of the picture. The object may be there, somewhere else, or nowhere. Please don't discuss answers with the other person until you have both finished.
+Your answers are saved in this browser, so you can stop and come back.</p>
+<div class="row"><button data-who="A">I am person A</button><button data-who="B">I am person B</button></div></section>
+<section id="task" hidden><div class="top"><span id="count"></span><div class="bar"><i id="fill"></i></div><span id="who"></span></div>
+<h1 id="ask"></h1><div class="pics"><figure><figcaption>Whole picture</figcaption><img id="full" alt="Picture to check"></figure>
+<figure><figcaption>Zoomed view of one part</figcaption><canvas id="zoom"></canvas></figure></div>
+<div class="row main"><button data-a="yes">Yes<kbd>1</kbd></button><button data-a="no">No<kbd>2</kbd></button><button data-a="unsure">Can't tell<kbd>3</kbd></button></div>
+<div class="row"><button id="back">Back</button><button id="next">Next</button><button id="save">Save answers so far</button></div></section>
+<section id="end" hidden><h1>All 200 are answered. Thank you!</h1><p>Download your answers and keep the file.</p>
+<div class="row"><button id="done">Download answers</button><button id="review">Go back over answers</button></div></section>
+</main><script>
+const ITEMS=/*ITEMS*/[];const $=i=>document.getElementById(i);let who,ans={},order=[],at=0;
+function shuffled(seed){let s=seed,o=ITEMS.map((_,i)=>i);const r=()=>(s=(s*1103515245+12345)%2147483648)/2147483648;
+ for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o}
+const store=()=>{try{localStorage.setItem("object-check-"+who,JSON.stringify(ans))}catch(e){}};
+const only=id=>["start","task","end"].forEach(x=>$(x).hidden=x!==id);
+function begin(w){who=w;try{ans=JSON.parse(localStorage.getItem("object-check-"+w))||{}}catch(e){ans={}}
+ order=shuffled(w==="A"?11:29);const f=order.findIndex(i=>!ans[ITEMS[i].id]);at=f<0?0:f;f<0?only("end"):show()}
+function show(){only("task");const q=ITEMS[order[at]],n=Object.keys(ans).length;
+ $("ask").innerHTML="Can you see "+(/^[aeiou]/.test(q.name)?"an":"a")+" <b></b> anywhere in this picture?";$("ask").querySelector("b").textContent=q.name;
+ $("count").textContent=`Picture ${at+1} of ${ITEMS.length}`;$("who").textContent="Person "+who;$("fill").style.width=100*n/ITEMS.length+"%";
+ document.querySelectorAll("[data-a]").forEach(b=>b.classList.toggle("on",ans[q.id]===b.dataset.a));
+ $("back").disabled=at===0;$("next").disabled=!ans[q.id];const im=$("full");
+ im.onload=()=>{const[a,b,c,d]=q.crop,z=$("zoom"),k=Math.min(8,640/Math.max(c-a,d-b));z.width=(c-a)*k;z.height=(d-b)*k;
+  z.getContext("2d").drawImage(im,a,b,c-a,d-b,0,0,z.width,z.height)};im.src=q.img}
+function move(){const f=order.findIndex((i,j)=>j>at&&!ans[ITEMS[i].id]);
+ if(Object.keys(ans).length===ITEMS.length)return only("end");at=f>=0?f:order.findIndex(i=>!ans[ITEMS[i].id]);show()}
+function answer(a){ans[ITEMS[order[at]].id]=a;store();move()}
+function download(){const b=new Blob([JSON.stringify({annotator:who,answers:ans},null,1)],{type:"application/json"}),l=document.createElement("a");
+ l.href=URL.createObjectURL(b);l.download=`answers_${who}.json`;l.click()}
+document.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>begin(b.dataset.who));
+document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>answer(b.dataset.a));
+$("back").onclick=()=>{if(at){at--;show()}};$("next").onclick=()=>{if(at+1<order.length){at++;show()}else move()};
+$("save").onclick=$("done").onclick=download;$("review").onclick=()=>{at=0;show()};
+document.onkeydown=e=>{if(!$("task").hidden&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&"123".includes(e.key)&&e.key)answer(["yes","no","unsure"][e.key-1])};
+</script></body></html>
