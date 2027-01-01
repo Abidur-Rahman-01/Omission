@@ -1,58 +1,14 @@
 \section{Setup and Method}
 \label{sec:method}
-\begin{table*}[t]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\caption{The main rules at a glance, grouped by the question they address; later controls and comparisons are in \cref{app:controls,app:self,app:vpfc,app:synth,app:frontier}. Pre: the rule's spec has a git commit dated before its
-scores (\checkmark); for the others the spec was written first but committed with the results. Outcomes count
-models (of 4 unless stated).}
-\label{tab:rules}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.53\textwidth}>{\raggedright\arraybackslash}p{0.365\textwidth}c@{}}
-\toprule
-Rule & Question & Outcome & Pre \\
-\midrule
-\multicolumn{4}{@{}l}{\emph{Are missed objects still readable, and where are they lost?}} \\
-A1 & Does boosting attention to a missed object recover it in the full image? & yes, \res{all}{nAOne} of 4 (one misses V0); also 2 further & \checkmark \\
-U1 & Does directing GPT-6 Luna to a missed object recover it? & coordinates: no; outline (secondary): yes & \checkmark \\
-A3 & Is it hidden at reading, or by mixing among visual tokens? & at reading, \res{all}{nAThreeRead} of 4 & \checkmark \\
-A4, A6 & Is it readable in isolation without a null; are its tokens needed for hits? & yes, \res{all}{nAFour}, \res{all}{nASix} of 4 & \checkmark \\
-G1, G2 & Does the boost also improve open and counting answers? & no, \res{all}{nGOne} and \res{all}{nGTwo} of 4 & \checkmark \\
-T1 & Is the token map right (a control)? & yes, \res{all}{nTOne} of 4 & \checkmark \\
-T2 & Can the LM read hits of this size alone, more often than misses? & \res{all}{nTTwo} of 4; InternVL3 has too few misses & \checkmark \\
-T3 & Are most not-encoded misses unreadable from their own tokens? & \res{all}{nTThree} of 4 (none refuted) & \checkmark \\
-C1 & Is a miss read from its own tokens, not from context? & yes, \res{all}{nCOneAll} of 4 & \checkmark \\
-N1 & Does T's readable share hold with a mean-image null? & lower; outside T's CI in \res{all}{nNOneOutside} & \checkmark \\
-R1 & Does any stage rank presence better than the answer? & no, 0 of 4 & \checkmark \\
-F4--F5 & Does a non-linear encoder probe beat the answer? & LLaVA-1.5 only (of 3) & \checkmark \\
-R4 & Is each miss cropped, not encoded or lost later? & probe: mostly cropped or not encoded & \checkmark \\
-\addlinespace
-\multicolumn{4}{@{}l}{\emph{Does token coverage predict which objects are missed?}} \\
-R2 & Does the miss rate fall with token coverage? & yes, \res{all}{nLaw} configurations; also SmolVLM, Luna & \checkmark \\
-R3 & Does more resolution repair omissions? & one, with more false positives; Luna $\times2$, without & \checkmark \\
-R5 & Does uncertainty-gated escalation help? & no & \checkmark \\
-\addlinespace
-\multicolumn{4}{@{}l}{\emph{What does the read-out leave behind?}} \\
-F1 & On small objects, does Q beat the answer within category? & yes, \res{all}{nFOne} of 4 & \checkmark \\
-F2--F3 & Does answering from Q raise small-object recall at a development threshold? & yes, 4 of 4, overall FPR not higher & \checkmark \\
-K1 & Does Q recover the misses readable from their own tokens more often? & yes, but not beyond shared difficulty & \checkmark \\
-B1 & Does Q beat the answer recalibrated per category? & \res{all}{nB1} of 4 (Qwen2.5-VL) & \\
-B8, M1 & Does Q beat refitting the yes/no rows; is there evidence the answer cannot read? & refit matches Q; yes, \res{all}{nHOne} of 4 & \\
-B2--B10, L, LA & Baselines, transfer, label cost, weight edit, label-free (\cref{app:repair}) & no transfer; ${\sim}$1{,}000 labels; edit and label-free fail & \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-
 \paragraph{Models and configurations.}
 We study LLaVA-1.5-7B~\citep{liu2024llava15} (a CLIP encoder~\citep{radford2021clip} with fixed $336{\times}336$ input, 576 tokens), Qwen2.5-VL-3B and
 -7B\footnote{\url{https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct}, \url{https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct}}
-(native resolution, one LLM token per $28{\times}28$ pixels) and
+(a ViT~\citep{dosovitskiy2021vit} at native resolution, one LLM token per $28{\times}28$ pixels) and
 InternVL3-8B~\citep{chen2024internvl,chen2026revisiting} (dynamic $448{\times}448$ tiles plus a thumbnail, 256 tokens per tile). The
 7--8B models run in LLM.int8~\citep{dettmers2022llmint8} with vision tower, projector and unembedding in bf16
 (a control on Qwen2.5-VL-3B is in \cref{app:int8}). A \emph{configuration} fixes how an image becomes tokens
 (\cref{tab:configs}); \texttt{base} is each model's Hugging Face default. The HF LLaVA-1.5 processor resizes the
-short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of its width (the original pads:\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}} \texttt{pad}); the HF InternVL3 processor tiles by default, so one tile is its intervention. GPT-6 Luna (OpenAI API) joins every test that needs only answers (\cref{app:lunacover}).
+short side to 336 and \emph{centre-crops}, so a $4{:}3$ image loses a quarter of its width (the original LLaVA code pads instead, \texttt{pad}\footnote{\url{https://huggingface.co/llava-hf/llava-1.5-7b-hf/discussions/18}}); the HF InternVL3 processor tiles by default, so one tile is its intervention. GPT-6 Luna (OpenAI API) joins every test that needs only answers.
 
 \paragraph{Data and labels.}
 Presence questions follow POPE~\citep{li2023pope}. Probes are fitted on 9{,}000 POPE-style questions about 1{,}500
@@ -67,11 +23,10 @@ For each image--question pair we read presence evidence at \textbf{V} the object
 \textbf{E} the vision-encoder output tokens, \textbf{P} the projector output, \textbf{I}$_\ell$ the LLM residual at
 the image tokens at depths $L/4, L/2, 3L/4$, and \textbf{Q} the LLM residual at the last prompt token after a depth chosen on development AUROC
 (\res{llava}{qLayer} of 32 decoder layers in LLaVA-1.5, \res{qwen}{qLayer} of 36 in Qwen2.5-VL-3B,
-\res{qwen7b}{qLayer} of 28 in Qwen2.5-VL-7B, \res{internvl}{qLayer} of 28 in InternVL3-8B). The final residual feeds
-the answer $\textbf{O}=\log\sum_{t\in\mathcal{Y}}e^{z_t}-\log\sum_{t\in\mathcal{N}}e^{z_t}$ over the yes/no surface
+\res{qwen7b}{qLayer} of 28 in Qwen2.5-VL-7B, \res{internvl}{qLayer} of 28 in InternVL3-8B). The answer margin is $\textbf{O}=\log\sum_{t\in\mathcal{Y}}e^{z_t}-\log\sum_{t\in\mathcal{N}}e^{z_t}$ over the yes/no surface
 forms. \emph{Token coverage} $k$ rasterises an object's boxes, pushes the mask through the configuration's exact
 resize, crop and tiling, and counts the LLM visual tokens whose cell it overlaps (verified against each real
-processor, \cref{app:checks}).
+processor).
 
 \paragraph{Probes.}
 E, P and I$_\ell$ are token sets in which a small object may occupy one token, so we use a multi-instance
@@ -82,18 +37,27 @@ the (image, category) pairs of the probe-training questions, the supervision the
 \emph{full} regime uses all 80 COCO labels. A probe lower-bounds decodable evidence: a stage that beats the answer
 certifies a loss downstream of it; one that does not is reported as \emph{no detectable} loss.
 
-\paragraph{Pre-registered rules.}
-Every rule was written before its test was scored (amendments: \cref{app:amendments}), and \cref{tab:rules} says
-which have a git commit dated before their scores; CIs are 95\% image-clustered paired bootstraps~\citep{efron1979bootstrap} (2{,}000
-resamples). \textbf{R1} (localisation): a stage retains evidence
-the answer loses if its AUROC exceeds the answer's by $\ge1.0$ point with CI $>0$. \textbf{R2} (coverage trend): among
-RePOPE-confirmed positives, $\Pr(\text{miss})=\sigma(a+b\log_2(1+k))$ has a slope $b$ with CI below zero.
-\textbf{R3} (effect of the configuration): a configuration repairs omissions if it raises the recall of the two smallest
-area fifths by $\ge5$ points with CI $>0$, at a cost measured as the change in false-positive rate (FPR).
-\textbf{R4} (taxonomy): each true miss is \emph{out of view}, \emph{not encoded} (E below its threshold at the
-answer's FPR) or \emph{lost downstream}; \textbf{T0--T4} (\cref{sec:tsuff}) re-test that taxonomy with the model's
-own language model as the reader. \textbf{R5} tests an escalation policy (\cref{sec:more-tokens}). \textbf{A1--A6} edit attention inside the original forward (\cref{sec:restore,app:restore}). The
-fresh-image rules F1--F5 are given with their test in \cref{sec:readout}. A \emph{development threshold} is fixed on other images, so its FPR on the
-test images can differ and is reported; \emph{matched} FPR means that the threshold is set on the test's own absent objects, inside every resample. Because a probe that sees the asked
-category can learn which categories are usually present, we also report \emph{within-category} AUROC, which counts
-only (positive, negative) pairs of the same category and cannot be won by a category prior. \Cref{tab:rules} lists the main rules and their outcomes.
+\paragraph{Rules and how to read their codes.}
+Rules were written into the repository before
+their tests were scored, and amendments are listed in \cref{app:amendments}. Git records commit order, which the author
+controls, so it is not independent proof of timing, and no external registry was used. The codes group the rules:
+\textbf{V} is a fidelity check of the unedited rerun; \textbf{A} edits attention inside the original forward pass;
+\textbf{T} tests whether a miss is readable from its own tokens (\cref{sec:tsuff}); \textbf{C} and \textbf{N} are controls; \textbf{G} covers open and counting
+questions; \textbf{U} covers GPT-6 Luna, which we can direct only from outside; \textbf{F} and \textbf{K} cover the fresh
+images and the read-out (\cref{sec:readout}); \textbf{B}, \textbf{L} and \textbf{LA} cover read-out baselines, transfer and
+label-free repairs (\cref{app:repair}); and \textbf{R1--R5} are the main reads defined here. \cref{tab:rules} lists the rules
+and their outcomes.
+
+Confidence intervals are 95\% image-clustered paired bootstraps~\citep{efron1979bootstrap} (2{,}000 resamples). In tables, bold marks a CI above zero. The main reads are:
+\textbf{R1} (localisation): a stage keeps evidence that the answer loses if its AUROC exceeds the answer's by at least 1.0
+point, with a CI above zero.
+\textbf{R2} (coverage trend): among RePOPE-confirmed positives, $\Pr(\text{miss})=\sigma(a+b\log_2(1+k))$, and the slope $b$
+has a CI below zero.
+\textbf{R3} (configuration): a configuration repairs omissions if it raises recall of the two smallest area fifths by at
+least 5 points, with a CI above zero. Its cost is the change in false-positive rate (FPR).
+\textbf{R4} (taxonomy): each true miss is \emph{out of view}, \emph{not encoded} (E below its threshold at the answer's FPR),
+or \emph{lost downstream}.
+\textbf{R5} tests an escalation policy (\cref{sec:more-tokens}).
+
+Two terms recur. A \emph{development threshold} is fixed on other images, so its FPR on the test images can differ; we
+report that FPR. A \emph{matched} FPR sets the threshold on the test's own absent objects, inside every resample. We also report \emph{within-category} AUROC, which counts only same-category positive-negative pairs and cannot be won by a category prior.

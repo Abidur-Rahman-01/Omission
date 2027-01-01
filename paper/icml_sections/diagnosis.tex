@@ -1,113 +1,73 @@
 \section{Missed Objects Are Often Still Readable}
 \label{sec:where}
-A missed object may never have been encoded, or it may have been encoded and then lost in the language model. We first ask an encoder probe, then intervene on the model itself.
-Unless marked, numbers are on the POPE test images with RePOPE labels (\emph{all}: 4{,}779 unique questions);
-brackets are 95\% image-clustered CIs.
+A missed object may never have been encoded, or it may have been encoded and left unused. An encoder probe can tell these apart only if it reads the evidence well, so we report what the probe says, then test the model directly.
 
-\paragraph{An encoder probe would put most misses at the front end.}
+Numbers are on the POPE test set with RePOPE labels (\emph{all}: 4{,}779 unique questions).
+
+\paragraph{What the encoder probe says.}
 \label{sec:r4}
-Classifying each miss with the pre-registered encoder probe (R4; \cref{tab:r4}), \res{llava}{outofview}\% of LLaVA-1.5's
-misses are cropped away and most of the rest in every model are \emph{not encoded}:
-\res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses in total. But the call rests on the probe:
-over five probe families and three thresholds the share ranges from \res{all}{rFourFrontLo} to
-\res{all}{rFourFrontHi}\% (\cref{tab:r4s}), and the probe ranks presence no better than the answer (R1, below).
+Classifying each miss with the encoder probe (\cref{tab:r4}), \res{llava}{outofview}\% of LLaVA-1.5's misses are cropped away, and most of the rest in every model are \emph{not encoded}. Over all models, \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of misses fall at the front end. This verdict is fragile. Across five probe families and three thresholds, the share ranges from \res{all}{rFourFrontLo}\% to \res{all}{rFourFrontHi}\% (\cref{tab:r4s}). The probe also ranks presence no better than the answer (last paragraph of this section), so we test the claim directly.
 
-\paragraph{Restoring the object inside the original image.}
+\paragraph{Restoring attention to the object.}
 \label{sec:restore}
-If a missed object is encoded but not used, making the question attend to it should bring it back. We test this on
-\res{all}{rNTotal} in-view misses (summed over models) from 2{,}000 COCO images on which no token-level intervention had been run. In
-every decoder layer we multiply the attention weight from the text tokens to the object's visual tokens by $\alpha$, before
-normalisation, and change nothing else. Because the image precedes the question, the visual tokens keep exactly their
-original states. $\alpha$ (\res{all}{rAlphaMin}--\res{all}{rAlphaMax}) was fixed on separate images. A miss is \emph{recovered} if its margin exceeds a threshold set on absent objects of the same
-image \emph{under the same edit}, at the unedited model's own false-positive rate. The object's cells come from COCO boxes:
-this is a causal test, not a method.
+If a missed object is encoded but unused, making the question attend to it should bring it back. We test this on \res{all}{rNTotal} in-view misses (summed over models) from 2{,}000 held-out COCO images. In every decoder layer we multiply the attention weight from the text tokens to the object's visual tokens by $\alpha$, before normalisation, and change nothing else. Image tokens come before the question, so their states cannot depend on it and stay exactly as they were. The value of $\alpha$ (\res{all}{rAlphaMin}--\res{all}{rAlphaMax}) was fixed on separate images. A miss counts as \emph{recovered} if its answer margin exceeds a threshold. That threshold is set on absent objects in the same image under the same edit, at the unedited model's own false-positive rate. The object's cells come from COCO boxes, so this is a causal test, not a method.
 
-The boost recovers \res{llava}{rBoost}, \res{qwen}{rBoost}, \res{qwen7b}{rBoost} and \res{internvl}{rBoost}\% of misses in
-LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B and InternVL3-8B, a gain of \res{all}{rGainMin}--\res{all}{rGainMax} points over
-the unedited model (A1 holds in \res{all}{nAOne} of 4, Holm-adjusted $p<0.001$; \cref{tab:five,tab:restore}). It is specific:
-the same boost recovers \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% on the footprint moved elsewhere,
-\res{all}{rBoostRandMin}--\res{all}{rBoostRandMax}\% on as many random tokens and
-\res{all}{rBoostOtherMin}--\res{all}{rBoostOtherMax}\% on another object. It is not a bias towards ``yes'': at the model's own
-threshold (margin $>0$) it turns \res{all}{rZeroMissMin}--\res{all}{rZeroMissMax}\% of misses into ``yes'' while absent
-objects get ``yes'' \res{all}{rZeroNegMin}--\res{all}{rZeroNegMax}\% of the time, against
-\res{all}{rZeroShamMin}--\res{all}{rZeroShamMax}\% unedited, and it ranks misses above absent objects better in every model.
-The recovered evidence comes from the object's pixels, not from context at its place: with the object erased, the boost recovers \res{all}{oErasedMin}--\res{all}{oErasedMax}\% (O1, \res{all}{nOOne} of 4; \cref{app:controls}).
-One caveat concerns InternVL3-8B: its unedited rerun repeats the saved decision for \res{internvl}{rAgree}\% of questions,
-below our 99\% fidelity rule (V0), so its result is supportive only. The other three pass, which still meets
-our bar for a general finding. A1 also holds in a fifth and a sixth model from another family, SmolVLM and Idefics3-8B, which
-pass V0 and recover \res{smolvlm}{rBoost} and \res{idefics3}{rBoost}\% (\cref{app:restore-arch}).
-A1 also holds in \res{luna}{holdsAOne} of 4 on only the pairs whose labels GPT-6 Luna confirms blind (\cref{app:frontier}).
+The boost recovers \res{llava}{rBoost}\%, \res{qwen}{rBoost}\%, \res{qwen7b}{rBoost}\% and \res{internvl}{rBoost}\% of misses in LLaVA-1.5, Qwen2.5-VL-3B, Qwen2.5-VL-7B and InternVL3-8B. That is a gain of \res{all}{rGainMin}--\res{all}{rGainMax} points over the unedited model. The gain holds in \res{all}{nAOne} of 4 models (Holm-adjusted $p<0.001$; \cref{tab:five,tab:restore}).
 
-\paragraph{A closed model gives a mixed answer.} GPT-6 Luna's API returns no attention or hidden states, so we direct it from outside (U1; \cref{app:use}). On \res{luna}{useN} of its
-misses, stating the object's coordinates in the question recovers \res{luna}{useCue}\%, against \res{luna}{useAgain}\% when asked again, but coordinates elsewhere recover \res{luna}{useCueElse}\%: the
-difference is below our 10-point bar and the primary rule fails. A red outline, our secondary test, recovers \res{luna}{useLine}\% against \res{luna}{useLineElse}\% elsewhere. As it changes the picture, this suggests, but does not show, the same failure.
+The gain is specific to the object. Moving the same boost to a footprint of the same shape elsewhere in the image recovers \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% of misses. Boosting as many random tokens recovers \res{all}{rBoostRandMin}--\res{all}{rBoostRandMax}\%, and boosting another object recovers \res{all}{rBoostOtherMin}--\res{all}{rBoostOtherMax}\%. It is also not a bias towards ``yes''. At the model's own threshold (margin above zero), the boost turns \res{all}{rZeroMissMin}--\res{all}{rZeroMissMax}\% of misses into ``yes''. Absent objects receive ``yes'' only \res{all}{rZeroNegMin}--\res{all}{rZeroNegMax}\% of the time, against \res{all}{rZeroShamMin}--\res{all}{rZeroShamMax}\% unedited. The boost also ranks misses above absent objects better in every model. Finally, the evidence comes from the object's own pixels, not from its surroundings. With the object erased, the boost still recovers \res{all}{oErasedMin}--\res{all}{oErasedMax}\% of misses (\cref{app:controls}).
 
-\paragraph{The evidence loses a competition when the question reads the image.} Two edits separate the ways in which
-context could hide an object. If the question may read no visual token but the object's, \res{all}{rReadMin}--\res{all}{rReadMax}\% of
-misses are recovered. If instead the object's tokens may not read the other visual tokens, only
-\res{all}{rMixMin}--\res{all}{rMixMax}\% are (A3 favours competition at reading in \res{all}{nAThreeRead} of 4). Misses return
-as more of the image is read (X1 and X2, \res{all}{nXOne} of 4; \cref{app:controls}). Blocking the
-question from the object's tokens lowers a hit's margin by \res{all}{rKnockMin}--\res{all}{rKnockMax} logits more than
-blocking random tokens (A6, \res{all}{nASix} of 4). Boosting only the middle third of the layers recovers most of the full
-effect (\cref{tab:restore-full}; descriptive).
+Two caveats apply. InternVL3-8B fails our fidelity check: its unedited rerun repeats the saved answer on only \res{internvl}{rAgree}\% of questions, below the 99\% threshold, so its result is supportive only. The other three models pass. The boost also holds in SmolVLM and Idefics3-8B, two models from another family. Both pass the fidelity check and recover \res{smolvlm}{rBoost}\% and \res{idefics3}{rBoost}\% of misses (\cref{app:restore-arch}).
 
-\paragraph{The effect does not extend to open or counting questions.} We ran the same boost, with $\alpha$ chosen again on
-separate questions, on VQA v2 questions~\citep{goyal2017vqa2} that name one annotated object category. By rules fixed in advance (G1, G2) it
-helps in \res{all}{nGOne} of 4 models on open questions, where accuracy changes by \res{all}{gOpenMin} to
-\res{all}{gOpenMax} points, and in \res{all}{nGTwo} of 4 on counting, where InternVL3-8B loses accuracy
-(\cref{app:restore-vqa}).
+\paragraph{A closed model gives a mixed answer.}
+GPT-6 Luna's API returns no attention or hidden states, so we can only direct it from outside (\cref{app:use}). On \res{luna}{useN} of its misses, stating the object's coordinates in the question recovers \res{luna}{useCue}\%. Asking again recovers \res{luna}{useAgain}\%, and coordinates for a different object recover \res{luna}{useCueElse}\%. The gap is below the 10-point threshold set in advance, so the primary test fails. A red outline, our secondary test, recovers \res{luna}{useLine}\% of misses, against \res{luna}{useLineElse}\% for a different object. The outline changes the image itself, so this result is suggestive only.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{five_models.pdf}
+\caption{Misses recovered at a matched false-positive rate when a model is directed to the object, elsewhere, or not at all (bars: 95\% image-clustered CIs). Left of the line attention is edited inside the model; right of it only the question or the picture can be changed.}
+\label{fig:five-main}
+\end{figure}
+
+\begin{figure*}[tp]
+\centering
+\includegraphics[width=0.6\textwidth]{luna_examples.pdf}
+\caption{Objects that GPT-6 Luna denied twice, with the outline it was then shown (crops for display; it saw whole images). Examples are in random order from COCO misses in images without people.}
+\label{fig:luna-main}
+\end{figure*}
+
+\paragraph{The rest of the image competes with the object.}
+Two edits test how the rest of the image could hide an object. In the first, the question may read only the object's visual tokens and no others. Then \res{all}{rReadMin}--\res{all}{rReadMax}\% of misses are recovered. In the second, the object's tokens may not read the other visual tokens. Then only \res{all}{rMixMin}--\res{all}{rMixMax}\% are recovered. The loss fits a competition at reading, which the data favour in \res{all}{nAThreeRead} of 4 models. Misses also return as more of the image is read, in \res{all}{nXOne} of 4 models (\cref{app:controls}). 
+
+\paragraph{Open and counting questions.} The boost does not carry over to VQA v2 questions~\citep{goyal2017vqa2} that name one annotated object category. Under the rules fixed in advance, it meets the bar on open questions in \res{all}{nGOne} of 4 models (accuracy changes by \res{all}{gOpenMin} to \res{all}{gOpenMax} points) and on counting in \res{all}{nGTwo} of 4, where InternVL3-8B loses accuracy (\cref{app:restore-vqa}).
 
 \begin{table*}[t]
-\centering\small
-\caption{Five models directed to objects they had missed (recovered at matched false-positive rate). Open models: attention boost (A1; more in \cref{tab:restore}). GPT-6 Luna: coordinates in the question, or a red outline (U1; \cref{app:use}). \emph{Not}: unedited, or asked again. Right: 1{,}000 fresh images;
+\centering
+\caption{Five models directed to objects they had missed (recovered at matched false-positive rate). Open models: attention boost (\cref{tab:restore}). GPT-6 Luna: coordinates in the question, or a red outline (\cref{app:use}). \emph{Not}: unedited, or asked again. Right: 1{,}000 fresh images;
 Q was trained on 9{,}000 such questions with labels, Luna was not. Brackets: 95\% image-clustered CIs; bold: above zero; ``--'': not possible through Luna's API.}
 \label{tab:five}
-\resizebox{\textwidth}{!}{\input{tables/five}}
+\adjustbox{max width=\textwidth,center}{\input{tables/five}}
 \end{table*}
 
-\paragraph{Asking the model to read the object's own tokens.}
+\paragraph{Can the object's tokens support the answer on their own?}
 \label{sec:tsuff}
-Do the object's tokens suffice without the rest of the image? Our token-sufficiency test (T) asks the model's own language
-model. We hold an object's visual tokens fixed,
-the same $k$ tokens with the same encoding at the same positions, and replace every other visual token by the token
-the model produces at that position for a blank image of the same size (\emph{isolation}; rules committed before any
-forward, \cref{app:tsuff}). A miss is \emph{readable from its own tokens} if its isolated margin exceeds a threshold set,
-at the answer's FPR, on absent objects asked about the same isolated tokens.
+Next we ask whether the object's own tokens suffice without the rest of the image. We keep the object's visual tokens fixed: the same number, with the same encoding, at the same positions. We replace every other visual token with the token the model produces at that position for a blank image of the same size. We call this \emph{isolation}. A miss is \emph{readable from its own tokens} if its margin in isolation exceeds a threshold. The threshold is set, at the answer's false-positive rate, on absent objects asked about the same isolated tokens (\cref{app:tsuff}).
 
-\paragraph{Many missed objects are readable, but the share is fragile.} The model detects
-\res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed once it sees only their own tokens.
-Two controls come first (\cref{tab:w1}). Nulling an object's own tokens lowers a hit's margin by
-\res{all}{wOneToneMin}--\res{all}{wOneToneMax} logits more than nulling as many random tokens in every model (T1), so the token map is
-right, and the language model reads \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits from their
-tokens alone, more often than misses in \res{all}{nTTwo} of 4 (T2). InternVL3-8B has only 19 misses here, so its shares decide nothing. It also reads \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses the encoder probe called not
-encoded; T3, which asked whether fewer than half are readable, is neither confirmed nor refuted in any model. The reading comes from the object, not from scene context leaking into its tokens:
-the same footprint moved elsewhere in the image is read as the target \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of
-the time (C1 holds in \res{all}{nCOneAll} of 4; \cref{tab:w1c}).
+The model detects \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of the in-view objects it had missed once it sees only their own tokens. Three controls support this reading (\cref{tab:w1}). First, nulling an object's own tokens lowers a hit's margin by \res{all}{wOneToneMin}--\res{all}{wOneToneMax} logits more than nulling as many random tokens, in every model, so the token map is right. Second, the language model reads \res{all}{wOneRhitMin}--\res{all}{wOneRhitMax}\% of size-matched hits from their tokens alone, and reads hits more often than misses in \res{all}{nTTwo} of 4 models. InternVL3-8B has only 19 misses here, so its shares decide nothing. Third, the same footprint moved elsewhere in the image is read as the target \res{all}{cShiftMin}--\res{all}{cShiftMax}\% of the time, in \res{all}{nCOneAll} of 4 models. So the reading comes from the object, not from scene context leaking into its tokens. The model also reads \res{all}{wOneRneMin}--\res{all}{wOneRneMax}\% of the misses that the encoder probe called not encoded. Whether fewer than half are readable was not decided in any model.
 
-Two checks limit what these shares mean. First, T's pre-registered threshold was never applied to the unmodified image; there
-it already passes \res{all}{tFixBaseMin}--\res{all}{tFixBaseMax}\% of misses. Scored as in A1, isolation reads
-\res{all}{tOpIsoMin}--\res{all}{tOpIsoMax}\% of misses against \res{all}{tOpBaseMin}--\res{all}{tOpBaseMax}\% for the
-original image, a gain in every model, but it ranks misses above absent objects better than the original image only in
-LLaVA-1.5 (post hoc, \cref{tab:tbase}). Second, isolating by masking attention, with no null token at all, recovers
-\res{all}{rIsoMin}--\res{all}{rIsoMax}\% of misses (A4 holds in \res{all}{nAFour} of 4; LLaVA-1.5 \res{llava}{rIso}\%,
-where it also lowers the AUROC by \res{llava}{rIsoAucDrop} points).
+\paragraph{Two checks limit what these shares mean.} First, the threshold was set on isolated inputs and was never applied to the unmodified image. On the unmodified image it already passes \res{all}{tFixBaseMin}--\res{all}{tFixBaseMax}\% of misses. Scored as in the restoration test, isolation reads \res{all}{tOpIsoMin}--\res{all}{tOpIsoMax}\% of misses, against \res{all}{tOpBaseMin}--\res{all}{tOpBaseMax}\% for the original image. That is a gain in every model. However, isolation ranks misses above absent objects better than the original image only in LLaVA-1.5 (post hoc; \cref{tab:tbase}). Second, isolating by masking attention, with no null token at all, recovers \res{all}{rIsoMin}--\res{all}{rIsoMax}\% of misses, in \res{all}{nAFour} of 4 models. In LLaVA-1.5 this recovers \res{llava}{rIso}\% of misses, but it also lowers AUROC by \res{llava}{rIsoAucDrop} points.
 
-\paragraph{The share depends on the null.} Isolation shows that the tokens can suffice for an altered input; it does not say why the original
-answer failed, and a miss that it does not read may still be encoded outside the box or need its context. The share also moves with the null: with every other token set to the
-mean of the image's own tokens, closer to the full image, hits are still read \res{all}{nMeanHitsMin}--\res{all}{nMeanHitsMax}\% of the time
-but misses less often (N1). For
-\res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of in-view misses under the blank null, and
-\res{all}{nRmissMin}--\res{all}{nRmissMax}\% under the mean null, the object's own tokens suffice at T's threshold. 
+\paragraph{The share depends on the null token.} Isolation shows only that the tokens can suffice for an altered input, not why the original answer failed. The share also depends on what replaces the other tokens. When every other token is set to the mean of the image's own tokens, a version closer to the full image, hits are still read \res{all}{nMeanHitsMin}--\res{all}{nMeanHitsMax}\% of the time, but misses less often. Under the blank null, \res{all}{wOneRmissMin}--\res{all}{wOneRmissMax}\% of in-view misses have tokens that suffice at the threshold. Under the mean null, \res{all}{nRmissMin}--\res{all}{nRmissMax}\% do.
 
 \paragraph{No general gap between encoder and language model.}
 \label{sec:r1}
-The picture is different when all questions are ranked together. Under matched supervision, no stage's probe ranks presence better than the answer in any of the \res{all}{nModels}
-models (R1; \cref{fig:stages}; \cref{tab:r1}). The encoder probe's deficit belongs to the probe: it shrinks with more
-training images (\cref{tab:lc}), and with all 80 COCO labels the best token stage reaches parity in LLaVA-1.5 and
-Qwen2.5-VL-3B. A stronger, non-linear encoder reader (\cref{app:probes}) beats LLaVA-1.5's answer by
-\res{llava}{xEmlp}~\res{llava}{xEmlpCI} points, also on fresh images (F5: \res{llava}{fEncAll}~\res{llava}{fEncAllCI}
-within category), but not Qwen2.5-VL's, so whether the encoder holds more than the answer uses depends on the front
-end. 
+When all questions are pooled, no stage's probe ranks presence better than the answer, under matched supervision, in any of the \res{all}{nModels} models (\cref{tab:r1}). The encoder probe's deficit comes from the probe itself. It shrinks with more training images (\cref{tab:lc}), and with all 80 COCO labels the best token stage reaches parity in LLaVA-1.5 and Qwen2.5-VL-3B. A non-linear encoder reader (\cref{app:probes}) beats LLaVA-1.5's answer by \res{llava}{xEmlp}~\res{llava}{xEmlpCI} points, and it does so on fresh images too (within category, \res{llava}{fEncAll}~\res{llava}{fEncAllCI}). It does not beat Qwen2.5-VL's answer. Whether the encoder holds more evidence than the answer uses therefore depends on the front end.
+
+\begin{figure*}[tp]
+\centering
+\includegraphics[width=0.8\textwidth]{stage_deltas.pdf}
+\caption{Stage AUROC minus answer AUROC (RePOPE, all unique questions; bars: 95\% CI). Below zero, the stage ranks presence worse than the answer. Token stages use matched supervision.}
+\label{fig:stages-main}
+\end{figure*}
 
 \section{Token Coverage Predicts Which Objects Are Missed}
 \label{sec:diagnosis}
@@ -119,19 +79,17 @@ brings its own errors.
 \paragraph{Misses follow the number of visual tokens.} The probability that a model misses a
 RePOPE-confirmed object falls with its token coverage $k$ in every configuration (R2: \res{all}{nLawHolds} of
 \res{all}{nLaw}; \cref{fig:law}, \cref{tab:r2}). The logistic curve is an adequate summary: none of the \res{all}{fitN} fits shows clear
-curvature or fails a calibration test (post hoc, \cref{app:adequacy}). In Qwen2.5-VL-3B \texttt{base}, \res{qwen}{missFew}\% of objects covering one to four tokens are missed (\res{qwen}{missFewN}), and \res{qwen}{missMany}\% of those covering more than 64. Coverage is more than a
-proxy for size: the pre-registered single curve for the four models is rejected ($\chi^2=\uniChi$, df~\uniDf), but
-the difference lies in the intercepts, and the four share one slope (model-specific slopes do not improve the fit, $\chi^2=\uniSlopeChi$,
-df~\uniSlopeDf, $p=\uniSlopeP$; post hoc, \cref{app:amendments}), whereas on relative object area they lie far apart
-($\chi^2=\uniAreaChi$). A fifth model with a different developer, encoder and token compression, SmolVLM~\citep{marafioti2025smolvlm}
+curvature or fails a calibration test (post hoc, \cref{app:adequacy}). In Qwen2.5-VL-3B \texttt{base}, \res{qwen}{missFew}\% of objects covering one to four tokens are missed (\res{qwen}{missFewN}), and \res{qwen}{missMany}\% of those covering more than 64. Coverage is more than a proxy for size. The pre-specified single curve for the four models is rejected ($\chi^2=\uniChi$,
+df~\uniDf). The difference lies in the intercepts: the four models share one slope, and model-specific slopes do not improve
+the fit ($\chi^2=\uniSlopeChi$, df~\uniSlopeDf, $p=\uniSlopeP$; post hoc, \cref{app:amendments}). On relative object area,
+by contrast, the models lie far apart ($\chi^2=\uniAreaChi$). A fifth model with a different developer, encoder and token compression, SmolVLM~\citep{marafioti2025smolvlm}
 (\cref{app:smolvlm}), follows the trend (slope \res{all}{smolSlope}~\res{all}{smolSlopeCI}) but with a shallower slope,
-so a common slope is rejected for five models ($p=\res{all}{uniFiveSlopeP}$): how many tokens an object needs
+so with SmolVLM added the shared slope is rejected, while it holds for the four open models ($p=\res{all}{uniFiveSlopeP}$): how many tokens an object needs
 depends on how much each token compresses. Each model's default fit predicts the sign of every
-intervention's change in miss rate (\res{all}{nOos} of \res{all}{nOos}) and its size within the CI in \res{all}{nOosHolds}; extra tokens help less than predicted. GPT-6 Luna shows the trend at three resolutions (\cref{app:lunacover}). In greedy captions, too, an object is less likely
-to be left out the more tokens it covers (\res{all}{nCapLawHolds} of \res{all}{nCapLaw} configurations;
-\cref{app:chair}).
+intervention's change in miss rate (\res{all}{nOos} of \res{all}{nOos}) and its size within the CI in \res{all}{nOosHolds}; extra tokens help less than predicted. In greedy captions, too, an object is less likely
+to be left out the more tokens it covers (\res{all}{nCapLawHolds} of \res{all}{nCapLaw} configurations).
 
-\begin{figure*}[t]
+\begin{figure*}[tp]
 \centering
 \includegraphics[width=\textwidth]{coverage_law.pdf}
 \caption{Miss rate of RePOPE-confirmed objects against token coverage $k$, per configuration (points: binned rates;
@@ -155,5 +113,5 @@ but the one open-model configuration that repairs omissions under R3 pays for it
 the Hugging Face LLaVA-1.5 processor centre-crops, which removes the objects behind \res{llava}{outofview}\% of that
 model's misses, and padding instead recovers \res{llava}{recall@pad}~\res{llava}{recall@padCI} points at no FPR cost.\label{sec:r5}
 Spending the rich view only where the cheap margin is uncertain (R5, \cref{app:ebr}) works in \res{all}{nEbrWorks} of
-\res{all}{nModels} models (\cref{app:flips}).
+\res{all}{nModels} models.
 

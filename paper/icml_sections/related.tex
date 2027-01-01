@@ -1,59 +1,35 @@
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Is visual evidence lost in the language model?} \citet{fu2025hidden} find that VLMs score below their own
-vision encoders on vision-centric tasks; \citet{liu2025visualreps} find perception information in the language
-model's visual key--value tokens that the output does not surface; \citet{li2026trainingbias} locate a training bias in the LM head, which our head refit tests for omission (B8);
-\citet{theodoridis2026probing} separate concepts that are not encoded from concepts encoded but answered wrongly;
-information can also be lost in the connector~\citep{li2025lostembeddings,shang2025pixels}. \citet{liu2026seeing} report that deeper layers often attend to the
-right region while the answer is wrong, and that highlighting that region in the image improves accuracy. Others separate failures to see from failures to know~\citep{vo2027failing}, or encoded from used evidence, for attributes in conflict with prior knowledge~\citep{nooralahzadeh2026arbitration} and with probe-based bounds on the share of errors~\citep[preprint]{veikherman2026velens}. Closest to our boost, \citet{si2025vpfc} (preprint) argue that omitted objects are often encoded with low confidence, and
-raise attention around the region the model already attends to; they report that this favours ``yes'' whether or not the object is present. That
-omissions can be encoded, and that attention can reduce them, is thus not new. We measure how many natural misses recover, and control
-for location and for a ``yes'' bias with absent objects under the same edit. The encoder has blind spots of its own~\citep{tong2024eyes}. Yet VLMs classify images far worse
-than their own CLIP encoders although the information is still in their latent space~\citep{zhang2024classification}. We add three things. First, we hold task, supervision and metric fixed and compare
-within category, where a category prior cannot win; under these controls the general encoder--LLM gap reported for
-other tasks does not appear for object presence (R1). Second, where probe-based splits into ``not encoded'' and
-``encoded but answered wrongly'' depend on the probe, ours included (R4), we let the model's own language model read
-the object's tokens alone (T), which reads \res{all}{wOneOverMin}--\res{all}{wOneOverMax}\% of all misses that the probe had put in the first group, on an altered input. Third, where
-earlier probes \emph{detect} errors and \citet{li2026trainingbias} diagnose the LM head, we use the read-out \emph{as
-the answer}, show that some of the missed evidence lies outside what the answer reads, and test the repair where it is
-expected to work and where it is not: other datasets, no labels, and the shared weights.
+\paragraph{Is visual evidence lost after the encoder?} \citet{fu2025hidden} find that VLMs score below their own vision
+encoders on vision-centric tasks, and \citet{liu2025visualreps} find perception information inside the language model that the
+output does not surface. \citet{li2026trainingbias} locate a training bias in the LM head. Information can also be lost in the
+connector~\citep{li2025lostembeddings}. Some failures trace to the CLIP-style encoder itself~\citep{tong2024eyes}. These studies show that evidence can be present and unused, but they use other
+tasks or read representations, and they do not change what the answer attends to for objects the model denies. Probing
+studies that separate ``not encoded'' from ``encoded but answered wrongly'' depend on the probe~\citep{hewitt2019control,belinkov2022probing}.
+We hold supervision and category fixed (\cref{sec:method}) and let the model's own language model read the object's tokens (\cref{sec:tsuff}).
 
-\paragraph{How visual evidence moves through the model.} Causal tracing and activation patching locate the components
-that carry object information~\citep{basu2024storage,li2026fcct,hegde2026vq}. \citet{neo2025interpreting} ablate the image tokens
-of objects that the model identifies correctly, and find that the information sits there. It then travels through the question tokens to the
-last position~\citep{zhang2025crossmodal}, mostly in the middle layers~\citep{kaduri2025image}, while some image tokens attract
-attention without carrying relevant content~\citep{kang2025sink} and many can be dropped after the early
-layers~\citep{chen2024fastv}. \citet{cheng2026crg} suppress the text route of attention heads when it overrides the visual
-route, to reduce hallucination. Under ablation a model can fall back on another route, so interventions show what it could do, not what it normally
-does~\citep{salazar2026pathways}; this holds for our tests too. Ablation shows that
-an object's tokens are necessary for a hit; we ask the converse about misses: do they suffice, in isolation (T) and within the full image once the
-question attends to them (A1)?
+\paragraph{Attention towards omitted objects.} \citet{liu2026seeing} report that deeper layers often attend to the right
+region while the answer is wrong. We test a causal version of this idea, raising attention to a missed object and asking whether
+the answer changes, with controls for location and for a general bias towards ``yes'' (\cref{sec:where}). Closest to our boost,
+\citet{si2025vpfc} (preprint) raise attention around the region the model already attends to, and report that this favours
+``yes'' whether or not the object is present (\cref{app:vpfc}). Others separate encoded from used
+evidence~\citep{nooralahzadeh2026arbitration,veikherman2026velens}, and \citet{salazar2026pathways} caution that an
+intervention shows what a model can do, not what it normally does. More related work is in \cref{app:related}.
 
-\paragraph{Reading hidden states.} Hidden states can reveal that a language model's own statement is
-false~\citep{azaria2023lying,orgad2025know} or what it knows but does not say~\citep{burns2023discovering}, and shifting them changes its
-answers~\citep{li2023iti}. In VLMs, hidden-state probes~\citep{kogilathota2026halp}, middle-layer attention~\citep{jiang2025devils} and projections of image
-representations onto the vocabulary~\citep{jiang2025interpreting} detect hallucination. \citet{wang2025deco} find that objects recognised in earlier layers can be suppressed in the
-last ones. A probe's accuracy also reflects the probe and its training
-data~\citep{hewitt2019control,belinkov2022probing}, which is why we match supervision and add the model itself as a reader.
+\paragraph{How visual evidence moves through the model.} Causal tracing and activation patching locate components that carry object
+information~\citep{li2026fcct}. Ablations show that object tokens are needed for correct
+answers~\citep{neo2025interpreting}, and information flows from image tokens through question tokens to the last
+position~\citep{zhang2025crossmodal,kaduri2025image}. Ablation alone cannot show whether the tokens suffice. We ask the converse about misses.
 
-\paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that MLLM accuracy falls with object size and
-that cropping fixes it, and \citet{zhang2026perceptual} show by controlled intervention that object size, quality and
-location each reduce small-object accuracy. Small objects are hard for detectors too~\citep{cheng2023small}, as is geometric detail for VLMs~\citep{rahmanzadehgervi2024blind}. Model designs respond with more or better
-placed tokens: image slices at native aspect ratio~\citep{guo2024llavauhd}, larger inputs cut into patches~\citep{li2024monkey},
-features at several scales~\citep{shi2024scales} or a variable number of tokens per image~\citep{cai2025m3}. We replace size with the exact number of visual tokens an object receives
-through each processor's real resize, crop and tiling, and measure the hallucination cost of extra resolution on the same items.  Visual-search and zoom methods spend more tokens where they are
-needed~\citep{wu2024vstar,shen2025zoomeye}, some triggered by the model's own confidence or
-uncertainty~\citep{shen2026lookwise,groepl2026entropy}.
+\paragraph{Reading hidden states.} Probes reveal what a language model represents, not how it uses it~\citep{azaria2023lying,burns2023discovering}.
 
-\paragraph{Object hallucination.} CHAIR~\citep{rohrbach2018chair} and THRONE~\citep{kaul2024throne} measure object hallucination in free text and
-POPE~\citep{li2023pope} measures it with yes/no questions; DASH-B~\citep{augustin2025dash} adds verified real-image false
-positives. Hallucination follows object co-occurrence~\citep{biten2022clock} and grows when a question covers several
-objects~\citep{chen2024multiobject}. VLMs also fail as more objects compete for shared
-representations~\citep{campbell2024binding}. That load is a property of the scene, coverage of the object; we do not vary the load. We measure omission
-as recall of present objects, scored with corrected POPE labels (\cref{sec:method}), rather than through POPE
-accuracy, which mixes omission with fabrication. Decoding-time methods such as VCD~\citep{leng2024vcd}, OPERA~\citep{huang2024opera},
-M3ID~\citep{favero2024m3id} and HALC~\citep{chen2024halc}, activation editing~\citep{chen2025ict}, instruction tuning with negative
-examples~\citep{liu2024lrv} and post-hoc correctors~\citep{yin2024woodpecker,zhou2024lure} mainly target fabrication; SPARC~\citep{jung2025sparc} shows that many trade recall for precision in captions. We compare the
-probe read-out with VCD and IRI~\citep{li2026fcct} at matched false-positive rates, and with contextual
-calibration~\citep{zhao2021calibrate}, which subtracts the answer's bias on content-free inputs.
+\paragraph{Small objects and resolution.} \citet{zhang2025vicrop} show that accuracy falls with object size and that cropping helps.
+We use the exact token count each processor gives an object, and measure the false-positive cost of extra resolution (\cref{sec:more-tokens}).
+
+\paragraph{Object hallucination and its mitigation.} CHAIR~\citep{rohrbach2018chair}, POPE~\citep{li2023pope}
+and DASH-B~\citep{augustin2025dash} measure object hallucination. Decoding-time and post-hoc methods, including
+VCD~\citep{leng2024vcd}, mainly target
+fabrication. SPARC~\citep{jung2025sparc} reports a trade-off between recall and precision. Training-time remedies instead add negative examples to instruction tuning~\citep{liu2024lrv} or align the model with fine-grained corrections of its own hallucinated text~\citep{yu2024rlhfv}, and HALC~\citep{chen2024halc} corrects tokens during decoding. Each changes the model or its output, whereas our test leaves every weight and every visual token unchanged. POPE accuracy mixes omission with
+fabrication, so we measure omission as recall of present objects with corrected labels (\cref{sec:method}). We compare the probe
+read-out with VCD at matched false-positive rates, and with contextual calibration~\citep{zhao2021calibrate}.

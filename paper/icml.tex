@@ -1,13 +1,13 @@
 \documentclass{article}
-% ICML 2027 format, named preprint: real authors, no line numbers. Build: latexmk -pdf icml.tex
-% For double-blind review, remove the [preprint] option below.
+% ICML 2027 format, anonymous submission for double-blind review. Build: latexmk -pdf icml.tex
+% The [preprint] option is omitted so that the author block stays anonymous.
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{hyperref}
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
-\usepackage[preprint]{icml2027}
+\usepackage{icml2027}
 % Tectonic/XeTeX has no ptm text font: load Times by name. pdfLaTeX skips this branch.
 \usepackage{iftex}
 \ifXeTeX
@@ -18,6 +18,10 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{placeins}
+\usepackage{etoolbox}
+\usepackage{adjustbox}
+\AtBeginEnvironment{table}{\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.9}\centering}
+\AtBeginEnvironment{table*}{\scriptsize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.9}\centering}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage[capitalize,noabbrev]{cleveref}
@@ -25,7 +29,7 @@
 \newtheorem{proposition}{Proposition}
 
 \graphicspath{{figures/}}
-\hypersetup{pdftitle={Missed but Still Readable},pdfsubject={Preprint}}
+\hypersetup{pdftitle={Missed but Still Readable},pdfsubject={Anonymous submission},pdfauthor={Anonymous Authors}}
 \IfFileExists{tables/r2_universality.tex}{\input{tables/r2_universality}}{}
 \IfFileExists{tables/macros.tex}{\input{tables/macros}}{\newcommand{\res}[2]{\textbf{??}}}
 \IfFileExists{tables/macros_baselines.tex}{\input{tables/macros_baselines}}{}
@@ -56,14 +60,11 @@
     Lose Encoded Objects in Context}
   \icmlsetsymbol{equal}{*}
   \begin{icmlauthorlist}
-    \icmlauthor{Md Abidur Rahman}{ruet}
-    \icmlauthor{Md Nahiduzzaman}{rmit}
+    \icmlauthor{Anonymous Authors}{anon}
   \end{icmlauthorlist}
-  \icmlaffiliation{ruet}{Rajshahi University of Engineering and Technology, Rajshahi, Bangladesh}
-  \icmlaffiliation{rmit}{School of Computing Technologies, RMIT University, Melbourne, Australia}
-  \icmlcorrespondingauthor{Md Abidur Rahman}{abidurrahman14004@gmail.com}
-  \icmlcorrespondingauthor{Md Nahiduzzaman}{s4045807@student.rmit.edu.au}
-  \icmlkeywords{vision-language models, object omission, probing, hallucination, pre-registration}
+  \icmlaffiliation{anon}{Anonymous Institution, Anonymous City}
+  \icmlcorrespondingauthor{Anonymous Authors}{anon@anonymous.invalid}
+  \icmlkeywords{vision-language models, object omission, probing, hallucination, pre-specification}
   \vskip 0.3in
 ]
 
@@ -79,6 +80,7 @@
 
 \input{icml_sections/statements}
 
+\clearpage
 \bibliography{refs}
 \bibliographystyle{icml2027}
 

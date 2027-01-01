@@ -1,41 +1,41 @@
 \input{icml_sections/overview}
 \section{Introduction}
 \label{sec:intro}
-Vision-language models (VLMs) get objects wrong in two ways: they \emph{fabricate} objects that are not there, and
-they \emph{omit} objects that are. The usual design projects the features of a pretrained vision encoder into a
-language model~\citep{li2023blip2,liu2023llava}, so an object can be lost at several points. Where it is lost
-matters, because the fixes differ. If the visual evidence never enters the model, the remedy is to give the object more
-pixels. If the evidence is there and the language model fails to use it, the remedy lies in how the language model reads.
+Vision-language models (VLMs) make two kinds of object error: they \emph{fabricate} objects that are not there, and they
+\emph{omit} objects that are. Most VLMs project the features of a pretrained vision encoder into a language
+model~\citep{li2023blip2,liu2024llava15}, so an omitted object can be lost at several points. The point matters because the
+fixes differ. If the visual evidence never enters the model, the remedy is more or better pixels. If the evidence is there
+and the language model does not use it, the remedy lies in how the language model reads the image.
 
-Existing work supports both views. VLMs score below their own vision encoders on vision-centric tasks~\citep{fu2025hidden},
-the language model holds perception information that the output does not surface~\citep{liu2025visualreps}, and the LM head
-can fail to turn accurate visual representations into the right answer~\citep{li2026trainingbias}. Much mitigation builds
-on the same assumption, through contrastive decoding~\citep{leng2024vcd,favero2024m3id}, representation
-injection~\citep{li2026fcct} or preference tuning~\citep{yu2024rlhfv}. Small-object
-studies~\citep{zhang2025vicrop,zhang2026perceptual}, by contrast, point to the front end. The usual way to decide is to train
-a probe on the encoder's features, but a probe that fails to find an object may simply be a weak reader.
+Prior work supports both accounts. VLMs score below their own vision encoders on vision-centric tasks~\citep{fu2025hidden};
+the language model holds perception information that the output does not surface~\citep{liu2025visualreps}; and the LM head
+can fail to turn accurate visual representations into the right answer~\citep{li2026trainingbias}. Much mitigation assumes
+the second account, for example through contrastive decoding~\citep{leng2024vcd} or representation
+injection~\citep{li2026fcct}. Studies of small objects~\citep{zhang2025vicrop} point to the first. The usual way to decide
+is to train a probe on the encoder's features. But a probe that fails to find an object may simply be a weak reader, so a
+failed probe cannot tell the two accounts apart.
 
-We therefore intervene on the model itself (\cref{fig:overview}). For each object it misses, we leave the image, every
-visual token and the question unchanged, and raise only the attention weight that the question's tokens give to the
-object's own visual tokens. Our main finding is that \emph{a missed object is often encoded and usable, but not used
-among the rest of the image} (\cref{sec:where}). The boost recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of
-in-view misses (\res{all}{rBoostPassMin}--\res{all}{rBoostPassMax}\% in the three models that pass our fidelity check), against \res{all}{rShamMin}--\res{all}{rShamMax}\% without it and
-\res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\% when it goes to the same footprint elsewhere in the image. Every
-threshold is set on absent objects that receive the same boost, so an edit that only made the model say ``yes'' would
-recover nothing. A second test, which replaces all other tokens, agrees, but its share depends on the
-replacement, so we do not rest the claim on it. An encoder probe tells a different story and would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of
-all misses at the front end. \citet{liu2026seeing} argue from attention maps that VLMs often perceive evidence that they
-fail to use; we test this by intervention, for objects the model denies, with controls for location and for a ``yes'' bias.
+We therefore test the model itself (\cref{fig:overview}). For each object it denies, we keep the image, every visual token
+and the question unchanged. We raise only the attention weight that the question's tokens give to the object's own visual
+tokens. If the object is encoded and usable, this should bring the answer back. Our main finding is that \emph{a missed
+object is often encoded and usable, but the question does not use it when it also reads the rest of the image}
+(\cref{sec:where}). The boost recovers \res{all}{rBoostMin}--\res{all}{rBoostMax}\% of in-view misses
+(\res{all}{rBoostPassMin}--\res{all}{rBoostPassMax}\% in the three models that pass our fidelity check). Without the edit the
+figure is \res{all}{rShamMin}--\res{all}{rShamMax}\%, and when the same boost goes to a footprint of the same shape elsewhere
+in the image it is \res{all}{rBoostShiftMin}--\res{all}{rBoostShiftMax}\%. Every threshold is set on absent objects that
+receive the same boost, so an edit that merely makes the model answer ``yes'' recovers nothing. An encoder probe tells a
+different story: it would place \res{all}{wOneProbeFrontMin}--\res{all}{wOneProbeFrontMax}\% of all misses at the front end.
+\citet{liu2026seeing} argue from attention maps that VLMs often perceive evidence they fail to use. We test this by intervention, with controls for location and for a ``yes'' bias.
 
 Two further results explain which objects are at risk and what remains of them. First, token coverage, the number of visual
 tokens an object occupies after the model's real resize, crop and tiling, predicts which objects are missed
-(\cref{sec:diagnosis}). The probability of a miss falls with coverage in all \res{all}{nLaw} configurations and in a fifth model. Preprocessing alone can remove an object: the centre crop of the Hugging Face LLaVA-1.5 processor
-causes \res{llava}{outofview}\% of that model's misses. Second, part of the unused evidence reaches the last prompt token, where
-the answer does not read it (\cref{sec:readout}). A linear read-out there recovers some small objects. This repair is narrow: it needs about a thousand
-labelled questions from the target domain and does not carry over to another dataset or into the model's weights.
+(\cref{sec:diagnosis}). The probability of a miss falls with coverage in all \res{all}{nLaw} configurations and in a fifth
+model. Preprocessing alone can remove an object: the centre crop of the Hugging Face LLaVA-1.5 processor causes
+\res{llava}{outofview}\% of that model's misses. Second, part of the unused evidence reaches the last prompt token, where
+the answer does not read it (\cref{sec:readout}). A linear read-out there recovers some small objects, but it needs about a
+thousand labelled questions from the target domain, and it does not carry over to another dataset or into the model's weights.
 
-We study four open VLMs whose front ends differ: LLaVA-1.5's fixed square input, Qwen2.5-VL's native resolution at two
-sizes, and InternVL3's tiles. Probes and answers are compared under matched supervision and within category, so that a
-category prior cannot win, and every decision rule was written before its test (\cref{tab:rules}). For practitioners,
-the results suggest counting tokens and not pixels, inspecting what preprocessing crops, and testing whether the model can use an object's
-tokens before blaming the encoder.
+We study four open VLMs whose front ends differ: LLaVA-1.5's fixed square
+input, Qwen2.5-VL's native resolution at two sizes, and InternVL3's tiles. The boost uses ground-truth object locations, so
+it is a causal test, not a repair, and it applies to presence questions only. GPT-6 Luna is a closed model whose internal
+states are not exposed, so we test it on behaviour alone.
